@@ -26,4 +26,18 @@
     <string name="player_open">打开播放器</string>
     <string name="mini_player_subtitle">%1$s · %2$sx</string>
     <string name="mini_player_subtitle_remaining">%1$s · %2$sx · 剩余 %3$d 分</string>
+
+
+    <!-- 设计系统组件：单集条目、节目条目、继续收听 -->
+    <string name="episode_status_playing">播放中</string>
+    <string name="episode_status_downloaded">已下载</string>
+    <string name="episode_status_downloading">下载中</string>
+    <string name="action_download">下载</string>
+    <string name="action_more">更多</string>
+    <string name="action_subscribe">订阅</string>
+    <string name="action_subscribed">已订阅</string>
+    <string name="player_resume">继续播放</string>
+    <string name="podcast_has_update">有更新</string>
+    <string name="podcast_unread_count">%1$d 集未听</string>
+
 </resources>
