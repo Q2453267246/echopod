@@ -1,5 +1,6 @@
 package com.echopod.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -8,18 +9,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.echopod.R
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.testing.str
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -118,5 +125,98 @@ class DesignSystemComponentsTest {
         }
         rule.onNodeWithText("重试").performClick()
         assertTrue(retried)
+    }
+
+    // ---- 周五：条目与卡片 ----
+
+    @Test
+    fun podcastGrid_unreadBadge() {
+        rule.setContent {
+            EchoPodTheme {
+                Column {
+                    PodcastGridItem(title = "代码与咖啡", onClick = {}, unreadCount = 3)
+                    PodcastGridItem(title = "夜航电台", onClick = {}, unreadCount = 0)
+                }
+            }
+        }
+        rule.onNodeWithText("代码与咖啡").assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.StateDescription,
+                str(R.string.podcast_unread_count, 3),
+            ),
+        )
+        rule.onNodeWithText("夜航电台").assert(
+            SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription),
+        )
+    }
+
+    @Test
+    fun episodeItem_longClick() {
+        var opened = 0
+        var longPressed = 0
+        rule.setContent {
+            EchoPodTheme {
+                EpisodeListItem(
+                    state = EpisodeListItemState("细胞里的快递系统", "微观宇宙", "微观宇宙 · 11月20日"),
+                    onClick = { opened++ },
+                    onLongClick = { longPressed++ },
+                )
+            }
+        }
+        rule.onNodeWithText("细胞里的快递系统").performTouchInput { longClick() }
+        assertEquals(1, longPressed)
+        assertEquals(0, opened)
+    }
+
+    @Test
+    fun episodeItem_trailingButtonIsSeparateFromRow() {
+        var opened = 0
+        var downloads = 0
+        rule.setContent {
+            EchoPodTheme {
+                EpisodeListItem(
+                    state = EpisodeListItemState("Compose 重组优化", "代码与咖啡", "代码与咖啡 · 2 小时前"),
+                    onClick = { opened++ },
+                    trailing = { EpisodeDownloadButton(onClick = { downloads++ }) },
+                )
+            }
+        }
+        rule.onNodeWithContentDescription(str(R.string.action_download))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, downloads)
+        assertEquals(0, opened)
+    }
+
+    @Test
+    fun continueCard_playAndOpenAreSeparate() {
+        var opened = 0
+        var toggled = 0
+        rule.setContent {
+            EchoPodTheme {
+                ContinueListeningCard(
+                    state = ContinueListeningState(
+                        podcastTitle = "夜航电台",
+                        source = "夜航电台 · 第 87 期",
+                        title = "在深夜写代码的人，都在想些什么",
+                        remaining = "剩余 23 分钟",
+                        progress = 0.62f,
+                        time = "38:12 / 61:05",
+                        isPlaying = false,
+                    ),
+                    onOpen = { opened++ },
+                    onTogglePlay = { toggled++ },
+                )
+            }
+        }
+        rule.onNodeWithContentDescription(str(R.string.player_resume))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(1, toggled)
+        assertEquals(0, opened)
+        rule.onNodeWithText("在深夜写代码的人，都在想些什么").performClick()
+        assertEquals(1, opened)
     }
 }
