@@ -39,7 +39,6 @@ kotlin {
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
-    implementation(libs.androidx.junit.ktx)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.adaptive)
@@ -52,6 +51,7 @@ dependencies {
     ksp(libs.hilt.compiler)                    // 用 KSP，不用 kapt
     implementation(libs.hilt.navigation.compose)
 
+
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
@@ -60,5 +60,6 @@ dependencies {
 
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(platform(libs.compose.bom))
 
 }

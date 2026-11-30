@@ -73,7 +73,7 @@ fun EchoPodApp(
             AnimatedVisibility(
                 visible = style != null && nowPlaying != null,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(tween(MiniPlayerAnimMillis) { it }) + fadeIn(tween(MiniPlayerAnimMillis)),
+                enter = slideInVertically(tween(MiniPlayerAnimMillis)) { it } + fadeIn(tween(MiniPlayerAnimMillis)),
                 exit = slideOutVertically(tween(MiniPlayerAnimMillis)) { it } + fadeOut(tween(MiniPlayerAnimMillis)),
             ) {
                 val shown = lastNowPlaying.value ?: return@AnimatedVisibility
