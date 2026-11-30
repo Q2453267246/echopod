@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -28,6 +29,9 @@ import com.echopod.core.designsystem.theme.EchoPodTheme
 
 /** 占位列表的条目数量：足够长，便于验证滚动位置是否保留。 */
 private const val PlaceholderItemCount = 50
+
+/** UI 测试定位一级页面占位列表用的标签。 */
+internal const val TopLevelListTag = "top_level_list"
 
 /**
  * 一级页面的临时占位内容：大标题 + 50 项列表。
@@ -55,7 +59,9 @@ fun TopLevelPlaceholder(
 ) {
     LazyColumn(
         state = rememberLazyListState(),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(TopLevelListTag),
         contentPadding = PaddingValues(top = 20.dp, bottom = 16.dp + bottomExtraPadding),
     ) {
         item(key = "top-inset") {

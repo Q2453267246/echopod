@@ -48,6 +48,7 @@ data class EchoPodColors(
     val onInkButton: Color,
     /** 更新提示，仅用于圆点。 */
     val updateDot: Color,
+    val shadow: Color,
     val isDark: Boolean,
 )
 
@@ -67,6 +68,7 @@ val EchoPodLightColors = EchoPodColors(
     inkButton = Color(0xFF1C1B19),
     onInkButton = Color(0xFFF7F5F0),
     updateDot = Color(0xFFE4893F),
+    shadow = Color(0xFF1C1B19),
     isDark = false,
 )
 
@@ -86,6 +88,7 @@ val EchoPodDarkColors = EchoPodColors(
     inkButton = Color(0xFFECEAE4),
     onInkButton = Color(0xFF131412),
     updateDot = Color(0xFFF0A060),
+    shadow = Color(0xFF000000),
     isDark = true,
 )
 

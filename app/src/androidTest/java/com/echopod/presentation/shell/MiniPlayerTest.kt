@@ -41,10 +41,10 @@ class MiniPlayerTest {
     fun compact_showsPauseOnly() {
         setMiniPlayer(MiniPlayerStyle.Compact)
         rule.onNodeWithText(SampleNowPlaying.episodeTitle).assertIsDisplayed()
-        rule.onNodeWithText("夜航电台 · 1.2x").assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_pause)).assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).assertDoesNotExist()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.mini_player_subtitle, "夜航电台", "1.2")).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).assertDoesNotExist()
     }
 
 
@@ -52,26 +52,17 @@ class MiniPlayerTest {
     fun medium_showsSkipButtonsAndRemaining() {
         setMiniPlayer(MiniPlayerStyle.Medium)
 
-        val remaining = str(R.string.mini_player_remaining, 23)
-        rule.onNodeWithText("夜航电台 · 1.2x · $remaining").assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.mini_player_subtitle_remaining, "夜航电台", "1.2", 23)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).assertIsDisplayed()
     }
 
-    @Test
-    fun medium_showSkipButtonAndRemaining() {
-        setMiniPlayer(MiniPlayerStyle.Medium)
-        val remaining = str(R.string.mini_player_remaining, 23)
-        rule.onNodeWithText("夜航电台 · 1.2x · $remaining").assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).assertIsDisplayed()
-    }
 
     @Test
     fun paused_showsPlayIcon() {
         setMiniPlayer(MiniPlayerStyle.Compact, nowPlaying = SampleNowPlaying.copy(isPlaying = false))
 
-        rule.onNodeWithContentDescription(str(R.string.action_play)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_play)).assertIsDisplayed()
     }
 
     @Test
@@ -86,9 +77,9 @@ class MiniPlayerTest {
             onForward = { forwards++ },
         )
 
-        rule.onNodeWithContentDescription(str(R.string.action_pause)).performClick()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).performClick()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).performClick()
 
         assertEquals(1, toggles)
         assertEquals(1, backs)
@@ -99,8 +90,12 @@ class MiniPlayerTest {
     fun buttons_meetMinimumTouchTarget() {
         setMiniPlayer(MiniPlayerStyle.Medium)
 
-        listOf(R.string.action_pause, R.string.action_seek_back, R.string.action_seek_forward).forEach { id ->
-            rule.onNodeWithContentDescription(str(id))
+        listOf(
+            str(R.string.player_pause),
+            str(R.string.player_seek_back, 15),
+            str(R.string.player_seek_forward, 30),
+        ).forEach { description ->
+            rule.onNodeWithContentDescription(description)
                 .assertWidthIsAtLeast(48.dp)
                 .assertHeightIsAtLeast(48.dp)
         }

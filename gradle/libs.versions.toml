@@ -10,6 +10,7 @@ serialization = "1.8.1"
 coroutines = "1.10.2"
 junit = "4.13.2"
 androidx-junit = "1.2.1"
+espresso = "3.7.0"            # ui-test-junit4 默认带 3.5.0，在新版 Android（API 37 模拟器实测）上调用已删除的 InputManager.getInstance()
 window-core = "1.5.1"
 hilt = "2.57.2"
 ksp = "2.2.21-2.0.5"                 # 前半段必须与 Kotlin 版本一致
@@ -32,6 +33,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-junit" }
+androidx-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hilt-navigation-compose" }

@@ -47,6 +47,10 @@ private val MiniPlayerElevation = 6.dp
 /** 底部进度线粗细。 */
 private val ProgressHeight = 2.dp
 
+/** 快退 / 快进秒数（以后由设置项决定）。 */
+private const val SeekBackSeconds = 15
+private const val SeekForwardSeconds = 30
+
 /**
  * 悬浮迷你播放器（无状态）。
  *
@@ -72,9 +76,17 @@ fun MiniPlayer(
 ) {
     val colors = EchoPodTheme.colors
     val shape = RoundedCornerShape(style.cornerRadius)
-    val remaining =
-        if (style.showRemaining) stringResource(R.string.mini_player_remaining, nowPlaying.remainingMinutes) else null
-    val subtitle = miniPlayerSubtitle(nowPlaying.podcastTitle, nowPlaying.speed, remaining)
+    val speed = formatSpeed(nowPlaying.speed)
+    val subtitle = if (style.showRemaining) {
+        stringResource(
+            R.string.mini_player_subtitle_remaining,
+            nowPlaying.podcastTitle,
+            speed,
+            nowPlaying.remainingMinutes,
+        )
+    } else {
+        stringResource(R.string.mini_player_subtitle, nowPlaying.podcastTitle, speed)
+    }
 
     Box(
         modifier
@@ -95,7 +107,7 @@ fun MiniPlayer(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable(onClickLabel = stringResource(R.string.action_open_player), onClick = onClick),
+                    .clickable(onClickLabel = stringResource(R.string.player_open), onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(style.spacing),
             ) {
@@ -120,9 +132,9 @@ fun MiniPlayer(
 
             if (style.showSkipButtons) {
                 SkipButton(
-                    iconRes = R.drawable.ic_replay,
-                    seconds = 15,
-                    contentDescription = stringResource(R.string.action_seek_back),
+                    iconRes = R.drawable.ic_skip_back,
+                    seconds = SeekBackSeconds,
+                    contentDescription = stringResource(R.string.player_seek_back, SeekBackSeconds),
                     onClick = onSeekBack,
                 )
             }
@@ -133,9 +145,9 @@ fun MiniPlayer(
             )
             if (style.showSkipButtons) {
                 SkipButton(
-                    iconRes = R.drawable.ic_forward,
-                    seconds = 30,
-                    contentDescription = stringResource(R.string.action_seek_forward),
+                    iconRes = R.drawable.ic_skip_forward,
+                    seconds = SeekForwardSeconds,
+                    contentDescription = stringResource(R.string.player_seek_forward, SeekForwardSeconds),
                     onClick = onSeekForward,
                 )
             }
@@ -191,7 +203,7 @@ private fun PlayPauseButton(isPlaying: Boolean, filled: Boolean, onClick: () -> 
     ) {
         Icon(
             painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-            contentDescription = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
+            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
             modifier = Modifier.size(if (filled) 22.dp else 24.dp),
         )
     }

@@ -60,6 +60,7 @@ dependencies {
 
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)   // 覆盖 ui-test-junit4 传递的 3.5.0
     androidTestImplementation(platform(libs.compose.bom))
 
 }

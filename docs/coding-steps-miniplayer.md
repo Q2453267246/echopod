@@ -58,15 +58,15 @@ app/src/main/
 │       │   └── EchoPodNavHost.kt         # 修改：底部留白改用 MiniPlayerStyle（Step 2）
 │       └── shell/
 │           ├── MiniPlayerStyle.kt        # 新建：尺寸规格枚举 + miniPlayerStyleFor()（Step 2）
-│           ├── MiniPlayerText.kt         # 新建：formatSpeed() / miniPlayerSubtitle()（Step 3）
+│           ├── MiniPlayerText.kt         # 新建：formatSpeed()（Step 3）
 │           ├── MiniPlayer.kt             # 新建：无状态 MiniPlayer Composable + 预览（Step 4）
 │           └── EchoPodApp.kt             # 修改：接入 miniPlayer 槽位、hasMiniPlayer（Step 5、6）
 └── res/
     ├── drawable/
     │   ├── ic_play.xml                   # 新建（Step 1）
     │   ├── ic_pause.xml                  # 新建（Step 1）
-    │   ├── ic_replay.xml                 # 新建（Step 1）
-    │   └── ic_forward.xml                # 新建（Step 1）
+    │   ├── ic_skip_back.xml              # 新建（Step 1）
+    │   └── ic_skip_forward.xml           # 新建（Step 1）
     └── values/
         └── strings.xml                   # 修改：追加 6 条迷你播放器文案（Step 1）
 
@@ -98,7 +98,7 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
 - `MiniPlayer` 直接接收 domain 模型 `NowPlaying`，而 `core/designsystem` 只放与业务无关的通用组件（如 `EchoPodNavigationBar`），不应依赖 `domain`；
 - 它只被应用外壳使用（`EchoPodAppShell` 的 `miniPlayer` 槽位），与 `MainShellViewModel` / `MainShellUiState` / `MainShellEvent` 同属一个功能单元；
 - `MiniPlayerStyle` 依赖 `Dp` 与 `NavigationLayout`，`MiniPlayerText` 是 UI 文案格式，都属于展示逻辑，**不能**放进 `domain/`（domain 必须是纯 Kotlin、不认识 UI 单位与导航形态）；
-- 测试类与被测类保持同一个包名（`com.echopod.presentation.shell`），这样才能访问 `internal` 的 `formatSpeed()` / `miniPlayerSubtitle()`。
+- 测试类与被测类保持同一个包名（`com.echopod.presentation.shell`），这样才能访问 `internal` 的 `formatSpeed()`。
 
 **不需要改动的文件**（Step 8 已完成）：`domain/playback/**`、`data/playback/FakePlaybackRepository.kt`、`di/PlaybackModule.kt`、`presentation/shell/MainShellUiState.kt`、`MainShellViewModel.kt`、`EchoPodAppShell.kt`。
 
@@ -128,12 +128,12 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
 ## Step 1：图标与文案资源（`res/`）
 
 > **文件**
-> - 新建 `app/src/main/res/drawable/ic_play.xml`、`ic_pause.xml`、`ic_replay.xml`、`ic_forward.xml`（资源文件，没有 `package`，代码中通过 `com.echopod.R.drawable.xxx` 引用）
+> - 新建 `app/src/main/res/drawable/ic_play.xml`、`ic_pause.xml`、`ic_skip_back.xml`、`ic_skip_forward.xml`（资源文件，没有 `package`，代码中通过 `com.echopod.R.drawable.xxx` 引用）
 > - 修改 `app/src/main/res/values/strings.xml`（追加到 `</resources>` 之前）
 
 ### 1.1 Vector Drawable（`app/src/main/res/drawable/`）
 
-路径直接取自设计稿 SVG（24×24 视口）。颜色写 `#FF000000`，运行时由 `Icon(tint = ...)` / `LocalContentColor` 着色。
+路径直接取自设计稿 SVG（24×24 视口）。颜色写 `@android:color/black`，运行时由 `Icon(tint = ...)` / `LocalContentColor` 着色。
 
 `ic_play.xml`（实心三角）：
 
@@ -146,7 +146,7 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#FF000000"
+        android:fillColor="@android:color/black"
         android:pathData="M8,5.5v13l11,-6.5z" />
 </vector>
 ```
@@ -162,15 +162,15 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="#FF000000"
+        android:fillColor="@android:color/black"
         android:pathData="M7.7,5h1.2a1.2,1.2 0,0 1,1.2,1.2v11.6a1.2,1.2 0,0 1,-1.2,1.2h-1.2a1.2,1.2 0,0 1,-1.2,-1.2V6.2a1.2,1.2 0,0 1,1.2,-1.2z" />
     <path
-        android:fillColor="#FF000000"
+        android:fillColor="@android:color/black"
         android:pathData="M15.1,5h1.2a1.2,1.2 0,0 1,1.2,1.2v11.6a1.2,1.2 0,0 1,-1.2,1.2h-1.2a1.2,1.2 0,0 1,-1.2,-1.2V6.2a1.2,1.2 0,0 1,1.2,-1.2z" />
 </vector>
 ```
 
-`ic_replay.xml`（逆时针箭头，数字 "15" 由 Compose 叠加，见 Step 4）：
+`ic_skip_back.xml`（逆时针箭头，数字 "15" 由 Compose 叠加，见 Step 4）：
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -183,19 +183,19 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
     <path
         android:pathData="M4.5,12a7.5,7.5 0,1 0,2.2 -5.3"
         android:strokeWidth="1.7"
-        android:strokeColor="#FF000000"
+        android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:pathData="M4,3.5v3.7h3.7"
         android:strokeWidth="1.7"
-        android:strokeColor="#FF000000"
+        android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>
 ```
 
-`ic_forward.xml`（顺时针箭头，数字 "30" 由 Compose 叠加）：
+`ic_skip_forward.xml`（顺时针箭头，数字 "30" 由 Compose 叠加）：
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -208,13 +208,13 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
     <path
         android:pathData="M19.5,12a7.5,7.5 0,1 1,-2.2 -5.3"
         android:strokeWidth="1.7"
-        android:strokeColor="#FF000000"
+        android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:pathData="M20,3.5v3.7h-3.7"
         android:strokeWidth="1.7"
-        android:strokeColor="#FF000000"
+        android:strokeColor="@android:color/black"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>
@@ -226,13 +226,16 @@ app/src/androidTest/java/com/echopod/presentation/shell/   # 目录目前不存�
 
 ```xml
     <!-- 迷你播放器 -->
-    <string name="action_play">播放</string>
-    <string name="action_pause">暂停</string>
-    <string name="action_seek_back">快退 15 秒</string>
-    <string name="action_seek_forward">快进 30 秒</string>
-    <string name="action_open_player">打开播放器</string>
-    <string name="mini_player_remaining">剩余 %1$d 分</string>
+    <string name="player_play">播放</string>
+    <string name="player_pause">暂停</string>
+    <string name="player_seek_back">快退 %1$d 秒</string>
+    <string name="player_seek_forward">快进 %1$d 秒</string>
+    <string name="player_open">打开播放器</string>
+    <string name="mini_player_subtitle">%1$s · %2$sx</string>
+    <string name="mini_player_subtitle_remaining">%1$s · %2$sx · 剩余 %3$d 分</string>
 ```
+
+> 副标题整句写成一条文案（含 " · " 与倍速后缀 "x"），翻译时可以整体调整语序；倍速数字由 Step 3 的 `formatSpeed()` 生成。快退 / 快进秒数作为参数传入，以后改为读设置时不用改文案。
 
 **提交：** `feat(res): add mini player icons and strings`
 
@@ -357,34 +360,29 @@ class MiniPlayerStyleTest {
 
 > **文件**
 > - 新建 `app/src/main/java/com/echopod/presentation/shell/MiniPlayerText.kt`，`package com.echopod.presentation.shell`
-> - 新建 `app/src/test/java/com/echopod/presentation/shell/MiniPlayerTextTest.kt`，`package com.echopod.presentation.shell`（必须与被测文件同包：两个函数是 `internal`，同模块可见，同包可省去 import）
+> - 新建 `app/src/test/java/com/echopod/presentation/shell/MiniPlayerTextTest.kt`，`package com.echopod.presentation.shell`（必须与被测文件同包：函数是 `internal`，同模块可见，同包可省去 import）
 
-倍速与副标题拼接写成纯函数，方便 JVM 单测。**不要**用 `String.format("%.1f")`：在德语等区域会输出 `1,2x`。
+倍速数字写成纯函数，方便 JVM 单测；副标题的拼接交给 1.2 的 `mini_player_subtitle` / `mini_player_subtitle_remaining` 文案。**不要**用 `String.format("%.1f")`：在德语等区域会输出 `1,2`。
 
 ```kotlin
 package com.echopod.presentation.shell
 
 import kotlin.math.roundToInt
 
-/** 播放倍速显示：1.0 → "1x"，1.2 → "1.2x"，1.25 → "1.25x"，0.75 → "0.75x"。与系统区域无关。 */
+/**
+ * 播放倍速数字：1.0 → "1"，1.2 → "1.2"，1.25 → "1.25"，0.75 → "0.75"。与系统区域无关。
+ * 后缀 "x" 由文案 `mini_player_subtitle` / `mini_player_subtitle_remaining` 提供。
+ */
 internal fun formatSpeed(speed: Float): String {
     val hundredths = (speed * 100).roundToInt()
     val whole = hundredths / 100
     val fraction = hundredths % 100
     return when {
-        fraction == 0 -> "${whole}x"
-        fraction % 10 == 0 -> "$whole.${fraction / 10}x"
-        else -> "$whole.${fraction.toString().padStart(2, '0')}x"
+        fraction == 0 -> "$whole"
+        fraction % 10 == 0 -> "$whole.${fraction / 10}"
+        else -> "$whole.${fraction.toString().padStart(2, '0')}"
     }
 }
-
-/**
- * 副标题："夜航电台 · 1.2x"；传入 [remaining] 时追加为 "夜航电台 · 1.2x · 剩余 23 分"。
- *
- * @param remaining 已经本地化好的"剩余 N 分"文案（由 Composable 用 stringResource 生成）；null 表示不显示。
- */
-internal fun miniPlayerSubtitle(podcastTitle: String, speed: Float, remaining: String?): String =
-    listOfNotNull(podcastTitle, formatSpeed(speed), remaining).joinToString(" · ")
 ```
 
 **JVM 单测**（`app/src/test/java/com/echopod/presentation/shell/MiniPlayerTextTest.kt`）：
@@ -399,24 +397,11 @@ class MiniPlayerTextTest {
 
     @Test
     fun formatSpeed_trimsTrailingZeros() {
-        assertEquals("1x", formatSpeed(1.0f))
-        assertEquals("1.2x", formatSpeed(1.2f))
-        assertEquals("1.25x", formatSpeed(1.25f))
-        assertEquals("0.75x", formatSpeed(0.75f))
-        assertEquals("2x", formatSpeed(2.0f))
-    }
-
-    @Test
-    fun subtitle_withoutRemaining() {
-        assertEquals("夜航电台 · 1.2x", miniPlayerSubtitle("夜航电台", 1.2f, remaining = null))
-    }
-
-    @Test
-    fun subtitle_withRemaining() {
-        assertEquals(
-            "夜航电台 · 1.2x · 剩余 23 分",
-            miniPlayerSubtitle("夜航电台", 1.2f, remaining = "剩余 23 分"),
-        )
+        assertEquals("1", formatSpeed(1.0f))
+        assertEquals("1.2", formatSpeed(1.2f))
+        assertEquals("1.25", formatSpeed(1.25f))
+        assertEquals("0.75", formatSpeed(0.75f))
+        assertEquals("2", formatSpeed(2.0f))
     }
 }
 ```
@@ -430,7 +415,7 @@ class MiniPlayerTextTest {
 > **文件**
 > - 新建 `app/src/main/java/com/echopod/presentation/shell/MiniPlayer.kt`，`package com.echopod.presentation.shell`
 > - 依赖：`com.echopod.domain.playback.model.NowPlaying`（domain 模型）、`com.echopod.core.designsystem.theme.EchoPodTheme`（颜色令牌）、`com.echopod.R`（图标与文案）
-> - 同包内直接使用 Step 2 的 `MiniPlayerStyle` 和 Step 3 的 `miniPlayerSubtitle()`，无需 import
+> - 同包内直接使用 Step 2 的 `MiniPlayerStyle` 和 Step 3 的 `formatSpeed()`，无需 import
 
 要点：
 
@@ -489,6 +474,10 @@ private val MiniPlayerElevation = 6.dp
 /** 底部进度线粗细。 */
 private val ProgressHeight = 2.dp
 
+/** 快退 / 快进秒数（以后由设置项决定）。 */
+private const val SeekBackSeconds = 15
+private const val SeekForwardSeconds = 30
+
 /**
  * 悬浮迷你播放器（无状态）。
  *
@@ -514,9 +503,17 @@ fun MiniPlayer(
 ) {
     val colors = EchoPodTheme.colors
     val shape = RoundedCornerShape(style.cornerRadius)
-    val remaining =
-        if (style.showRemaining) stringResource(R.string.mini_player_remaining, nowPlaying.remainingMinutes) else null
-    val subtitle = miniPlayerSubtitle(nowPlaying.podcastTitle, nowPlaying.speed, remaining)
+    val speed = formatSpeed(nowPlaying.speed)
+    val subtitle = if (style.showRemaining) {
+        stringResource(
+            R.string.mini_player_subtitle_remaining,
+            nowPlaying.podcastTitle,
+            speed,
+            nowPlaying.remainingMinutes,
+        )
+    } else {
+        stringResource(R.string.mini_player_subtitle, nowPlaying.podcastTitle, speed)
+    }
 
     Box(
         modifier
@@ -537,7 +534,7 @@ fun MiniPlayer(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clickable(onClickLabel = stringResource(R.string.action_open_player), onClick = onClick),
+                    .clickable(onClickLabel = stringResource(R.string.player_open), onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(style.spacing),
             ) {
@@ -562,9 +559,9 @@ fun MiniPlayer(
 
             if (style.showSkipButtons) {
                 SkipButton(
-                    iconRes = R.drawable.ic_replay,
-                    seconds = 15,
-                    contentDescription = stringResource(R.string.action_seek_back),
+                    iconRes = R.drawable.ic_skip_back,
+                    seconds = SeekBackSeconds,
+                    contentDescription = stringResource(R.string.player_seek_back, SeekBackSeconds),
                     onClick = onSeekBack,
                 )
             }
@@ -575,9 +572,9 @@ fun MiniPlayer(
             )
             if (style.showSkipButtons) {
                 SkipButton(
-                    iconRes = R.drawable.ic_forward,
-                    seconds = 30,
-                    contentDescription = stringResource(R.string.action_seek_forward),
+                    iconRes = R.drawable.ic_skip_forward,
+                    seconds = SeekForwardSeconds,
+                    contentDescription = stringResource(R.string.player_seek_forward, SeekForwardSeconds),
                     onClick = onSeekForward,
                 )
             }
@@ -633,7 +630,7 @@ private fun PlayPauseButton(isPlaying: Boolean, filled: Boolean, onClick: () -> 
     ) {
         Icon(
             painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-            contentDescription = stringResource(if (isPlaying) R.string.action_pause else R.string.action_play),
+            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
             modifier = Modifier.size(if (filled) 22.dp else 24.dp),
         )
     }
@@ -974,26 +971,26 @@ class MiniPlayerTest {
         setMiniPlayer(MiniPlayerStyle.Compact)
 
         rule.onNodeWithText(sample.episodeTitle).assertIsDisplayed()
-        rule.onNodeWithText("夜航电台 · 1.2x").assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_pause)).assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).assertDoesNotExist()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.mini_player_subtitle, "夜航电台", "1.2")).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).assertDoesNotExist()
     }
 
     @Test
     fun medium_showsSkipButtonsAndRemaining() {
         setMiniPlayer(MiniPlayerStyle.Medium)
 
-        rule.onNodeWithText("夜航电台 · 1.2x · 剩余 23 分").assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).assertIsDisplayed()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.mini_player_subtitle_remaining, "夜航电台", "1.2", 23)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).assertIsDisplayed()
     }
 
     @Test
     fun paused_showsPlayIcon() {
         setMiniPlayer(MiniPlayerStyle.Compact, nowPlaying = sample.copy(isPlaying = false))
 
-        rule.onNodeWithContentDescription(str(R.string.action_play)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_play)).assertIsDisplayed()
     }
 
     @Test
@@ -1008,9 +1005,9 @@ class MiniPlayerTest {
             onForward = { forwards++ },
         )
 
-        rule.onNodeWithContentDescription(str(R.string.action_pause)).performClick()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_back)).performClick()
-        rule.onNodeWithContentDescription(str(R.string.action_seek_forward)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).performClick()
 
         assertEquals(1, toggles)
         assertEquals(1, backs)
@@ -1021,8 +1018,12 @@ class MiniPlayerTest {
     fun buttons_meetMinimumTouchTarget() {
         setMiniPlayer(MiniPlayerStyle.Medium)
 
-        listOf(R.string.action_pause, R.string.action_seek_back, R.string.action_seek_forward).forEach { id ->
-            rule.onNodeWithContentDescription(str(id))
+        listOf(
+            str(R.string.player_pause),
+            str(R.string.player_seek_back, 15),
+            str(R.string.player_seek_forward, 30),
+        ).forEach { description ->
+            rule.onNodeWithContentDescription(description)
                 .assertWidthIsAtLeast(48.dp)
                 .assertHeightIsAtLeast(48.dp)
         }
