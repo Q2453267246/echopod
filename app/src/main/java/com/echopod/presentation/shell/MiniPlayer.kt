@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.echopod.R
+import com.echopod.core.designsystem.component.EchoPodProgressBar
 import com.echopod.core.designsystem.component.PodcastCover
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.domain.playback.model.NowPlaying
@@ -151,11 +151,12 @@ fun MiniPlayer(
             }
         }
 
-        MiniPlayerProgress(
+        EchoPodProgressBar(
             progress = nowPlaying.progress,
+            height = ProgressHeight,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = style.progressInset),
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter),
         )
     }
 }
@@ -215,27 +216,6 @@ private fun SkipButton(
                 fontWeight = FontWeight.Bold,
             )
         }
-    }
-}
-
-/** 贴底 2dp 进度线：轨道 outline，已播部分 brand。 */
-@Composable
-private fun MiniPlayerProgress(progress: Float, modifier: Modifier = Modifier) {
-    val colors = EchoPodTheme.colors
-    val value = progress.coerceIn(0f, 1f)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .height(ProgressHeight)
-            .progressSemantics(value)
-            .background(colors.outline),
-    ) {
-        Box(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(value)
-                .background(colors.brand),
-        )
     }
 }
 
