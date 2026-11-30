@@ -472,6 +472,8 @@ fun InlineBanner(
 
 ## 周五：列表条目、卡片、测试、验收
 
+> **2026-11-30 调整（首页优先）**：周五只做首页三件套，顺序改为 **`PodcastGridItem`（我的订阅）→ `EpisodeListItem` → `ContinueListeningCard`**；`PodcastListItem`（5.2 后半）延后到阶段 8。逐步骤见 [coding-steps-designsystem-items.md](coding-steps-designsystem-items.md)；第 2 周改为首页 UI，见 [development-schedule.md](development-schedule.md)。
+
 ### 5.1 `EpisodeListItem`
 
 规格来自设计语言页"单集条目（列表通用）"与 `Main.dc.html`"最新更新"：
