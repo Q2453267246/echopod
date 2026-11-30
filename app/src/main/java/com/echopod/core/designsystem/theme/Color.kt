@@ -48,8 +48,37 @@ data class EchoPodColors(
     val onInkButton: Color,
     /** 更新提示，仅用于圆点。 */
     val updateDot: Color,
+    /** 投影颜色：使用时 `copy(alpha = …)`。 */
     val shadow: Color,
+    /** 警示："刷新失败 · 显示缓存"、提示条图标。 */
+    val warning: Color,
+    /** 占位封面配色；浅色 / 深色共用同一组（设计稿两种模式下封面颜色相同）。 */
+    val coverPalettes: List<CoverPalette>,
     val isDark: Boolean,
+)
+
+
+/** 占位封面的一组配色：底色、右上角圆形色块、首字颜色。 */
+@Immutable
+data class CoverPalette(
+    val background: Color,
+    val accent: Color,
+    val content: Color,
+)
+
+/**
+ * 9 组封面配色
+ */
+internal val EchoPodCoverPalettes: List<CoverPalette> = listOf(
+    CoverPalette(Color(0xFF2E3A59), Color(0xFFC9783B), Color(0xFFF7F5F0)), // 夜蓝 · 夜
+    CoverPalette(Color(0xFF2E6B66), Color(0xFFE8D9B8), Color(0xFFF7F5F0)), // 雾青 · 码
+    CoverPalette(Color(0xFF8C4A3C), Color(0xFFE8B07A), Color(0xFFF7F5F0)), // 砖红 · 城
+    CoverPalette(Color(0xFFD9C9A8), Color(0xFF2E6B66), Color(0xFF1C1B19)), // 沙色 · 慢
+    CoverPalette(Color(0xFF5B5F97), Color(0xFFB9BCE6), Color(0xFFF7F5F0)), // 靛紫 · 微
+    CoverPalette(Color(0xFF3B4A3F), Color(0xFFC9783B), Color(0xFFF7F5F0)), // 墨绿 · 商
+    CoverPalette(Color(0xFFEFE6D2), Color(0xFF8C4A3C), Color(0xFF1C1B19)), // 纸色 · 纸
+    CoverPalette(Color(0xFF1C1B19), Color(0xFF86C6BD), Color(0xFFF7F5F0)), // 墨色 · 外
+    CoverPalette(Color(0xFFD9C9A8), Color(0xFF8C4A3C), Color(0xFF1C1B19)), // 沙色 + 砖红 · 啡
 )
 
 val EchoPodLightColors = EchoPodColors(
@@ -69,6 +98,8 @@ val EchoPodLightColors = EchoPodColors(
     onInkButton = Color(0xFFF7F5F0),
     updateDot = Color(0xFFE4893F),
     shadow = Color(0xFF1C1B19),
+    warning = Color(0xFFA4561F),
+    coverPalettes = EchoPodCoverPalettes,
     isDark = false,
 )
 
@@ -89,6 +120,8 @@ val EchoPodDarkColors = EchoPodColors(
     onInkButton = Color(0xFF131412),
     updateDot = Color(0xFFF0A060),
     shadow = Color(0xFF000000),
+    warning = Color(0xFFF0A060), // 设计稿未给出深色值，暂用更新圆点的深色，待设计确认
+    coverPalettes = EchoPodCoverPalettes,
     isDark = true,
 )
 

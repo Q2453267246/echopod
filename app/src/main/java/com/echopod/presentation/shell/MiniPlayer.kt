@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -34,10 +33,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.echopod.R
+import com.echopod.core.designsystem.component.PodcastCover
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.domain.playback.model.NowPlaying
 
@@ -111,7 +109,7 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(style.spacing),
             ) {
-                CoverPlaceholder(nowPlaying.podcastTitle, style.coverSize)
+                PodcastCover(title = nowPlaying.podcastTitle, modifier = Modifier.size(style.coverSize))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = nowPlaying.episodeTitle,
@@ -158,29 +156,6 @@ fun MiniPlayer(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = style.progressInset),
-        )
-    }
-}
-
-/** 封面占位：品牌容器底色 + 播客名首字。接入真实封面后替换为图片。 */
-@Composable
-private fun CoverPlaceholder(podcastTitle: String, size: Dp) {
-    val colors = EchoPodTheme.colors
-    Box(
-        Modifier
-            .size(size)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.brandContainer),
-    ) {
-        Text(
-            text = podcastTitle.take(1),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 5.dp, bottom = 3.dp),
-            color = colors.onBrandContainer,
-            fontSize = 20.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.Bold,
         )
     }
 }

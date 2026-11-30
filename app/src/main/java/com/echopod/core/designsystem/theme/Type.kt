@@ -59,3 +59,5 @@ internal val EchoPodTypography = Typography(
     labelMedium = style(size = 12, weight = FontWeight.Medium, lineHeight = 16),
     labelSmall = style(size = 11, weight = FontWeight.Medium, lineHeight = 14),
 )
+
+fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
