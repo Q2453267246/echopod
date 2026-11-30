@@ -4,7 +4,7 @@
 >
 > 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周三 · [week-01-plan.md](week-01-plan.md) §周三（3.1–3.4）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 1 前半
 >
-> 前置文档：[coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md)（Step 8 待完成，见本文 Step 0）
+> 前置文档：[week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md)（Step 8 待完成，见本文 Step 0）
 >
 > **本文代码已试跑**：2026-11-30 在 `Pixel_10_Pro_Fold` 模拟器（API 37）上，`assembleDebug`、`testDebugUnitTest`（含新增 `CoverArtTest` 6 个）、`connectedDebugAndroidTest`（现有 17 个 + 20 个图标逐个加载绘制）全部通过；效果截图见 Step 5 末尾。
 
@@ -93,9 +93,9 @@ app/src/
 
 | # | 提交 | 包含的文件 |
 |---|---|---|
-| 1 | `refactor(shell): rename skip icons and adopt week-1 player strings` | `res/drawable/ic_play.xml`、`ic_pause.xml`、`ic_skip_back.xml`、`ic_skip_forward.xml`（由 `ic_replay` / `ic_forward` 改名）、`res/values/strings.xml`、`MiniPlayer.kt`、`MiniPlayerText.kt`、`test/.../MiniPlayerTextTest.kt`、`docs/coding-steps-miniplayer.md` |
+| 1 | `refactor(shell): rename skip icons and adopt week-1 player strings` | `res/drawable/ic_play.xml`、`ic_pause.xml`、`ic_skip_back.xml`、`ic_skip_forward.xml`（由 `ic_replay` / `ic_forward` 改名）、`res/values/strings.xml`、`MiniPlayer.kt`、`MiniPlayerText.kt`、`test/.../MiniPlayerTextTest.kt`、`docs/week-01-miniplayer-monday.md` |
 | 2 | `test(shell): add MiniPlayer UI tests` | `androidTest/.../MiniPlayerTest.kt` |
-| 3 | `test(shell): add adaptive shell and app navigation UI tests` | `androidTest/.../EchoPodAppShellTest.kt`、`EchoPodAppTest.kt`、`TopLevelPlaceholder.kt`（`TopLevelListTag`）、`EchoPodApp.kt`（删除无用 import）、`app/build.gradle.kts` + `gradle/libs.versions.toml`（`espresso-core` 3.7.0）、`docs/coding-steps-shell-ui-tests.md` |
+| 3 | `test(shell): add adaptive shell and app navigation UI tests` | `androidTest/.../EchoPodAppShellTest.kt`、`EchoPodAppTest.kt`、`TopLevelPlaceholder.kt`（`TopLevelListTag`）、`EchoPodApp.kt`（删除无用 import）、`app/build.gradle.kts` + `gradle/libs.versions.toml`（`espresso-core` 3.7.0）、`docs/week-01-shell-ui-tests-tuesday.md` |
 
 - `Color.kt` 里已经写好的 `shadow` 令牌**留到本文 Step 1** 一起提交。
 - 暂存区里有一条过时记录：`app/src/test/java/com/echopod/presentation/shell/MiniPlayerTest.kt` 状态为 `AD`（加入过暂存区、文件已删除）。提交 1 之前执行：
@@ -104,7 +104,7 @@ app/src/
 git rm --cached app/src/test/java/com/echopod/presentation/shell/MiniPlayerTest.kt
 ```
 
-然后完成 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md) **Step 8**：更新路线图 / 导航文档 / 排期，并在模拟器上走一遍 M0 人工验收（约 15 分钟）。
+然后完成 [week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md) **Step 8**：更新路线图 / 导航文档 / 排期，并在模拟器上走一遍 M0 人工验收（约 15 分钟）。
 
 > **跑 UI 测试时只用模拟器。** 电脑上同时连着个人手机时，Gradle 会在所有设备上跑。用 `ANDROID_SERIAL` 指定模拟器：
 >
@@ -699,7 +699,7 @@ private fun PodcastCoverDarkPreview() {
 
 | 浅色 | 深色 |
 |---|---|
-| ![浅色](assets/designsystem-foundation-preview-light.png) | ![深色](assets/designsystem-foundation-preview-dark.png) |
+| ![浅色](assets/week-01-designsystem-wednesday-preview-light.png) | ![深色](assets/week-01-designsystem-wednesday-preview-dark.png) |
 
 > 注意深色模式下的"墨色"配色（`#1C1B19`，图中"微"）与深色背景 `#131412` 几乎融为一体。设计稿深色页面里用的是同一组封面颜色，因此本文保持一致；**需要请设计确认**是否给深色模式的墨色封面加描边或换色。
 

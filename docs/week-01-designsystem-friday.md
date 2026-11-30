@@ -4,7 +4,7 @@
 >
 > 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周五 · [week-01-plan.md](week-01-plan.md) §周五（5.1–5.6，按"首页优先"调整）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 1 收尾
 >
-> 前置文档：[coding-steps-designsystem-components.md](coding-steps-designsystem-components.md)（周四：按钮、区块标题、进度条、筛选标签、提示条）
+> 前置文档：[week-01-designsystem-thursday.md](week-01-designsystem-thursday.md)（周四：按钮、区块标题、进度条、筛选标签、提示条）
 >
 > **2026-11-30 调整（首页优先）**：项目节奏改为"首页 → 导入 → 其余"，"我的订阅"是首页最重要的内容。所以本文只做首页用到的三个组件，按 **我的订阅 → 最新更新 → 继续收听** 的顺序；搜索结果用的 `PodcastListItem` 延后到阶段 8，代码保留在 [附录 A](#附录-a延后到阶段-8-的-podcastlistitem)。
 >
@@ -97,7 +97,7 @@ app/src/
 
 ## Step 0：开工前
 
-1. 周四的改动先按 [coding-steps-designsystem-components.md](coding-steps-designsystem-components.md)"提交顺序一览"提交完（共 4 次）。
+1. 周四的改动先按 [week-01-designsystem-thursday.md](week-01-designsystem-thursday.md)"提交顺序一览"提交完（共 4 次）。
 2. 跑一遍 UI 测试，确认起点是 23 个全部通过：
 
    ```sh

@@ -4,7 +4,7 @@
 >
 > 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周二 · [week-01-plan.md](week-01-plan.md) §周二 · 路线图 [development-roadmap.md](development-roadmap.md) 阶段 0 最后两项
 >
-> 前置文档：[coding-steps-navigation.md](coding-steps-navigation.md)（11.2 待实现）、[coding-steps-miniplayer.md](coding-steps-miniplayer.md)（7.3 待实现）
+> 前置文档：[week-00-navigation-tuesday.md](week-00-navigation-tuesday.md)（11.2 待实现）、[week-01-miniplayer-monday.md](week-01-miniplayer-monday.md)（7.3 待实现）
 
 ---
 
@@ -12,7 +12,7 @@
 
 **已完成：** 外壳三种形态、导航、导入弹窗占位、Fake 播放链路、`MiniPlayer` 及其 JVM 单测（`MiniPlayerStyleTest`、`MiniPlayerTextTest`、`MainShellViewModelTest`）。
 
-**还没有：** `app/src/androidTest/` 目录不存在，所有 Compose UI 测试都还没写（包括 `coding-steps-miniplayer.md` 7.3 的 `MiniPlayerTest`）。
+**还没有：** `app/src/androidTest/` 目录不存在，所有 Compose UI 测试都还没写（包括 `week-01-miniplayer-monday.md` 7.3 的 `MiniPlayerTest`）。
 
 **开工前发现的问题（必须先修，见 Step 0、Step 1）：**
 
@@ -250,7 +250,7 @@ val SampleNowPlaying = NowPlaying(
 > - 新建 `app/src/androidTest/java/com/echopod/presentation/shell/MiniPlayerTest.kt`，`package com.echopod.presentation.shell`
 > - import `com.echopod.testing.str`、`com.echopod.testing.SampleNowPlaying`；`MiniPlayer`、`MiniPlayerStyle` 同包无需 import
 
-即 [coding-steps-miniplayer.md](coding-steps-miniplayer.md) 7.3，改为使用 Step 3 的共用工具：
+即 [week-01-miniplayer-monday.md](week-01-miniplayer-monday.md) 7.3，改为使用 Step 3 的共用工具：
 
 ```kotlin
 package com.echopod.presentation.shell
@@ -545,7 +545,7 @@ class EchoPodAppShellTest {
 }
 ```
 
-> **为什么 `switchingLayout_keepsContentInstance` 重要：** 它把 [coding-steps-navigation.md](coding-steps-navigation.md) Step 9 里"`content()` 必须处于固定调用位置"的约定变成了自动检查。以后谁把外壳改成 `when (layout) { … content() … }`，这个测试会立刻失败（计数变成 4）。
+> **为什么 `switchingLayout_keepsContentInstance` 重要：** 它把 [week-00-navigation-tuesday.md](week-00-navigation-tuesday.md) Step 9 里"`content()` 必须处于固定调用位置"的约定变成了自动检查。以后谁把外壳改成 `when (layout) { … content() … }`，这个测试会立刻失败（计数变成 4）。
 
 **提交：** `test(shell): add adaptive shell UI tests`
 
@@ -759,8 +759,8 @@ class EchoPodAppTest {
 
 > **文件**（都是文档，无 `package`）
 > - `docs/development-roadmap.md`：阶段 0 两项打勾，标题由"✅（收尾中）"改为"✅"
-> - `docs/coding-steps-navigation.md`：Step 8 标题改为"✅ 已完成"；11.2 由"⏳ 待实现"改为"✅ 已完成"；提交表第 8、9、11 行更新
-> - `docs/coding-steps-miniplayer.md`：7.3 标注"已在 coding-steps-shell-ui-tests.md Step 4 实现"
+> - `docs/week-00-navigation-tuesday.md`：Step 8 标题改为"✅ 已完成"；11.2 由"⏳ 待实现"改为"✅ 已完成"；提交表第 8、9、11 行更新
+> - `docs/week-01-miniplayer-monday.md`：7.3 标注"已在 week-01-shell-ui-tests-tuesday.md Step 4 实现"
 > - `docs/development-schedule.md`：§7 进度表第 1 周"实际完成"填入"阶段 0（M0）"
 
 **M0 人工验收**（模拟器上走一遍，约 15 分钟）：

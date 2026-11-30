@@ -4,7 +4,7 @@
 >
 > 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周四 · [week-01-plan.md](week-01-plan.md) §周四（4.1–4.6）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 1
 >
-> 前置文档：[coding-steps-designsystem-foundation.md](coding-steps-designsystem-foundation.md)（`warning` 令牌、`tabularNumbers()`、20 个图标、`PodcastCover` 已完成）
+> 前置文档：[week-01-designsystem-wednesday.md](week-01-designsystem-wednesday.md)（`warning` 令牌、`tabularNumbers()`、20 个图标、`PodcastCover` 已完成）
 >
 > **验证情况**：2026-11-30 在 `Pixel_10_Pro_Fold` 模拟器（API 37）上，`assembleDebug`、`testDebugUnitTest`、`connectedDebugAndroidTest`（现有 17 个 + 本文 Step 7 的 6 个，共 23 个）全部通过；"触控区靠 Compose 自动扩展到 48dp"已由 Step 7 的边缘外点击测试确认。
 
@@ -1193,7 +1193,7 @@ grep -rn "Color(0x" app/src/main/java | grep -v "theme/Color.kt"
 
 ## 下一步（本文档之外）
 
-周五按"首页优先"只做首页三件套，逐步骤见 [coding-steps-designsystem-items.md](coding-steps-designsystem-items.md)：
+周五按"首页优先"只做首页三件套，逐步骤见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md)：
 
 1. `PodcastGridItem`（首页"我的订阅"，最重要，先做）。
 2. `EpisodeListItem`（首页"最新更新"；用 `PodcastCover` 56、`EchoPodProgressBar` 3dp × 160、`ic_downloaded`、`ic_more_vert`）。

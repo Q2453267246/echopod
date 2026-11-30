@@ -714,7 +714,7 @@ fun EchoPodApp(
 
 ## Step 8：迷你播放器的 Clean Architecture 链路（可单独提交，也可推后）✅ 已完成
 
-进度：domain（`NowPlaying`、`PlaybackRepository`、`ObserveNowPlayingUseCase` / `TogglePlaybackUseCase` / `SeekPlaybackUseCase`）、data（`FakePlaybackRepository`）、di（`PlaybackModule`）、`MainShellViewModel` 的 combine 与播放事件、单测均已完成；`MiniPlayer` Composable 已接入 `EchoPodApp` 的 `miniPlayer` 槽位，`EchoPodNavHost` 已收到 `hasMiniPlayer`。详细步骤见 [coding-steps-miniplayer.md](coding-steps-miniplayer.md)。
+进度：domain（`NowPlaying`、`PlaybackRepository`、`ObserveNowPlayingUseCase` / `TogglePlaybackUseCase` / `SeekPlaybackUseCase`）、data（`FakePlaybackRepository`）、di（`PlaybackModule`）、`MainShellViewModel` 的 combine 与播放事件、单测均已完成；`MiniPlayer` Composable 已接入 `EchoPodApp` 的 `miniPlayer` 槽位，`EchoPodNavHost` 已收到 `hasMiniPlayer`。详细步骤见 [week-01-miniplayer-monday.md](week-01-miniplayer-monday.md)。
 
 外壳里唯一的业务数据是"正在播放"。用它打通 domain → data → presentation 的完整链路，以后接 Media3 时只替换 data 层。如果只想先交付导航栏，跳过本步，外壳的 `miniPlayer` 槽位传空即可。
 
@@ -949,7 +949,7 @@ fun EchoPodApp(
 | 8 | `feat(playback): add now-playing domain, fake repository and shell wiring` | 已完成 |
 | 9 | `feat(shell): add adaptive app shell with bar/rail switching` | 已完成 |
 | 10 | `feat(feature): add placeholder top-level screens` | 已完成 |
-| 11 | `test: add shell UI tests` | 已完成（JVM 单测 + 17 个 UI 测试，见 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md)） |
+| 11 | `test: add shell UI tests` | 已完成（JVM 单测 + 17 个 UI 测试，见 [week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md)） |
 
 每次提交前执行：
 

@@ -80,7 +80,7 @@
 
 ### 第 1 周（11/30 – 12/04）· 外壳收尾 + 组件库
 
-> 逐步骤的细化文档：[week-01-plan.md](week-01-plan.md)；周三至周五分别见 [coding-steps-designsystem-foundation.md](coding-steps-designsystem-foundation.md)、[coding-steps-designsystem-components.md](coding-steps-designsystem-components.md)、[coding-steps-designsystem-items.md](coding-steps-designsystem-items.md)。
+> 逐步骤的细化文档：[week-01-plan.md](week-01-plan.md)；周三至周五分别见 [week-01-designsystem-wednesday.md](week-01-designsystem-wednesday.md)、[week-01-designsystem-thursday.md](week-01-designsystem-thursday.md)、[week-01-designsystem-friday.md](week-01-designsystem-friday.md)。
 
 | 天 | 任务 |
 |---|---|
@@ -159,7 +159,7 @@
 | 天 | 任务 |
 |---|---|
 | 周一 | 阶段 8：`PodcastDirectory` 接口；本地已订阅 + 海外目录（iTunes Search）并行合并，部分失败提示；300ms 防抖 + 单测 |
-| 周二 | 发现页（添加播客入口、最近搜索、按分类搜索）+ 搜索结果（`PodcastListItem` + 关键词高亮，代码见 [coding-steps-designsystem-items.md](coding-steps-designsystem-items.md) 附录 A；一键订阅）；Medium / Expanded 左右布局 |
+| 周二 | 发现页（添加播客入口、最近搜索、按分类搜索）+ 搜索结果（`PodcastListItem` + 关键词高亮，代码见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md) 附录 A；一键订阅）；Medium / Expanded 左右布局 |
 | 周三 | 阶段 9：`ShareLinkResolver`（小宇宙节目 / 单集链接 → 公开 RSS 匹配 → 校验）+ 单测，找不到公开音频源时给出明确提示 |
 | 周四 | 批量导入（多行、成功 / 重复 / 失败汇总）；OPML 导入（SAF）与导出 + 单测；导入对话框三个分段全部可用 |
 | 周五 | 阶段 10：`RefreshFeedsWorker`（WorkManager + hilt-work、ETag / Last-Modified 增量），复用第 4 周的 `RefreshSubscriptionsUseCase` → **M5 验收** |
@@ -194,7 +194,7 @@
 
 ## 4. 每周节奏
 
-- **周一上午**：如果本周开始新阶段，先写该阶段的 `docs/coding-steps-<feature>.md`（半小时到一小时，已计入估算）。
+- **周一上午**：如果本周开始新阶段，先写当天的步骤文档 `docs/week-<两位周次>-<阶段>-<星期>.md`（英文小写，星期用英文全称，周次与星期取自本排期，例如第 2 周周一做首页 → `week-02-home-monday.md`）（半小时到一小时，已计入估算）。
 - **每天**：小步提交；提交前跑 `./gradlew :app:assembleDebug` 与 `./gradlew :app:testDebugUnitTest`。
 - **周五下午**：按"本周可演示"在模拟器上走一遍；更新 §7 进度表；本周偏差超过 1 人日时，按 §5 调整下周计划。
 

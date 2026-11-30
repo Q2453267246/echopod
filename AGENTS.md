@@ -10,7 +10,7 @@ This file is the canonical engineering guide for AI coding agents (Codex, Claude
 - **Language & UI**: Kotlin (`2.2.21`), Jetpack Compose (BOM `2025.05.01`), Material 3
 - **Build**: Gradle Kotlin DSL, AGP `8.13.2`, JDK `17+`, `minSdk = 26`, `compileSdk = 35`, `targetSdk = 35`
 - **Design Assets**: `EchoPod-设计稿/` (PNG mockups in `PNG/00-设计语言`, `PNG/01-手机`, `PNG/02-折叠屏`, and HTML source specs in `源文件（Claude设计稿HTML）/`)
-- **Implementation Plans**: `docs/` (e.g., `docs/coding-steps-navigation.md`)
+- **Implementation Plans**: `docs/`, one step doc per working day named `week-<NN>-<stage>-<weekday>.md` in lowercase English, with the week number and weekday taken from `development-schedule.md` (e.g., `docs/week-02-home-monday.md` for the home page on Monday of week 2). Overview docs keep their names: `development-roadmap.md`, `development-schedule.md`, `week-NN-plan.md`.
 
 ### Common Commands
 

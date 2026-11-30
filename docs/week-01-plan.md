@@ -230,7 +230,7 @@ composeRule.setContent {
 ### 2.4 验证与提交
 
 - `./gradlew :app:connectedDebugAndroidTest` 全部通过。
-- 在 [coding-steps-navigation.md](coding-steps-navigation.md) 中把 Step 8 的 `MiniPlayer` 与 11.2 标为完成；路线图阶段 0 打勾。
+- 在 [week-00-navigation-tuesday.md](week-00-navigation-tuesday.md) 中把 Step 8 的 `MiniPlayer` 与 11.2 标为完成；路线图阶段 0 打勾。
 
 **提交**：`test(shell): add adaptive shell and navigation UI tests` → **M0 外壳 达成**
 
@@ -472,7 +472,7 @@ fun InlineBanner(
 
 ## 周五：列表条目、卡片、测试、验收
 
-> **2026-11-30 调整（首页优先）**：周五只做首页三件套，顺序改为 **`PodcastGridItem`（我的订阅）→ `EpisodeListItem` → `ContinueListeningCard`**；`PodcastListItem`（5.2 后半）延后到阶段 8。逐步骤见 [coding-steps-designsystem-items.md](coding-steps-designsystem-items.md)；第 2 周改为首页 UI，见 [development-schedule.md](development-schedule.md)。
+> **2026-11-30 调整（首页优先）**：周五只做首页三件套，顺序改为 **`PodcastGridItem`（我的订阅）→ `EpisodeListItem` → `ContinueListeningCard`**；`PodcastListItem`（5.2 后半）延后到阶段 8。逐步骤见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md)；第 2 周改为首页 UI，见 [development-schedule.md](development-schedule.md)。
 
 ### 5.1 `EpisodeListItem`
 

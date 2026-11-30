@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 前置文档：[coding-steps-navigation.md](coding-steps-navigation.md)（Step 8 链路、Step 9 外壳）
+> 前置文档：[week-00-navigation-tuesday.md](week-00-navigation-tuesday.md)（Step 8 链路、Step 9 外壳）
 >
 > 参考设计稿：
 > - 手机首页（Compact）：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)，HTML：`Main.dc.html`
@@ -913,7 +913,7 @@ private const val MiniPlayerAnimMillis = 300
 
 ### 7.3 Compose UI 测试（`app/src/androidTest/java/com/echopod/presentation/shell/MiniPlayerTest.kt`）
 
-> ✅ 已在 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md) Step 4 实现（5 个测试）。
+> ✅ 已在 [week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md) Step 4 实现（5 个测试）。
 
 依赖 `compose-ui-test-junit4`、`androidx-junit` 已在 `build.gradle.kts` 中，无需新增。文案用资源读取，避免测试里硬编码中文。
 

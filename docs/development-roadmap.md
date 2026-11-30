@@ -1,7 +1,7 @@
 # EchoPod 整体开发顺序（Development Roadmap）
 
 > 本文档是**全项目**的开发路线图：按什么顺序做、每个阶段交付什么、依赖什么、怎么验收。
-> 每个阶段开工前，再像 [coding-steps-navigation.md](coding-steps-navigation.md) 那样写一份该阶段的细化 coding steps。
+> 每个阶段开工前，再像 [week-00-navigation-tuesday.md](week-00-navigation-tuesday.md) 那样写一份该阶段的细化 coding steps。
 > 工作量估算与两个月周计划见 [development-schedule.md](development-schedule.md)。
 >
 > 约束来源：[AGENTS.md](../AGENTS.md)（Clean Architecture + MVVM、Quiet Paper 令牌、折叠屏断点、验证命令）。
@@ -162,12 +162,12 @@ com.echopod
 
 ## 阶段 0：外壳与导航 ✅
 
-详见 [coding-steps-navigation.md](coding-steps-navigation.md)。
+详见 [week-00-navigation-tuesday.md](week-00-navigation-tuesday.md)。
 
 - [x] 主题令牌、导航栏 / Rail、三种断点、状态连续性
 - [x] Hilt、`MainShellViewModel`、导入弹窗占位、播放链路（Fake）与单测
 - [x] **`MiniPlayer` Composable**：Compact 64dp / Medium 68dp + 快退快进；接入外壳 `miniPlayer` 槽位与 `hasMiniPlayer`
-- [x] **11.2 Compose UI 测试**：`MiniPlayerTest`、`EchoPodAppShellTest`、`EchoPodAppTest`（17 个，见 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md)）
+- [x] **11.2 Compose UI 测试**：`MiniPlayerTest`、`EchoPodAppShellTest`、`EchoPodAppTest`（17 个，见 [week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md)）
 
 **验收**：MiniPlayer 与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png) 底部一致；点击播放 / 暂停能改变 Fake 状态。
 
@@ -183,7 +183,7 @@ com.echopod
 | `SectionHeader` | 首页"继续收听 / 我的订阅 / 最新更新" | 标题 + 可选尾部操作（"全部 12 >"、"下拉刷新"） |
 | `EpisodeListItem` | 首页最新更新、节目详情、单集列表 | 封面 + 标题（2 行）+ 元信息行 + 尾部操作（下载 / 已下载 / 剩余时间） |
 | `PodcastGridItem` | 首页"我的订阅"、订阅页网格 | 未听数徽标、更新圆点（`updateDot`）；**首页优先，第 1 周周五最先做** |
-| `PodcastListItem` | 搜索结果 | 关键词高亮、订阅按钮；**延后到阶段 8**（代码已在 [coding-steps-designsystem-items.md](coding-steps-designsystem-items.md) 附录 A） |
+| `PodcastListItem` | 搜索结果 | 关键词高亮、订阅按钮；**延后到阶段 8**（代码已在 [week-01-designsystem-friday.md](week-01-designsystem-friday.md) 附录 A） |
 | `ContinueListeningCard` | 首页 | 进度条 + 时间 + 品牌色圆形播放键 |
 | `FilterChipRow` | 订阅、节目详情 | 全部 / 有更新 4 / 科技…；选中用墨色（`inkButton`），未选中用 `container` |
 | `EchoPodButton`（Ink / Brand / Tonal / Text） | 导入、订阅、播放最新、重试 | 高 48dp、圆角 24dp |
@@ -311,7 +311,7 @@ com.echopod
    - 数据源抽象为 `PodcastDirectory` 接口，多个实现并行查询并合并：**本地已订阅** + **海外目录**（如 iTunes Search API）+ **国内目录**（数据源待调研确定，接入前确认服务条款）。
    - 单个目录失败时显示"海外目录暂时无法连接 · 已显示其他结果 · 重试"，不让整页失败。
    - 输入防抖（约 300ms）、结果分"节目 / 主播"Tab、显示"已订阅"状态、一键订阅（复用阶段 3 的 `SubscribeUseCase`）。
-   - 结果条目用 `PodcastListItem`（关键词高亮 `keywordRanges` + 订阅按钮），从阶段 1 移到本阶段，代码见 [coding-steps-designsystem-items.md](coding-steps-designsystem-items.md) 附录 A。
+   - 结果条目用 `PodcastListItem`（关键词高亮 `keywordRanges` + 订阅按钮），从阶段 1 移到本阶段，代码见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md) 附录 A。
 3. **分类浏览**：先用目录 API 的分类榜单；无合适 API 时降级为"按分类搜索"。
 4. Medium / Expanded：左发现、右搜索结果（[06/07-发现与搜索](../EchoPod-设计稿/PNG/02-折叠屏/06-发现与搜索-竖向.png)）。
 
@@ -410,7 +410,7 @@ com.echopod
 
 ## 4. 每个阶段的固定工作流
 
-1. **写阶段 coding steps 文档**（`docs/coding-steps-<feature>.md`）：从 HTML 设计稿提取尺寸 / 文案 / 状态 → 列出 domain / data / presentation 文件 → 拆分提交。
+1. **写阶段 coding steps 文档**（`docs/week-<两位周次>-<阶段>-<星期>.md`（英文小写，星期用英文全称，周次与星期取自本排期，例如第 2 周周一做首页 → `week-02-home-monday.md`））：从 HTML 设计稿提取尺寸 / 文案 / 状态 → 列出 domain / data / presentation 文件 → 拆分提交。
 2. **domain**：模型 + 仓库接口 + UseCase + 单测。
 3. **data**：实现 + Hilt 绑定 + 单测（Fake 网络 / 内存数据库）。
 4. **presentation**：`UiState` + `ViewModel`（+ 单测）→ `XxxScreen` 无状态 UI（浅 / 深色预览）→ `XxxRoute` 接线。
