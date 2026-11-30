@@ -129,14 +129,14 @@ com.echopod
 
 ---
 
-## 阶段 0：外壳与导航 ✅（收尾中）
+## 阶段 0：外壳与导航 ✅
 
 详见 [coding-steps-navigation.md](coding-steps-navigation.md)。
 
 - [x] 主题令牌、导航栏 / Rail、三种断点、状态连续性
 - [x] Hilt、`MainShellViewModel`、导入弹窗占位、播放链路（Fake）与单测
-- [ ] **`MiniPlayer` Composable**：Compact 64dp / Medium 68dp + 快退快进；接入外壳 `miniPlayer` 槽位与 `hasMiniPlayer`
-- [ ] **11.2 Compose UI 测试**：`EchoPodAppShellTest`、`EchoPodAppTest`
+- [x] **`MiniPlayer` Composable**：Compact 64dp / Medium 68dp + 快退快进；接入外壳 `miniPlayer` 槽位与 `hasMiniPlayer`
+- [x] **11.2 Compose UI 测试**：`MiniPlayerTest`、`EchoPodAppShellTest`、`EchoPodAppTest`（17 个，见 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md)）
 
 **验收**：MiniPlayer 与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png) 底部一致；点击播放 / 暂停能改变 Fake 状态。
 

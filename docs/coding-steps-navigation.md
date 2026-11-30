@@ -712,9 +712,9 @@ fun EchoPodApp(
 
 ---
 
-## Step 8：迷你播放器的 Clean Architecture 链路（可单独提交，也可推后）✅ 链路已完成（`MiniPlayer` UI 待实现）
+## Step 8：迷你播放器的 Clean Architecture 链路（可单独提交，也可推后）✅ 已完成
 
-进度：domain（`NowPlaying`、`PlaybackRepository`、`ObserveNowPlayingUseCase` / `TogglePlaybackUseCase` / `SeekPlaybackUseCase`）、data（`FakePlaybackRepository`）、di（`PlaybackModule`）、`MainShellViewModel` 的 combine 与播放事件、单测均已完成。**待做**：`MiniPlayer` Composable，并在 `EchoPodApp` 中接入 `miniPlayer` 槽位、给 `EchoPodNavHost` 传 `hasMiniPlayer`。详细步骤见 [coding-steps-miniplayer.md](coding-steps-miniplayer.md)。
+进度：domain（`NowPlaying`、`PlaybackRepository`、`ObserveNowPlayingUseCase` / `TogglePlaybackUseCase` / `SeekPlaybackUseCase`）、data（`FakePlaybackRepository`）、di（`PlaybackModule`）、`MainShellViewModel` 的 combine 与播放事件、单测均已完成；`MiniPlayer` Composable 已接入 `EchoPodApp` 的 `miniPlayer` 槽位，`EchoPodNavHost` 已收到 `hasMiniPlayer`。详细步骤见 [coding-steps-miniplayer.md](coding-steps-miniplayer.md)。
 
 外壳里唯一的业务数据是"正在播放"。用它打通 domain → data → presentation 的完整链路，以后接 Media3 时只替换 data 层。如果只想先交付导航栏，跳过本步，外壳的 `miniPlayer` 槽位传空即可。
 
@@ -788,11 +788,11 @@ class MainShellViewModel @Inject constructor(
 
 ---
 
-## Step 9：自适应外壳（`presentation/shell/EchoPodAppShell.kt` + `EchoPodApp.kt`）✅ 已完成（迷你播放器待 Step 8 UI）
+## Step 9：自适应外壳（`presentation/shell/EchoPodAppShell.kt` + `EchoPodApp.kt`）✅ 已完成
 
 `MainActivity` 已接入（`setContent { EchoPodTheme { EchoPodApp() } }`），三种形态可在设备上切换。
 - ✅ 导入：Rail FAB 与 Compact 首页按钮都发 `MainShellEvent.ImportClicked`，显示 `ImportPlaceholderDialog`；
-- ⏳ `miniPlayer` 槽位仍为空，等 Step 8 的 `MiniPlayer` Composable 完成后接入。
+- ✅ `miniPlayer` 槽位已接入 Step 8 的 `MiniPlayer`（Compact / Medium 显示，Expanded 不显示）。
 
 已在 Pixel 10 Pro Fold 模拟器验证：折叠（外屏，Compact）→ 展开（≈852dp，Expanded）→ 强制 704dp（Medium）→ 恢复，当前 Tab 与滚动位置均保持。
 
@@ -907,7 +907,7 @@ fun EchoPodApp(
 | `MainShellViewModelTest` ✅ | 导入弹窗事件、`SavedStateHandle` 恢复、nowPlaying 透传与播放切换 |
 | `PlaybackUseCasesTest` ✅ | Step 8 的三个 UseCase（观察、播放切换、快进快退及进度边界） |
 
-### 11.2 Compose UI 测试（`./gradlew :app:connectedDebugAndroidTest`，需要设备）⏳ 待实现
+### 11.2 Compose UI 测试（`./gradlew :app:connectedDebugAndroidTest`，需要设备）✅ 已完成
 
 `EchoPodAppShellTest` 直接给无状态外壳传入不同的 `NavigationLayout`，不依赖真实设备宽度：
 
@@ -946,10 +946,10 @@ fun EchoPodApp(
 | 6 | `feat(navigation): add top-level routes, NavHost and app state` | 已完成 |
 | 7a | `build: set up Hilt with KSP` | 已完成 |
 | 7b | `feat(shell): add MainShellViewModel with saved import state` | 已完成（单测通过） |
-| 8 | `feat(playback): add now-playing domain, fake repository and shell wiring` | 链路与单测已完成，`MiniPlayer` UI 待做 |
-| 9 | `feat(shell): add adaptive app shell with bar/rail switching` | 已完成（迷你播放器待接入） |
+| 8 | `feat(playback): add now-playing domain, fake repository and shell wiring` | 已完成 |
+| 9 | `feat(shell): add adaptive app shell with bar/rail switching` | 已完成 |
 | 10 | `feat(feature): add placeholder top-level screens` | 已完成 |
-| 11 | `test: add shell UI tests` | JVM 单测已完成；UI 测试待做 |
+| 11 | `test: add shell UI tests` | 已完成（JVM 单测 + 17 个 UI 测试，见 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md)） |
 
 每次提交前执行：
 

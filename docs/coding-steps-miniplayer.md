@@ -913,6 +913,8 @@ private const val MiniPlayerAnimMillis = 300
 
 ### 7.3 Compose UI 测试（`app/src/androidTest/java/com/echopod/presentation/shell/MiniPlayerTest.kt`）
 
+> ✅ 已在 [coding-steps-shell-ui-tests.md](coding-steps-shell-ui-tests.md) Step 4 实现（5 个测试）。
+
 依赖 `compose-ui-test-junit4`、`androidx-junit` 已在 `build.gradle.kts` 中，无需新增。文案用资源读取，避免测试里硬编码中文。
 
 ```kotlin
