@@ -11,21 +11,28 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.echopod.R
 import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.data.playback.FakePlaybackRepository
+import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
+import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
+import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
+import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
+import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 import com.echopod.testing.onNavItem
 import com.echopod.testing.str
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 
 @RunWith(AndroidJUnit4::class)
 class EchoPodAppTest {
@@ -41,6 +48,17 @@ class EchoPodAppTest {
 
     /** 列表索引：0 顶部 Spacer、1 标题，第 n 项位于索引 n + 1。 */
     private fun indexOfItem(n: Int) = n + 1
+
+    /** 首页 ViewModel：样本数据 + 系统时钟，同样不经过 Hilt。 */
+    private fun createHomeViewModel(): HomeViewModel {
+        val repository = FakePodcastRepository()
+        return HomeViewModel(
+            observeSubscriptions = ObserveSubscriptionsUseCase(repository),
+            observeLatestEpisodes = ObserveLatestEpisodesUseCase(repository, repository),
+            observeContinueListening = ObserveContinueListeningUseCase(repository, repository),
+            clock = Clock.systemDefaultZone(),
+        )
+    }
 
     /** 不经过 Hilt，手动组装 Fake 仓库 → UseCase → ViewModel。 */
     private fun createViewModel(): MainShellViewModel {
@@ -59,6 +77,7 @@ class EchoPodAppTest {
             EchoPodApp(
                 appState = rememberEchoPodAppState(navigationLayout = layout),
                 viewModel = viewModel,
+                homeViewModel = { viewModel { createHomeViewModel() } },
             )
         }
     }
@@ -77,7 +96,7 @@ class EchoPodAppTest {
         rule.onNodeWithText(subscriptionItem(30)).assertIsDisplayed()
 
         rule.onNavItem(home).performClick()
-        rule.onNodeWithText(str(R.string.placeholder_item, home, 1)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()   // 首页页头"EchoPod"
 
         rule.onNavItem(subscriptions).performClick()
         rule.onNodeWithText(subscriptionItem(30)).assertIsDisplayed()

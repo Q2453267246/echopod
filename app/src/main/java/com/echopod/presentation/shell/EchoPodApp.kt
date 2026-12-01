@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.echopod.core.designsystem.component.NavItem
+import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
 import com.echopod.presentation.navigation.EchoPodNavHost
 import com.echopod.presentation.navigation.rememberEchoPodAppState
@@ -42,11 +43,13 @@ private const val MiniPlayerAnimMillis = 300
  *
  * [viewModel] 在 NavHost 外获取，作用域为 Activity，整个外壳共用一个实例；
  * 作为参数暴露，UI 测试可以直接传入手动构造的实例（测试宿主不是 @AndroidEntryPoint）。
+ * [homeViewModel] 同理，但在 NavHost 的首页目的地里才调用，作用域是首页的返回栈条目。
  */
 @Composable
 fun EchoPodApp(
     appState: EchoPodAppState = rememberEchoPodAppState(),
     viewModel: MainShellViewModel = hiltViewModel(),
+    homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val destinations = appState.topLevelDestinations
@@ -95,7 +98,8 @@ fun EchoPodApp(
         EchoPodNavHost(
             appState = appState,
             onImportClick = onImportClick,
-            hasMiniPlayer = uiState.nowPlaying != null
+            hasMiniPlayer = uiState.nowPlaying != null,
+            homeViewModel = homeViewModel,
         )
     }
 

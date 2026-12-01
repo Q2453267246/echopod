@@ -6,11 +6,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.presentation.feature.discover.DiscoverScreen
-import com.echopod.presentation.feature.home.HomeScreen
+import com.echopod.presentation.feature.home.HomeRoute
+import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.profile.ProfileScreen
 import com.echopod.presentation.feature.subscriptions.SubscriptionsScreen
 import com.echopod.presentation.shell.miniPlayerStyleFor
@@ -29,12 +31,14 @@ private const val TopLevelFadeMillis = 200
  *
  * @param onImportClick 首页标题栏"导入"按钮的点击（仅 Compact 显示），与 Rail FAB 发同一个事件。
  * @param hasMiniPlayer 当前是否显示悬浮迷你播放器；为 true 时列表底部额外留出播放器高度。
+ * @param homeViewModel 获取首页 ViewModel 的工厂函数；默认在首页目的地内通过 `hiltViewModel()` 获取，UI 测试中可替换为手动构造的实例。
  */
 @Composable
 fun EchoPodNavHost(
     appState: EchoPodAppState,
     onImportClick: () -> Unit,
     hasMiniPlayer: Boolean = false,
+    homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
     modifier: Modifier = Modifier,
 ) {
     val layout = appState.navigationLayout
@@ -56,9 +60,12 @@ fun EchoPodNavHost(
         popExitTransition = { fadeOut(tween(TopLevelFadeMillis)) },
     ) {
         composable<HomeRoute> {
-            HomeScreen(
+            HomeRoute(
+                viewModel = homeViewModel(),
                 showImportButton = layout == NavigationLayout.BottomBar,
                 onImportClick = onImportClick,
+                onOpenSubscriptions = { appState.navigateToTopLevel(TopLevelDestination.SUBSCRIPTIONS) },
+                onOpenDiscover = { appState.navigateToTopLevel(TopLevelDestination.DISCOVER) },
                 horizontalPadding = horizontalPadding,
                 bottomExtraPadding = bottomExtraPadding,
             )

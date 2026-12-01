@@ -1,0 +1,130 @@
+package com.echopod.presentation.feature.home
+
+import com.echopod.core.common.time.RelativeTime
+import com.echopod.core.designsystem.component.EpisodeStatus
+import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.data.podcast.SampleLibrary
+import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
+import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
+import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * HomeViewModel 单测：样本数据 + 固定时钟（北京时间 11月24日 10:00，和设计稿的"今天"一致）。
+ * uiState 使用 WhileSubscribed，测试里先启动一个收集者，状态才会更新。
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+
+    private val now = Instant.parse("2026-11-24T02:00:00Z")
+    private val clock = Clock.fixed(now, ZoneId.of("Asia/Shanghai"))
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(repo: FakePodcastRepository = FakePodcastRepository(SampleLibrary(now))) =
+        HomeViewModel(
+            observeSubscriptions = ObserveSubscriptionsUseCase(repo),
+            observeLatestEpisodes = ObserveLatestEpisodesUseCase(repo, repo),
+            observeContinueListening = ObserveContinueListeningUseCase(repo, repo),
+            clock = clock,
+        )
+
+    @Test
+    fun initialState_isLoading() {
+        val state = createViewModel().uiState.value
+
+        assertTrue(state.isLoading)
+        assertFalse(state.isEmpty)   // 加载中不显示空状态，避免闪一下"还没有订阅"
+    }
+
+    @Test
+    fun header_dateAndUpdatedCount() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val state = viewModel.uiState.value
+
+        assertFalse(state.isLoading)
+        assertEquals(LocalDate.of(2026, 11, 24), state.today)
+        assertEquals(3, state.updatedPodcastCount)              // "3 个节目有更新"
+    }
+
+    @Test
+    fun subscriptions_mapTitleAndUpdateDot() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val subscriptions = viewModel.uiState.value.subscriptions
+
+        assertEquals(12, subscriptions.size)
+        assertEquals(HomeSubscription("coffee-code", "代码与咖啡", hasUpdate = true), subscriptions.first())
+    }
+
+    @Test
+    fun continueListening_matchesDesign() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val card = viewModel.uiState.value.continueListening!!
+
+        assertEquals("夜航电台", card.podcastTitle)
+        assertEquals(87, card.episodeNumber)
+        assertEquals(23, card.remainingMinutes)                 // "剩余 23 分钟"
+        assertEquals(0.625f, card.progress, 0.001f)             // 38:12 / 61:05
+    }
+
+    @Test
+    fun latestEpisodes_timeDurationAndStatus() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val latest = viewModel.uiState.value.latestEpisodes
+
+        val first = latest.first()
+        assertEquals("Compose 重组优化：我们踩过的五个坑", first.title)
+        assertEquals(RelativeTime.HoursAgo(2), first.published)  // "2 小时前"
+        assertEquals(48, first.durationMinutes)                  // "48 分钟"
+        assertNull(first.listenProgress)
+
+        val listening = latest.first { it.title == "细胞里的快递系统" }
+        assertEquals(RelativeTime.Date(11, 20), listening.published)
+        assertEquals(12, listening.remainingMinutes)             // "剩余 12 分"
+        assertEquals(26f / 38f, listening.listenProgress!!, 0.001f)
+
+        val played = latest.first { it.title == "Room 迁移踩坑实录" }
+        assertEquals(EpisodeStatus.Played, played.status)
+        assertNull(played.listenProgress)                        // 听完的不显示进度条
+    }
+
+    @Test
+    fun noSubscriptions_isEmpty() = runTest {
+        val viewModel = createViewModel(FakePodcastRepository(podcasts = emptyList(), episodes = emptyList()))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val state = viewModel.uiState.value
+
+        assertTrue(state.isEmpty)
+        assertNull(state.continueListening)
+        assertEquals(0, state.updatedPodcastCount)
+    }
+}
