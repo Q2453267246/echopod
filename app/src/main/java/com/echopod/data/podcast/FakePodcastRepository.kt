@@ -1,0 +1,52 @@
+package com.echopod.data.podcast
+
+import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.Podcast
+import com.echopod.domain.podcast.respository.EpisodeRepository
+import com.echopod.domain.podcast.respository.PodcastRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * 内存里的节目与单集，同时实现 [PodcastRepository] 和 [EpisodeRepository]，供首页开发使用。
+ *
+ */
+@Singleton
+class FakePodcastRepository(
+    podcasts: List<Podcast>,
+    episodes: List<Episode>
+) : PodcastRepository, EpisodeRepository{
+
+    constructor(library: SampleLibrary) : this(library.podcasts, library.episodes)
+
+    @Inject
+    constructor() : this(SampleLibrary(Instant.now()))
+
+    private val podcastState = MutableStateFlow(podcasts)
+    private val episodeState = MutableStateFlow(episodes)
+
+    override fun observeSubscriptions(): Flow<List<Podcast>> =
+        podcastState.map { list -> list.filter { it.isSubscribed } }
+
+    override fun observeLatestEpisodes(limit: Int): Flow<List<Episode>> =
+        combine(podcastState, episodeState) { podcasts, episodes ->
+            val subscribedIds = podcasts.filter { it.isSubscribed }.mapTo(HashSet()) { it.id }
+            episodes
+                .filter { it.podcastId in subscribedIds }
+                .sortedByDescending { it.publishedAt }
+                .take(limit)
+        }
+
+    override fun observeRecentlyPlayed(limit: Int): Flow<List<Episode>> =
+        episodeState.map { episodes ->
+            episodes
+                .filter { it.progress != null }
+                .sortedByDescending { it.progress!!.lastPlayedAt }
+                .take(limit)
+        }
+}

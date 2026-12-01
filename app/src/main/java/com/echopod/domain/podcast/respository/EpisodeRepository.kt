@@ -1,0 +1,12 @@
+package com.echopod.domain.podcast.respository
+
+import com.echopod.domain.podcast.model.Episode
+import kotlinx.coroutines.flow.Flow
+
+interface EpisodeRepository {
+    /** 已订阅节目的单集，按发布时间从新到旧，最多 [limit] 条；带收听进度。 */
+    fun observeLatestEpisodes(limit: Int): Flow<List<Episode>>
+
+    /** 有收听记录的单集（含已听完），按最近收听时间从新到旧，最多 [limit] 条；带收听进度。 */
+    fun observeRecentlyPlayed(limit: Int): Flow<List<Episode>>
+}
