@@ -1,12 +1,9 @@
-package com.echopod.domain.podscast.usecase
+package com.echopod.domain.podcast.usecase
 
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
-import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
-import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
-import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

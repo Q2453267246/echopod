@@ -1,4 +1,4 @@
-package com.echopod.domain.podcast.respository
+package com.echopod.domain.podcast.repository
 
 import com.echopod.domain.podcast.model.Episode
 import kotlinx.coroutines.flow.Flow

@@ -1,7 +1,7 @@
 package com.echopod.domain.podcast.usecase
 
 import com.echopod.domain.podcast.model.Podcast
-import com.echopod.domain.podcast.respository.PodcastRepository
+import com.echopod.domain.podcast.repository.PodcastRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
