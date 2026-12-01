@@ -40,4 +40,33 @@
     <string name="podcast_has_update">有更新</string>
     <string name="podcast_unread_count">%1$d 集未听</string>
 
+
+    <!-- 时间与时长（首页、订阅页通用） -->
+    <string name="time_just_now">刚刚</string>
+    <string name="time_minutes_ago">%1$d 分钟前</string>
+    <string name="time_hours_ago">%1$d 小时前</string>
+    <string name="time_yesterday">昨天</string>
+    <string name="time_days_ago">%1$d 天前</string>
+    <string name="time_month_day">%1$d月%2$d日</string>
+    <string name="time_year_month_day">%1$d年%2$d月%3$d日</string>
+    <string name="duration_minutes">%1$d 分钟</string>
+    <string name="duration_hours">%1$d 小时</string>
+    <string name="duration_hours_minutes">%1$d 小时 %2$d 分</string>
+
+    <!-- 首页 -->
+    <string name="home_subtitle_updates">%1$s · %2$d 个节目有更新</string>
+    <string name="home_section_continue">继续收听</string>
+    <string name="home_section_subscriptions">我的订阅</string>
+    <string name="home_section_subscriptions_all">全部 %1$d</string>
+    <string name="home_section_latest">最新更新</string>
+    <string name="home_pull_to_refresh">下拉刷新</string>
+    <string name="home_episode_meta">%1$s · %2$s · %3$s</string>
+    <string name="home_episode_remaining">剩余 %1$d 分</string>
+    <string name="home_continue_source">%1$s · 第 %2$d 期</string>
+    <string name="home_continue_remaining">剩余 %1$d 分钟</string>
+    <string name="home_continue_time">%1$s / %2$s</string>
+    <string name="home_empty_title">还没有订阅</string>
+    <string name="home_empty_message">粘贴 RSS 地址、小宇宙链接，或导入 OPML 文件，把喜欢的节目加进来。</string>
+    <string name="action_search">搜索</string>
+
 </resources>
