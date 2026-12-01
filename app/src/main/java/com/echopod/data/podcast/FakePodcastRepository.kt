@@ -2,8 +2,8 @@ package com.echopod.data.podcast
 
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
-import com.echopod.domain.podcast.respository.EpisodeRepository
-import com.echopod.domain.podcast.respository.PodcastRepository
+import com.echopod.domain.podcast.repository.EpisodeRepository
+import com.echopod.domain.podcast.repository.PodcastRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine

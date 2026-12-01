@@ -1,13 +1,13 @@
 package com.echopod.di
 
 import com.echopod.data.podcast.FakePodcastRepository
-import com.echopod.domain.podcast.respository.EpisodeRepository
-import com.echopod.domain.podcast.respository.PodcastRepository
+import com.echopod.domain.podcast.repository.EpisodeRepository
+import com.echopod.domain.podcast.repository.PodcastRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import jakarta.inject.Singleton
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
