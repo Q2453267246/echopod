@@ -159,9 +159,15 @@ class EchoPodAppTest {
     }
 
     @Test
-    fun expanded_hidesMiniPlayer() {
+    fun expanded_miniPlayerOnlyInHomePane() {
         setApp(NavigationLayout.ExpandedRail)
 
+        // 首页右栏底部：Pane 样式，没有快退 / 快进
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertDoesNotExist()
+
+        // 订阅页还没有详情栏，外壳在 Expanded 不悬浮迷你播放器
+        rule.onNavItem(subscriptions).performClick()
         rule.onNodeWithContentDescription(str(R.string.player_pause)).assertDoesNotExist()
     }
 }

@@ -1,13 +1,25 @@
 package com.echopod.presentation.feature.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,8 +41,8 @@ import org.junit.Test
 /**
  * 首页的 UI 测试：直接给无状态的 [HomeScreen] 传样本状态，不经过 ViewModel 和导航。
  *
- * Medium 用例把内容区固定为 616×840dp（704dp 窗口减去 88dp Rail，与设计稿一致），
- * 与模拟器 / 真机的屏幕宽度无关。
+ * Medium 用例把内容区固定为 616×840dp（704dp 窗口减去 88dp Rail），Expanded 固定为 752×688dp
+ * （840×704 窗口减去 80dp Rail 和纸面外边距），都与设计稿一致，与模拟器 / 真机的屏幕宽度无关。
  */
 class HomeScreenTest {
 
@@ -58,6 +70,25 @@ class HomeScreenTest {
                         layout = NavigationLayout.MediumRail,
                         onEvent = { events += it },
                         horizontalPadding = 24.dp,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun setExpandedHome(
+        state: HomeUiState = sample,
+        paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
+    ) {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(752.dp, 688.dp))) {
+                EchoPodTheme {
+                    HomeScreen(
+                        state = state,
+                        layout = NavigationLayout.ExpandedRail,
+                        onEvent = { events += it },
+                        bottomExtraPadding = if (paneMiniPlayer != null) 76.dp else 0.dp,
+                        paneMiniPlayer = paneMiniPlayer,
                     )
                 }
             }
@@ -205,5 +236,87 @@ class HomeScreenTest {
         rule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.home_empty_title)).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.home_section_continue)).assertDoesNotExist()
+    }
+
+    @Test
+    fun loadingThenLoaded_startsAtTop() {
+        var state by mutableStateOf(HomeUiState())
+        rule.setContent {
+            EchoPodTheme {
+                HomeScreen(state = state, layout = NavigationLayout.BottomBar, onEvent = { events += it })
+            }
+        }
+        rule.waitForIdle()
+
+        // 数据到达后列表从顶部开始，不能停在底部（回归：加载中列表里只剩底部留白 item 时会成为滚动锚点）
+        state = sample
+        rule.onNodeWithText(str(R.string.home_section_continue)).assertIsDisplayed()
+    }
+
+    @Test
+    fun expanded_latestEpisodesInRightPane() {
+        setExpandedHome()
+
+        val subscriptions = rule.onNodeWithText(str(R.string.home_section_subscriptions)).getUnclippedBoundsInRoot()
+        val latest = rule.onNodeWithText(str(R.string.home_section_latest)).getUnclippedBoundsInRoot()
+        assertTrue(latest.left > subscriptions.right)      // 最新更新在右栏
+        rule.onNodeWithText(str(R.string.home_new_episode_count, 3)).assertIsDisplayed()
+        // 页头只有标题，搜索框在下面整宽；没有"导入"
+        rule.onNodeWithText(str(R.string.action_import)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.home_search_hint)).performClick()
+
+        assertEquals(listOf(HomeEvent.SearchClicked), events)
+    }
+
+    @Test
+    fun expanded_subscriptions_fourByTwo() {
+        setExpandedHome()
+
+        val bounds = sample.subscriptions.take(8).map {
+            rule.onNodeWithText(it.title).assertIsDisplayed().getUnclippedBoundsInRoot()
+        }
+        assertEquals(1, bounds.take(4).map { it.top }.distinct().size)   // 第一行 4 个
+        assertEquals(bounds[0].left, bounds[4].left)                     // 第 5 个换到第二行第一列
+        assertTrue(bounds[4].top > bounds[0].bottom)
+        rule.onNodeWithText(sample.subscriptions[8].title).assertDoesNotExist()
+    }
+
+    @Test
+    fun expanded_episodeRows_newDotAndPlayButton() {
+        setExpandedHome()
+        val first = sample.latestEpisodes.first()
+
+        // 新单集圆点是装饰，读屏通过 stateDescription"新单集"读出；样本里有 3 集
+        rule.onAllNodes(hasStateDescription(str(R.string.episode_status_new))).assertCountEquals(3)
+        rule.onAllNodesWithContentDescription(str(R.string.player_play)).onFirst()
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+        rule.onNodeWithText(first.title).performClick()
+
+        assertEquals(
+            listOf(HomeEvent.PlayEpisodeClicked(first.episodeId), HomeEvent.EpisodeClicked(first.episodeId)),
+            events,
+        )
+    }
+
+    @Test
+    fun expanded_paneMiniPlayer_sitsAtBottomOfRightPane() {
+        setExpandedHome(
+            paneMiniPlayer = { modifier ->
+                Box(
+                    modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .testTag("pane_mini_player"),
+                )
+            },
+        )
+
+        val pane = rule.onNodeWithTag(HomeLatestPaneTag).getUnclippedBoundsInRoot()
+        val player = rule.onNodeWithTag("pane_mini_player").getUnclippedBoundsInRoot()
+        // 右栏内，左右下各留 12（dp 换算有小数，允许 1dp 误差）
+        assertEquals((pane.left + 12.dp).value, player.left.value, 1f)
+        assertEquals((pane.right - 12.dp).value, player.right.value, 1f)
+        assertEquals((pane.bottom - 12.dp).value, player.bottom.value, 1f)
     }
 }
