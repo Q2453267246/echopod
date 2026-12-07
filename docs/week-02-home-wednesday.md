@@ -11,6 +11,8 @@
 > - `testDebugUnitTest` 共 **44** 个通过：本日不改 ViewModel，没有新增单测。
 > - `connectedDebugAndroidTest` 在 `Pixel_10_Pro_Fold` 模拟器（API 37）上 **38** 个全部通过：周二结束时 34 个，删掉 1 个旧的 Medium 用例，新增 `HomeScreenTest` 4 个、`EchoPodAppTest` 1 个。
 > - 704×840dp 窗口下的效果见 Step 5 末尾截图。
+>
+> **实际开发进度（12/07）**：Step 1–4 已在工作区实现（尚未提交），Step 6 的测试 12/07 补齐，Step 7 的自动化验证已通过，见 Step 7 末尾的验证记录。
 
 ---
 
@@ -117,6 +119,21 @@ app/src/
    - 浅色：[02-展开-竖向首页（Medium）.png](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png)
    - 深色：[13-展开-竖向首页-深色.png](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)
    - 尺寸：`EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html`
+
+   | 浅色 | 深色 |
+   |---|---|
+   | ![02-展开-竖向首页（Medium）](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | ![13-展开-竖向首页-深色](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png) |
+
+   本日涉及的 HTML 源文件：
+
+   | 文件 | 用途 |
+   |---|---|
+   | [FoldHome.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html) | Medium 首页浅色：所有尺寸、间距（下表数值的来源） |
+   | [FoldHomeDark.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeDark.dc.html) | Medium 首页深色 |
+   | [Main.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html) | Compact 首页：Compact 继续收听卡片、区块间距 24（设计决定第 4、11 条） |
+   | [FoldDiscover.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldDiscover.dc.html) | 页头搜索框点击后的目标页（设计决定第 3 条），本日不实现 |
+
+   > `02-折叠屏/` 里的 `02-首页-竖向.png`、`24-首页-深色-竖向.png` 分别和上面两张是同一个文件（内容完全相同），用哪个都可以。
 
    从 HTML 读出的数值：
 
@@ -1173,7 +1190,9 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 试写时的截图（704×840dp，浅色；日期是运行当天，订阅封面颜色按标题哈希选择，与设计稿手选的颜色不同，见周二文档"风险与应对"）：
 
-![Medium 首页](assets/week-02-home-wednesday-medium.png)
+| 设计稿 | 试写截图 |
+|---|---|
+| ![02-展开-竖向首页（Medium）](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | ![Medium 首页](assets/week-02-home-wednesday-medium.png) |
 
 ---
 
@@ -1445,6 +1464,18 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 ```
 
 预期：构建通过；JVM 单测 **44** 个通过；UI 测试 **38** 个通过。
+
+> **12/07 验证记录**（在 `Pixel_10_Pro_Fold` 模拟器上，API 37）：
+>
+> | 命令 | 结果 |
+> |---|---|
+> | `assembleDebug` | ✅ 通过 |
+> | `testDebugUnitTest` | ✅ 44 / 44 |
+> | `connectedDebugAndroidTest` | ✅ 38 / 38 |
+>
+> - 测试按 Step 6 的代码加入：`HomeScreenTest` 删掉 `medium_hidesHeaderImportButton`，新增 4 个 Medium 用例；`EchoPodAppTest` 新增 `medium_homeSearchBar_opensDiscover`。
+> - `medium_subscriptions_firstFiveInOneRow` 里的 5 改用常量 `MediumSubscriptionColumns`，和实现保持一致。
+> - 下面的人工检查尚未进行。
 
 **人工检查：**
 

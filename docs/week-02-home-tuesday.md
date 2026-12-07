@@ -1540,12 +1540,43 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 **人工检查：**
 
-- [ ] 模拟器打开 App（折叠外屏 / Compact）：页头日期是今天、"3 个节目有更新"，右侧搜索 + 导入；继续收听"夜航电台 · 第 87 期 · 剩余 23 分钟 · 38:12 / 61:05"；我的订阅可以横滑，前三个有圆点；最新更新第一条"代码与咖啡 · 2 小时前 · 48 分钟"。
-- [ ] 点"全部 12 ›"切到订阅 Tab；点搜索切到发现 Tab；点"导入"弹出导入对话框。
-- [ ] 首页往下滚 → 切到订阅 → 切回首页：停在原来的位置。
-- [ ] 旋转 / 折叠展开：首页内容不闪成空白（`WhileSubscribed(5_000)`）。
-- [ ] 临时把 `FakePodcastRepository` 的 `@Inject constructor()` 改成传空列表，确认空状态显示正常，再改回来（或只看"Home · Empty"预览）。
-- [ ] Android Studio 打开 `HomeScreen.kt` 看浅 / 深色 / 空状态三个预览，和 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 对比。
+- [x] 模拟器打开 App（折叠外屏 / Compact）：页头日期是今天、"3 个节目有更新"，右侧搜索 + 导入；继续收听"夜航电台 · 第 87 期 · 剩余 23 分钟 · 38:12 / 61:05"；我的订阅可以横滑，前三个有圆点；最新更新第一条"代码与咖啡 · 2 小时前 · 48 分钟"。
+- [x] 点"全部 12 ›"切到订阅 Tab；点搜索切到发现 Tab；点"导入"弹出导入对话框。
+- [x] 首页往下滚 → 切到订阅 → 切回首页：停在原来的位置。
+- [x] 旋转 / 折叠展开：首页内容不闪成空白（`WhileSubscribed(5_000)`）。
+- [x] 临时把 `FakePodcastRepository` 的 `@Inject constructor()` 改成传空列表，确认空状态显示正常，再改回来（或只看"Home · Empty"预览）。
+- [x] Android Studio 打开 `HomeScreen.kt` 看浅 / 深色 / 空状态三个预览，和 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 对比。
+
+> **12/07 验收记录**：在 `Pixel_10_Pro_Fold` 模拟器上完成（外屏 415dp 为 Compact，内屏 852dp 为 Expanded）。6 项全部通过。
+>
+> - 第 3 项：切 Tab 前后的截图逐像素一致。
+> - 第 4 项：旋转过程中内容一直在，没有空白；展开再折叠、旋转再转回后，滚动位置都保留。
+> - 第 6 项：对照的是模拟器上的真实运行画面（浅色、深色、空状态），没有打开 Android Studio 预览。
+>
+> 发现的差异记在 [week-02-home-friday.md](week-02-home-friday.md) Step 5 差异表第 7、8 条。
+
+**验收对照：设计稿 ↔ 实际画面**
+
+截图来自 `Pixel_10_Pro_Fold` 模拟器外屏（1080×2364，约 415dp 宽），12/07 截取。
+
+| | 设计稿 | 实际画面 |
+|---|---|---|
+| 浅色 | ![01-首页](../EchoPod-设计稿/PNG/01-手机/01-首页.png) | ![验收-浅色](assets/week-02-home-tuesday-acceptance-light.png) |
+| 深色 | ![14-首页-深色](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) | ![验收-深色](assets/week-02-home-tuesday-acceptance-dark.png) |
+
+- 浅色设计稿：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)，尺寸见 [Main.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html)。
+- 深色设计稿：[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)，尺寸见 [HomeDark.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/HomeDark.dc.html)。
+- 封面颜色和首字与设计稿不同，见周五差异表第 1、5 条，已接受。
+
+**设计稿没有画的两种状态：**
+
+| 空状态 | 滚动后（状态栏压住内容） |
+|---|---|
+| ![验收-空状态](assets/week-02-home-tuesday-acceptance-empty.png) | ![验收-滚动后](assets/week-02-home-tuesday-acceptance-scrolled.png) |
+
+- 空状态以 Step 6.2 的说明为准，颜色和图标规范见 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)。说明文字末行只剩"来。"，见周五差异表第 8 条。
+- 滚动后状态栏的时间和图标压在继续收听卡片上，见周五差异表第 7 条。
+- 空状态下仍显示迷你播放器，是因为播放用的 Fake 数据和订阅数据分开；接真实数据后不会出现。
 
 ---
 

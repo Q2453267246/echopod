@@ -129,6 +129,21 @@ app/src/
    - 深色：[25-首页-深色-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)
    - 尺寸：`EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeLandscape.dc.html`
 
+   | 浅色 | 深色 |
+   |---|---|
+   | ![03-首页-横向](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | ![25-首页-深色-横向](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png) |
+
+   本日涉及的 HTML 源文件：
+
+   | 文件 | 用途 |
+   |---|---|
+   | [FoldHomeLandscape.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeLandscape.dc.html) | Expanded 首页浅色：左右栏、紧凑继续收听卡片、订阅 4×2、右栏单集与迷你播放器的所有尺寸（下表数值的来源） |
+   | [FoldHomeDarkLandscape.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeDarkLandscape.dc.html) | Expanded 首页深色 |
+   | [FoldHome.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html) | Medium 首页：`WideCardSize.Regular` 的尺寸；确认单集没有新单集圆点（设计决定第 8 条） |
+   | [Main.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html) | Compact 首页：确认单集没有新单集圆点（设计决定第 8 条） |
+
+   > 周五的书本模式（分隔线对齐铰链）参照 [12-半折叠-书本模式播放器（竖向）.png](../EchoPod-设计稿/PNG/02-折叠屏/12-半折叠-书本模式播放器（竖向）.png) 和 [01-折叠屏适配规则.png](../EchoPod-设计稿/PNG/02-折叠屏/01-折叠屏适配规则.png)，本日不做。
+
    从 HTML 读出的数值（窗口 840×704）：
 
    | 元素 | 数值 |
@@ -1850,7 +1865,9 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 试写时的截图（840×704dp，浅色；日期是运行当天，封面颜色按标题哈希选择）：
 
-![Expanded 首页](assets/week-02-home-thursday-expanded.png)
+| 设计稿 | 试写截图 |
+|---|---|
+| ![03-首页-横向](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | ![Expanded 首页](assets/week-02-home-thursday-expanded.png) |
 
 ---
 
