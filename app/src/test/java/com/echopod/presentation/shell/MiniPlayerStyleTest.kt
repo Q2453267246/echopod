@@ -19,6 +19,7 @@ class MiniPlayerStyleTest {
     fun reservedHeight_matchesDesign() {
         assertEquals(72.dp, MiniPlayerStyle.Compact.reservedHeight) // 64 + 8
         assertEquals(84.dp, MiniPlayerStyle.Medium.reservedHeight)  // 68 + 16
+        assertEquals(76.dp, MiniPlayerStyle.Pane.reservedHeight)    // 64 + 12
     }
 
 }

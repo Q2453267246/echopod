@@ -19,6 +19,7 @@ import com.echopod.core.adaptive.NavigationLayout
  * @property showSkipButtons 是否显示快退 15 / 快进 30。
  * @property showRemaining 副标题是否显示"剩余 N 分"。
  * @property filledPlayButton 播放/暂停是否为墨色圆形按钮。
+ * @property outlined 描边卡片：`background` 底 + 1dp `outline` 边框、无投影（放在 `card` 底的详情栏里）。
  */
 enum class MiniPlayerStyle(
 
@@ -33,9 +34,10 @@ enum class MiniPlayerStyle(
     val bottomMargin: Dp,
     val showSkipButtons: Boolean,
     val showRemaining: Boolean,
-    val filledPlayButton: Boolean
+    val filledPlayButton: Boolean,
+    val outlined: Boolean = false,
 
-) {
+    ) {
     Compact(
         height = 64.dp,
         cornerRadius = 16.dp,
@@ -63,16 +65,33 @@ enum class MiniPlayerStyle(
         showSkipButtons = true,
         showRemaining = true,
         filledPlayButton = true,
+    ),
+
+    /** Expanded：不由外壳悬浮，而是放在页面详情栏底部（FoldHomeLandscape.dc.html）。 */
+    Pane(
+        height = 64.dp,
+        cornerRadius = 16.dp,
+        coverSize = 44.dp,
+        paddingStart = 10.dp,
+        paddingEnd = 4.dp,
+        spacing = 10.dp,
+        progressInset = 12.dp,
+        horizontalMargin = 12.dp,
+        bottomMargin = 12.dp,
+        showSkipButtons = false,
+        showRemaining = false,
+        filledPlayButton = false,
+        outlined = true,
     );
 
-    /** 页面列表底部需要额外留出的高度：卡片高度 + 底边距（Compact 72dp，Medium 84dp）。 */
+    /** 页面列表底部需要额外留出的高度：卡片高度 + 底边距（Compact 72dp，Medium 84dp，Pane 76dp）。 */
     val reservedHeight: Dp
         get() = height + bottomMargin
 }
 
 
 /**
- * 导航形态 → 迷你播放器规格。Expanded 返回 null：外壳不渲染，由双栏详情栏负责。
+ * 导航形态 → 外壳悬浮迷你播放器的规格。Expanded 返回 null：外壳不渲染，由页面详情栏用 [MiniPlayerStyle.Pane] 放在栏底。
  *
  * 纯函数，可直接在 JVM 单测中验证。
  */

@@ -2,6 +2,7 @@ package com.echopod.presentation.shell
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -90,8 +92,19 @@ fun MiniPlayer(
         modifier
             .fillMaxWidth()
             .height(style.height)
-            .shadow(MiniPlayerElevation, shape)   // shadow 默认 clip = true，后续背景与内容都裁成圆角
-            .background(colors.card),
+            .then(
+                if (style.outlined) {
+                    // 详情栏是 card 底：换成 background 底 + 描边，不加投影
+                    Modifier
+                        .clip(shape)
+                        .background(colors.background)
+                        .border(1.dp, colors.outline, shape)
+                } else {
+                    Modifier
+                        .shadow(MiniPlayerElevation, shape)   // shadow 默认 clip = true，后续背景与内容都裁成圆角
+                        .background(colors.card)
+                },
+            ),
     ) {
         Row(
             Modifier
@@ -251,5 +264,25 @@ private fun MiniPlayerCompactDarkPreview() {
 private fun MiniPlayerMediumLightPreview() {
     EchoPodTheme(darkTheme = false) {
         MiniPlayer(PreviewNowPlaying, MiniPlayerStyle.Medium, {}, {}, {}, {}, Modifier.padding(24.dp))
+    }
+}
+
+@Preview(name = "MiniPlayer · Pane · Light", widthDp = 360)
+@Composable
+private fun MiniPlayerPaneLightPreview() {
+    EchoPodTheme(darkTheme = false) {
+        Box(Modifier.background(EchoPodTheme.colors.card)) {
+            MiniPlayer(PreviewNowPlaying, MiniPlayerStyle.Pane, {}, {}, {}, {}, Modifier.padding(12.dp))
+        }
+    }
+}
+
+@Preview(name = "MiniPlayer · Pane · Dark", widthDp = 360)
+@Composable
+private fun MiniPlayerPaneDarkPreview() {
+    EchoPodTheme(darkTheme = true) {
+        Box(Modifier.background(EchoPodTheme.colors.card)) {
+            MiniPlayer(PreviewNowPlaying, MiniPlayerStyle.Pane, {}, {}, {}, {}, Modifier.padding(12.dp))
+        }
     }
 }
