@@ -68,5 +68,7 @@
     <string name="home_empty_title">还没有订阅</string>
     <string name="home_empty_message">粘贴 RSS 地址、小宇宙链接，或导入 OPML 文件，把喜欢的节目加进来。</string>
     <string name="action_search">搜索</string>
+    <string name="home_search_hint">搜索节目或主播</string>
+    <string name="home_episode_meta_short">%1$s · %2$s</string>
 
 </resources>

@@ -62,7 +62,7 @@ fun EchoPodNavHost(
         composable<HomeRoute> {
             HomeRoute(
                 viewModel = homeViewModel(),
-                showImportButton = layout == NavigationLayout.BottomBar,
+                layout = layout,
                 onImportClick = onImportClick,
                 onOpenSubscriptions = { appState.navigateToTopLevel(TopLevelDestination.SUBSCRIPTIONS) },
                 onOpenDiscover = { appState.navigateToTopLevel(TopLevelDestination.DISCOVER) },

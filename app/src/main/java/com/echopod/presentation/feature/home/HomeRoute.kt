@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.echopod.core.adaptive.NavigationLayout
 
 /**
  * 首页的有状态入口：收集 [HomeViewModel] 的状态，把事件分给外层。
@@ -12,13 +13,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * ViewModel 由调用方（[com.echopod.presentation.navigation.EchoPodNavHost]）传入：
  * App 里用 `hiltViewModel()`，UI 测试里手动构造，测试不需要启动 Hilt。
  *
+ * @param layout 导航形态，确认了使用 compat 还是 宽屏布局
  * @param onOpenSubscriptions "我的订阅 · 全部 N"：切到订阅 Tab。
  * @param onOpenDiscover 页头搜索按钮：切到发现 Tab（设计稿搜索按钮链接到发现页，搜索框在那里）。
  */
 @Composable
 fun HomeRoute(
     viewModel: HomeViewModel,
-    showImportButton: Boolean,
+    layout: NavigationLayout,
     onImportClick: () -> Unit,
     onOpenSubscriptions: () -> Unit,
     onOpenDiscover: () -> Unit,
@@ -29,7 +31,7 @@ fun HomeRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
         state = state,
-        showImportButton = showImportButton,
+        layout = layout,
         horizontalPadding = horizontalPadding,
         bottomExtraPadding = bottomExtraPadding,
         onEvent = { event ->
