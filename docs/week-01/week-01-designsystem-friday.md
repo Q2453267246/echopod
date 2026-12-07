@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周五 · [week-01-plan.md](week-01-plan.md) §周五（5.1–5.6，按"首页优先"调整）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 1 收尾
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 1 周周五 · [week-01-plan.md](week-01-plan.md) §周五（5.1–5.6，按"首页优先"调整）· 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 1 收尾
 >
 > 前置文档：[week-01-designsystem-thursday.md](week-01-designsystem-thursday.md)（周四：按钮、区块标题、进度条、筛选标签、提示条）
 >
@@ -38,7 +38,7 @@
 
 1. `assembleDebug`、`testDebugUnitTest` 通过。
 2. `connectedDebugAndroidTest` 在模拟器上 27 个全部通过。
-3. 组件总览的浅 / 深色预览与 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)、[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 对比通过。
+3. 组件总览的浅 / 深色预览与 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)、[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 对比通过。
 
 ### 与 week-01-plan.md 的差异（逐项对照设计稿 HTML 后的修正）
 
@@ -104,7 +104,7 @@ app/src/
    ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
    ```
 
-3. 对照设计稿：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)（我的订阅 / 最新更新 / 继续收听）、[02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)（Medium 5 列订阅）、[04-订阅.png](../EchoPod-设计稿/PNG/01-手机/04-订阅.png)（网格项的副标题、徽标、刷新失败）、[01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)"单集条目"。
+3. 对照设计稿：[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)（我的订阅 / 最新更新 / 继续收听）、[02-首页-竖向.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)（Medium 5 列订阅）、[04-订阅.png](../../EchoPod-设计稿/PNG/01-手机/04-订阅.png)（网格项的副标题、徽标、刷新失败）、[01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)"单集条目"。
 
 ---
 
@@ -280,7 +280,7 @@ private fun PodcastGridItemDarkPreview() {
 - `clickable` 会合并子元素语义，所以测试里 `onNodeWithText("代码与咖啡")` 找到的是整项，可以直接断言 `stateDescription`。
 - 宽度交给调用方：Compact 横滑行里每项 `width(96.dp)`；Medium 网格里不传宽度，由 `LazyVerticalGrid` 的单元格决定，封面自动保持正方形。
 
-**可验证点：** 预览与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)"我的订阅"、[04-订阅.png](../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 网格一致。
+**可验证点：** 预览与 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)"我的订阅"、[04-订阅.png](../../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 网格一致。
 
 ---
 
@@ -927,7 +927,7 @@ private fun DesignSystemGalleryDarkPreview() {
 }
 ```
 
-用法：Android Studio 打开这个文件，切到 Split / Design 视图，和 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 并排对比。中段"继续收听 → 我的订阅 → 最新更新"的排列和首页一致，可以顺便和 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 对比。
+用法：Android Studio 打开这个文件，切到 Split / Design 视图，和 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 并排对比。中段"继续收听 → 我的订阅 → 最新更新"的排列和首页一致，可以顺便和 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 对比。
 
 ---
 
@@ -1121,7 +1121,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 ## 下一步（本文档之外）
 
-第 1 周结束，阶段 1（首页所需组件）完成。按调整后的 [development-schedule.md](development-schedule.md) **第 2 周（12/07 – 12/11）· 首页 UI（Fake 数据）→ M1 首页**：
+第 1 周结束，阶段 1（首页所需组件）完成。按调整后的 [development-schedule.md](../development-schedule.md) **第 2 周（12/07 – 12/11）· 首页 UI（Fake 数据）→ M1 首页**：
 
 1. 周一：`domain` 核心模型（`Podcast`、`Episode`、`PlaybackProgress`）与仓库接口；`FakePodcastRepository`（设计稿里的 12 个订阅、最新更新、继续收听样本数据）；首页 UseCase + 单测。
 2. 周二：`HomeViewModel` + `HomeUiState`（含 `EpisodeStatus` 优先级映射）+ 单测；`HomeRoute` / `HomeScreen` 骨架。
@@ -1135,7 +1135,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 ## 附录 A：延后到阶段 8 的 `PodcastListItem`
 
-> 只在搜索结果页（[03-搜索结果.png](../EchoPod-设计稿/PNG/01-手机/03-搜索结果.png)）使用，首页用不到，随阶段 8（第 7 周）一起做。下面的代码 2026-11-30 已在项目副本中验证通过，届时可以直接用。
+> 只在搜索结果页（[03-搜索结果.png](../../EchoPod-设计稿/PNG/01-手机/03-搜索结果.png)）使用，首页用不到，随阶段 8（第 7 周）一起做。下面的代码 2026-11-30 已在项目副本中验证通过，届时可以直接用。
 
 | 文件 | 完整路径 | `package` |
 |---|---|---|

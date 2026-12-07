@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 2 周周四 · 路线图 [development-roadmap.md](development-roadmap.md) 阶段 5（首页部分）
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 2 周周四 · 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 5（首页部分）
 >
 > 前置文档：[week-02-home-wednesday.md](week-02-home-wednesday.md)（`layout` 参数、宽版继续收听卡片、搜索框、订阅网格、Medium 首页）
 >
@@ -20,7 +20,7 @@
 
 **已完成：** Compact、Medium 首页（周二、周三）。目前窗口 ≥ 840dp（Expanded）时也显示 Medium 排版；外壳在 Expanded 不显示迷你播放器（`miniPlayerStyleFor` 返回 null，"由双栏详情栏负责"，一直没有接上）。
 
-**本日要做：** 首页在 Expanded（≥ 840dp，折叠屏展开横持、平板）下按 [03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) 做成双栏。尺寸以 `FoldHomeLandscape.dc.html` 为准。
+**本日要做：** 首页在 Expanded（≥ 840dp，折叠屏展开横持、平板）下按 [03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) 做成双栏。尺寸以 `FoldHomeLandscape.dc.html` 为准。
 
 1. 状态：最新更新的单集加"新单集"标记，首页状态加"N 集未听"计数，加"播放这一集"事件（Step 1）。
 2. 文案 2 条（Step 2）。
@@ -40,7 +40,7 @@
 
 1. `assembleDebug`、`testDebugUnitTest` 通过（45 个）。
 2. `connectedDebugAndroidTest` 43 个全部通过。
-3. 模拟器窗口 ≥ 840dp 时，首页与 [03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) 一致：
+3. 模拟器窗口 ≥ 840dp 时，首页与 [03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) 一致：
    - 左栏：EchoPod + 日期，下面整宽搜索框，继续收听（紧凑宽卡片，"剩余 23 分"），我的订阅 4 列 × 2 行；
    - 右栏：`card` 底，"最新更新 · 3 集未听"，单集行带新单集圆点、描边播放键和分隔线；
    - 迷你播放器在右栏底部，描边、无投影，只有播放 / 暂停。
@@ -131,24 +131,24 @@ app/src/
 
 1. 周三的改动全部提交（[week-02-home-wednesday.md](week-02-home-wednesday.md) 提交 1–3），`testDebugUnitTest` 44 个、`connectedDebugAndroidTest` 38 个通过。
 2. 对照设计稿：
-   - 浅色：[03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)
-   - 深色：[25-首页-深色-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)
+   - 浅色：[03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)
+   - 深色：[25-首页-深色-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)
    - 尺寸：`EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeLandscape.dc.html`
 
    | 浅色 | 深色 |
    |---|---|
-   | ![03-首页-横向](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | ![25-首页-深色-横向](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png) |
+   | ![03-首页-横向](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | ![25-首页-深色-横向](../../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png) |
 
    本日涉及的 HTML 源文件：
 
    | 文件 | 用途 |
    |---|---|
-   | [FoldHomeLandscape.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeLandscape.dc.html) | Expanded 首页浅色：左右栏、紧凑继续收听卡片、订阅 4×2、右栏单集与迷你播放器的所有尺寸（下表数值的来源） |
-   | [FoldHomeDarkLandscape.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeDarkLandscape.dc.html) | Expanded 首页深色 |
-   | [FoldHome.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html) | Medium 首页：`WideCardSize.Regular` 的尺寸；确认单集没有新单集圆点（设计决定第 8 条） |
-   | [Main.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html) | Compact 首页：确认单集没有新单集圆点（设计决定第 8 条） |
+   | [FoldHomeLandscape.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeLandscape.dc.html) | Expanded 首页浅色：左右栏、紧凑继续收听卡片、订阅 4×2、右栏单集与迷你播放器的所有尺寸（下表数值的来源） |
+   | [FoldHomeDarkLandscape.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeDarkLandscape.dc.html) | Expanded 首页深色 |
+   | [FoldHome.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html) | Medium 首页：`WideCardSize.Regular` 的尺寸；确认单集没有新单集圆点（设计决定第 8 条） |
+   | [Main.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html) | Compact 首页：确认单集没有新单集圆点（设计决定第 8 条） |
 
-   > 周五的书本模式（分隔线对齐铰链）参照 [12-半折叠-书本模式播放器（竖向）.png](../EchoPod-设计稿/PNG/02-折叠屏/12-半折叠-书本模式播放器（竖向）.png) 和 [01-折叠屏适配规则.png](../EchoPod-设计稿/PNG/02-折叠屏/01-折叠屏适配规则.png)，本日不做。
+   > 周五的书本模式（分隔线对齐铰链）参照 [12-半折叠-书本模式播放器（竖向）.png](../../EchoPod-设计稿/PNG/02-折叠屏/12-半折叠-书本模式播放器（竖向）.png) 和 [01-折叠屏适配规则.png](../../EchoPod-设计稿/PNG/02-折叠屏/01-折叠屏适配规则.png)，本日不做。
 
    从 HTML 读出的数值（窗口 840×704）：
 
@@ -1897,7 +1897,7 @@ import com.echopod.presentation.shell.MiniPlayerStyle
 ```
 
 **看预览**：
-- `HomeScreen.kt` 里 "Home · Expanded · Light / Dark"，对照 [03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)、[25-首页-深色-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)。预览里没有迷你播放器（它由外壳提供）；
+- `HomeScreen.kt` 里 "Home · Expanded · Light / Dark"，对照 [03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)、[25-首页-深色-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)。预览里没有迷你播放器（它由外壳提供）；
 - `MiniPlayer.kt` 里 "MiniPlayer · Pane"；
 - `ContinueListeningCard.kt` 的宽版预览里，下面那张是 `Dense`。
 
@@ -1918,7 +1918,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 | 设计稿 | 试写截图 |
 |---|---|
-| ![03-首页-横向](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | ![Expanded 首页](assets/week-02-home-thursday-expanded.png) |
+| ![03-首页-横向](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | ![Expanded 首页](../assets/week-02-home-thursday-expanded.png) |
 
 ---
 
@@ -2358,7 +2358,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 **人工检查：**
 
-- [ ] 模拟器窗口 840×704dp（Step 7.4 的 adb 命令），对照 [03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)：
+- [ ] 模拟器窗口 840×704dp（Step 7.4 的 adb 命令），对照 [03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)：
   - 左栏：标题 + 日期，整宽搜索框，紧凑继续收听卡片（"剩余 23 分"），订阅 4 × 2；
   - 右栏：分隔线、"最新更新 · 3 集未听"，前 3 集有橙色圆点，每行描边播放键和分隔线；
   - 迷你播放器在右栏底部，描边、无投影，滚到底最后一集不被挡住。
@@ -2366,7 +2366,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 - [ ] 切到订阅 Tab：Expanded 下没有迷你播放器（预期，设计决定第 6 条）；切回首页又出现。
 - [ ] 左栏、右栏各自滚动；左栏滚到订阅后切到 Compact，不会跳回顶部。
 - [ ] 三种宽度下滚动时页头（Expanded 是左栏标题 + 搜索框）固定不动；冷启动时列表从顶部开始。
-- [ ] 系统深色模式，对照 [25-首页-深色-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)。
+- [ ] 系统深色模式，对照 [25-首页-深色-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png)。
 
 ---
 
@@ -2398,7 +2398,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 ## 下一步（本文档之外）
 
-按 [development-schedule.md](development-schedule.md) **第 2 周周五**：[week-02-home-friday.md](week-02-home-friday.md)。
+按 [development-schedule.md](../development-schedule.md) **第 2 周周五**：[week-02-home-friday.md](week-02-home-friday.md)。
 
 - 书本模式（半开、竖向铰链）时，双栏分隔线对齐铰链；
 - 折叠 / 展开时滚动位置、播放状态、选中 Tab 的连续性测试；

@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 2 周周五（M1 首页，12/11）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 5（首页部分）
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 2 周周五（M1 首页，12/11）· 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 5（首页部分）
 >
 > 前置文档：[week-02-home-thursday.md](week-02-home-thursday.md)（Expanded 双栏、详情栏迷你播放器）
 >
@@ -779,9 +779,9 @@ UI 测试覆盖了参数切换；真机 / 模拟器上再走一遍真实的窗�
 
 | 宽度 | 窗口（dp） | `wm size`（密度 420） | 浅色设计稿 | 深色设计稿 | 浅色截图 |
 |---|---|---|---|---|---|
-| Compact | 411×923 | `1080x2424` | [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) | [14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) | [周二截图](assets/week-02-home-tuesday-compact.png) |
-| Medium | 704×840 | `1848x2205` | [02-展开-竖向首页（Medium）.png](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | [13-展开-竖向首页-深色.png](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png) | [周三截图](assets/week-02-home-wednesday-medium.png) |
-| Expanded | 840×704 | `2205x1848` | [03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | [25-首页-深色-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png) | [周四截图](assets/week-02-home-thursday-expanded.png) |
+| Compact | 411×923 | `1080x2424` | [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) | [14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) | [周二截图](../assets/week-02-home-tuesday-compact.png) |
+| Medium | 704×840 | `1848x2205` | [02-展开-竖向首页（Medium）.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | [13-展开-竖向首页-深色.png](../../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png) | [周三截图](../assets/week-02-home-wednesday-medium.png) |
+| Expanded | 840×704 | `2205x1848` | [03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png) | [25-首页-深色-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/25-首页-深色-横向.png) | [周四截图](../assets/week-02-home-thursday-expanded.png) |
 
 ```sh
 adb -s emulator-5554 shell wm density 420
@@ -799,7 +799,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 | Compact | Medium | Expanded |
 |---|---|---|
-| ![Compact 深色](assets/week-02-home-friday-compact-dark.png) | ![Medium 深色](assets/week-02-home-friday-medium-dark.png) | ![Expanded 深色](assets/week-02-home-friday-expanded-dark.png) |
+| ![Compact 深色](../assets/week-02-home-friday-compact-dark.png) | ![Medium 深色](../assets/week-02-home-friday-medium-dark.png) | ![Expanded 深色](../assets/week-02-home-friday-expanded-dark.png) |
 
 ### 试写时对照出的差异
 
@@ -812,7 +812,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 | 5 | 深色模式下黑底封面（"慢半拍""代码之外"）和背景几乎融在一起 | **接受**，深色设计稿里"代码之外"同样如此；真实封面一般不是纯黑 |
 | 6 | Compact 深色：继续收听标题设计稿折成两行，实现一行 | **接受**，屏幕宽度不同（设计稿 390dp，模拟器 411dp） |
 | 7 | 首页往下滚时，内容直接滑到透明状态栏下面，时间和图标压在封面上（12/07 周二人工验收发现） | **已解决**（12/07 周四）。页头连同状态栏留白一起固定在 `Scaffold` 的 `topBar`，列表在页头下沿裁切，不会再滑到状态栏下面（周四设计决定第 15 条）。对照时确认一下即可 |
-| 8 | 空状态说明文字在 Compact 下折行后，最后一行只剩"来。"一个字（12/07 周二人工验收发现） | **待周五定**。设计稿没有画空状态，只能参照 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 的排版规范。可以调整文案长度，或给 `Text` 加 `LineBreak.Paragraph` 让折行更均衡 |
+| 8 | 空状态说明文字在 Compact 下折行后，最后一行只剩"来。"一个字（12/07 周二人工验收发现） | **待周五定**。设计稿没有画空状态，只能参照 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 的排版规范。可以调整文案长度，或给 `Text` 加 `LineBreak.Paragraph` 让折行更均衡 |
 
 对照时如果发现**新的**差异，按下面分三类：
 - 颜色用错令牌、间距和 `*.dc.html` 不一致：当天改，放进缓冲时间；
@@ -823,7 +823,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 ## Step 6：M1 首页验收
 
-路线图 [development-roadmap.md](development-roadmap.md) 的 M1 验收标准："首页三种断点与设计稿一致：我的订阅、继续收听、最新更新（Fake 数据），无订阅时引导导入"。逐条打勾：
+路线图 [development-roadmap.md](../development-roadmap.md) 的 M1 验收标准："首页三种断点与设计稿一致：我的订阅、继续收听、最新更新（Fake 数据），无订阅时引导导入"。逐条打勾：
 
 **功能**
 
@@ -866,8 +866,8 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 全部打勾后：
 
-1. 在 [development-roadmap.md](development-roadmap.md) 里把 M1 标为 ✅，写上完成日期。
-2. 在 [development-schedule.md](development-schedule.md) 第 2 周后面记一行实际用时（是否用了缓冲、用在哪）。
+1. 在 [development-roadmap.md](../development-roadmap.md) 里把 M1 标为 ✅，写上完成日期。
+2. 在 [development-schedule.md](../development-schedule.md) 第 2 周后面记一行实际用时（是否用了缓冲、用在哪）。
 3. 可选：打标签 `git tag m1-home`，以后对比"Fake 数据首页"时有个固定点。
 
 ---
@@ -896,6 +896,6 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 ## 下一步（本文档之外）
 
-按 [development-schedule.md](development-schedule.md) **第 3 周 · 导入 → M2 能订阅**。周一是阶段 2 后半：Room 实体、DAO、`exportSchema`（上午先验证 Room / KSP / OkHttp 与 `compileSdk 35` 兼容）。文档名按当天阶段取，例如 `week-03-data-monday.md`。
+按 [development-schedule.md](../development-schedule.md) **第 3 周 · 导入 → M2 能订阅**。周一是阶段 2 后半：Room 实体、DAO、`exportSchema`（上午先验证 Room / KSP / OkHttp 与 `compileSdk 35` 兼容）。文档名按当天阶段取，例如 `week-03-data-monday.md`。
 
 周三"首页从 Fake 换成真实仓库"只改 DI 绑定，本周的首页 UI 和测试都不用动。

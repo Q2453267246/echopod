@@ -167,7 +167,7 @@ com.echopod
 - [x] 主题令牌、导航栏 / Rail、三种断点、状态连续性
 - [x] Hilt、`MainShellViewModel`、导入弹窗占位、播放链路（Fake）与单测
 - [x] **`MiniPlayer` Composable**：Compact 64dp / Medium 68dp + 快退快进；接入外壳 `miniPlayer` 槽位与 `hasMiniPlayer`
-- [x] **11.2 Compose UI 测试**：`MiniPlayerTest`、`EchoPodAppShellTest`、`EchoPodAppTest`（17 个，见 [week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md)）
+- [x] **11.2 Compose UI 测试**：`MiniPlayerTest`、`EchoPodAppShellTest`、`EchoPodAppTest`（17 个，见 [week-01-shell-ui-tests-tuesday.md](week-01/week-01-shell-ui-tests-tuesday.md)）
 
 **验收**：MiniPlayer 与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png) 底部一致；点击播放 / 暂停能改变 Fake 状态。
 
@@ -183,7 +183,7 @@ com.echopod
 | `SectionHeader` | 首页"继续收听 / 我的订阅 / 最新更新" | 标题 + 可选尾部操作（"全部 12 >"、"下拉刷新"） |
 | `EpisodeListItem` | 首页最新更新、节目详情、单集列表 | 封面 + 标题（2 行）+ 元信息行 + 尾部操作（下载 / 已下载 / 剩余时间） |
 | `PodcastGridItem` | 首页"我的订阅"、订阅页网格 | 未听数徽标、更新圆点（`updateDot`）；**首页优先，第 1 周周五最先做** |
-| `PodcastListItem` | 搜索结果 | 关键词高亮、订阅按钮；**延后到阶段 8**（代码已在 [week-01-designsystem-friday.md](week-01-designsystem-friday.md) 附录 A） |
+| `PodcastListItem` | 搜索结果 | 关键词高亮、订阅按钮；**延后到阶段 8**（代码已在 [week-01-designsystem-friday.md](week-01/week-01-designsystem-friday.md) 附录 A） |
 | `ContinueListeningCard` | 首页 | 进度条 + 时间 + 品牌色圆形播放键 |
 | `FilterChipRow` | 订阅、节目详情 | 全部 / 有更新 4 / 科技…；选中用墨色（`inkButton`），未选中用 `container` |
 | `EchoPodButton`（Ink / Brand / Tonal / Text） | 导入、订阅、播放最新、重试 | 高 48dp、圆角 24dp |
@@ -311,7 +311,7 @@ com.echopod
    - 数据源抽象为 `PodcastDirectory` 接口，多个实现并行查询并合并：**本地已订阅** + **海外目录**（如 iTunes Search API）+ **国内目录**（数据源待调研确定，接入前确认服务条款）。
    - 单个目录失败时显示"海外目录暂时无法连接 · 已显示其他结果 · 重试"，不让整页失败。
    - 输入防抖（约 300ms）、结果分"节目 / 主播"Tab、显示"已订阅"状态、一键订阅（复用阶段 3 的 `SubscribeUseCase`）。
-   - 结果条目用 `PodcastListItem`（关键词高亮 `keywordRanges` + 订阅按钮），从阶段 1 移到本阶段，代码见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md) 附录 A。
+   - 结果条目用 `PodcastListItem`（关键词高亮 `keywordRanges` + 订阅按钮），从阶段 1 移到本阶段，代码见 [week-01-designsystem-friday.md](week-01/week-01-designsystem-friday.md) 附录 A。
 3. **分类浏览**：先用目录 API 的分类榜单；无合适 API 时降级为"按分类搜索"。
 4. Medium / Expanded：左发现、右搜索结果（[06/07-发现与搜索](../EchoPod-设计稿/PNG/02-折叠屏/06-发现与搜索-竖向.png)）。
 

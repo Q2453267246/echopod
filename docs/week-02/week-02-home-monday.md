@@ -2,9 +2,9 @@
 
 > 架构：Clean Architecture + MVVM ｜ 本日只写纯 Kotlin（domain）+ 内存 Fake（data）+ Hilt 绑定，**不写 UI**
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 2 周周一 · 路线图 [development-roadmap.md](development-roadmap.md) 阶段 2 前半（§3.4 domain 核心模型）· 为阶段 5 首页（周二至周五）提供数据
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 2 周周一 · 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 2 前半（§3.4 domain 核心模型）· 为阶段 5 首页（周二至周五）提供数据
 >
-> 前置文档：[week-01-designsystem-friday.md](week-01-designsystem-friday.md)（首页三件套组件已完成）
+> 前置文档：[week-01-designsystem-friday.md](../week-01/week-01-designsystem-friday.md)（首页三件套组件已完成）
 >
 > **验证情况**：2026-11-30 在项目副本中按本文代码完整试写了一遍（你的工作区没有改动）：`assembleDebug` 通过（含 Hilt 绑定），`testDebugUnitTest` 共 31 个通过（原有 22 个 + 本文新增 9 个）；`domain` 包内没有 `android.*` / `androidx.*` import。
 
@@ -118,7 +118,7 @@ app/src/
 
 1. 周五的改动（`ContinueListeningCard`、`DesignSystemGallery`、组件测试、路线图 / 排期）先提交。
 2. 确认起点：`./gradlew :app:testDebugUnitTest` 22 个通过。
-3. 对照设计稿确认样本数据：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)（我的订阅前 4 个、最新更新前 2 条、继续收听）、[04-订阅.png](../EchoPod-设计稿/PNG/01-手机/04-订阅.png)（12 个节目 · 9 个可见）、[03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)（订阅 8 个、更新 4 条）。
+3. 对照设计稿确认样本数据：[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)（我的订阅前 4 个、最新更新前 2 条、继续收听）、[04-订阅.png](../../EchoPod-设计稿/PNG/01-手机/04-订阅.png)（12 个节目 · 9 个可见）、[03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)（订阅 8 个、更新 4 条）。
 
 ---
 
@@ -893,4 +893,4 @@ grep -rn "^import android\|^import androidx" app/src/main/java/com/echopod/domai
 
 ## 下一步（本文档之外）
 
-按 [development-schedule.md](development-schedule.md) **第 2 周周二**（见 [week-02-home-tuesday.md](week-02-home-tuesday.md)）：`HomeViewModel` + `HomeUiState`（把 `Podcast` / `EpisodeWithPodcast` 映射成组件状态，含 `EpisodeStatus` 优先级、相对时间与时长）+ 单测；`HomeRoute` / `HomeScreen` 替换首页的 `TopLevelPlaceholder`，并完成 Compact 首页（页头搜索 / 导入、三个区块、无订阅时的导入引导）与 Compact UI 测试。
+按 [development-schedule.md](../development-schedule.md) **第 2 周周二**（见 [week-02-home-tuesday.md](week-02-home-tuesday.md)）：`HomeViewModel` + `HomeUiState`（把 `Podcast` / `EpisodeWithPodcast` 映射成组件状态，含 `EpisodeStatus` 优先级、相对时间与时长）+ 单测；`HomeRoute` / `HomeScreen` 替换首页的 `TopLevelPlaceholder`，并完成 Compact 首页（页头搜索 / 导入、三个区块、无订阅时的导入引导）与 Compact UI 测试。

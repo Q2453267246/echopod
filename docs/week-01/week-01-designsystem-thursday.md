@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周四 · [week-01-plan.md](week-01-plan.md) §周四（4.1–4.6）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 1
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 1 周周四 · [week-01-plan.md](week-01-plan.md) §周四（4.1–4.6）· 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 1
 >
 > 前置文档：[week-01-designsystem-wednesday.md](week-01-designsystem-wednesday.md)（`warning` 令牌、`tabularNumbers()`、20 个图标、`PodcastCover` 已完成）
 >
@@ -100,7 +100,7 @@ app/src/
    ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
    ```
 
-2. 对照设计稿：[01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)"按钮与筛选"、[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 的区块标题、[04-订阅.png](../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 的筛选行、[03-搜索结果.png](../EchoPod-设计稿/PNG/01-手机/03-搜索结果.png) 的提示条。
+2. 对照设计稿：[01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)"按钮与筛选"、[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 的区块标题、[04-订阅.png](../../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 的筛选行、[03-搜索结果.png](../../EchoPod-设计稿/PNG/01-手机/03-搜索结果.png) 的提示条。
 
 ---
 
@@ -1151,12 +1151,12 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 **人工检查：**
 
-- [ ] `EchoPodButton` 预览：4 种变体 × 2 种尺寸、带图标、不可用，浅 / 深色都和 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)"按钮与筛选"一致。
+- [ ] `EchoPodButton` 预览：4 种变体 × 2 种尺寸、带图标、不可用，浅 / 深色都和 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)"按钮与筛选"一致。
 - [ ] 首页（Compact，模拟器折叠外屏）"+ 导入"按钮和改之前一样，点击弹出导入对话框。
 - [ ] 迷你播放器底部进度线和改之前一样（Compact / Medium）。
-- [ ] `SectionHeader` 预览与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 的"继续收听 / 我的订阅 全部 12 › / 最新更新 下拉刷新"一致；标题行没有被撑高。
-- [ ] `FilterChipRow` 预览与 [04-订阅.png](../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 一致；在交互预览中点选，颜色有 200ms 过渡；行可以横向滚动，滚到头首尾都留白。
-- [ ] `InlineBanner` 预览与 [03-搜索结果.png](../EchoPod-设计稿/PNG/01-手机/03-搜索结果.png) 一致；深色下 `warning` 图标是否够清楚（记录下来，和设计一起确认）。
+- [ ] `SectionHeader` 预览与 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 的"继续收听 / 我的订阅 全部 12 › / 最新更新 下拉刷新"一致；标题行没有被撑高。
+- [ ] `FilterChipRow` 预览与 [04-订阅.png](../../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 一致；在交互预览中点选，颜色有 200ms 过渡；行可以横向滚动，滚到头首尾都留白。
+- [ ] `InlineBanner` 预览与 [03-搜索结果.png](../../EchoPod-设计稿/PNG/01-手机/03-搜索结果.png) 一致；深色下 `warning` 图标是否够清楚（记录下来，和设计一起确认）。
 - [ ] 打开开发者选项"强制使用从右到左的布局方向"：`SectionHeader` 的 chevron 变成 ‹，进度条从右往左走。
 - [ ] 颜色规则检查（第一条只应命中 `Color.kt`、`EchoPodNavigationBar.kt` 的两条注释；第二条应没有输出）：
 
@@ -1201,4 +1201,4 @@ grep -rn "Color(0x" app/src/main/java | grep -v "theme/Color.kt"
 4. 往 `DesignSystemComponentsTest` 追加 4 个测试；新建 `DesignSystemGallery.kt` 总览预览。
 5. 周验收：路线图阶段 1 打勾，排期 §7 填写第 1 周偏差。
 
-`PodcastListItem`（搜索结果）延后到阶段 8。第 2 周做首页 UI，见 [development-schedule.md](development-schedule.md)。
+`PodcastListItem`（搜索结果）延后到阶段 8。第 2 周做首页 UI，见 [development-schedule.md](../development-schedule.md)。

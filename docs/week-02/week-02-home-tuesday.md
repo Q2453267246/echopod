@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 2 周周二（原排期周三的"首页 Compact"也并入本日）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 5（首页部分）
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 2 周周二（原排期周三的"首页 Compact"也并入本日）· 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 5（首页部分）
 >
 > 前置文档：[week-02-home-monday.md](week-02-home-monday.md)（domain 模型、三个首页 UseCase、`FakePodcastRepository`）
 >
@@ -32,7 +32,7 @@
 
 1. `assembleDebug`、`testDebugUnitTest` 通过（新增 13 个单测）。
 2. `connectedDebugAndroidTest` 34 个全部通过（原有 27 + `HomeScreenTest` 7）。
-3. 在模拟器上打开 App（Compact），首页与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 一致：页头"12月X日 · 3 个节目有更新" + 搜索 + 导入、继续收听（夜航电台 · 第 87 期，剩余 23 分钟）、我的订阅（12 个，前三个有更新圆点）、最新更新。
+3. 在模拟器上打开 App（Compact），首页与 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 一致：页头"12月X日 · 3 个节目有更新" + 搜索 + 导入、继续收听（夜航电台 · 第 87 期，剩余 23 分钟）、我的订阅（12 个，前三个有更新圆点）、最新更新。
 
 ### 设计决定
 
@@ -128,7 +128,7 @@ app/src/
 
 2. 提交周一的改动（按 [week-02-home-monday.md](week-02-home-monday.md)"提交顺序一览"）。
 3. 确认起点：`./gradlew :app:testDebugUnitTest` 31 个通过；`connectedDebugAndroidTest` 27 个通过。
-4. 对照设计稿：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)；尺寸以 `Main.dc.html` 为准。
+4. 对照设计稿：[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)；尺寸以 `Main.dc.html` 为准。
 
 ---
 
@@ -1255,7 +1255,7 @@ internal fun sampleHomeUiState(
 
 **效果**（模拟器 Compact 宽度 412dp，浅色；封面颜色由标题哈希决定，与设计稿手选的颜色不同属于预期）：
 
-<img src="assets/week-02-home-tuesday-compact.png" width="320" alt="第 2 周周二首页骨架（Compact）">
+<img src="../assets/week-02-home-tuesday-compact.png" width="320" alt="第 2 周周二首页骨架（Compact）">
 
 ---
 
@@ -1545,7 +1545,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 - [x] 首页往下滚 → 切到订阅 → 切回首页：停在原来的位置。
 - [x] 旋转 / 折叠展开：首页内容不闪成空白（`WhileSubscribed(5_000)`）。
 - [x] 临时把 `FakePodcastRepository` 的 `@Inject constructor()` 改成传空列表，确认空状态显示正常，再改回来（或只看"Home · Empty"预览）。
-- [x] Android Studio 打开 `HomeScreen.kt` 看浅 / 深色 / 空状态三个预览，和 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 对比。
+- [x] Android Studio 打开 `HomeScreen.kt` 看浅 / 深色 / 空状态三个预览，和 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 对比。
 
 > **12/07 验收记录**：在 `Pixel_10_Pro_Fold` 模拟器上完成（外屏 415dp 为 Compact，内屏 852dp 为 Expanded）。6 项全部通过。
 >
@@ -1561,20 +1561,20 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 | | 设计稿 | 实际画面 |
 |---|---|---|
-| 浅色 | ![01-首页](../EchoPod-设计稿/PNG/01-手机/01-首页.png) | ![验收-浅色](assets/week-02-home-tuesday-acceptance-light.png) |
-| 深色 | ![14-首页-深色](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) | ![验收-深色](assets/week-02-home-tuesday-acceptance-dark.png) |
+| 浅色 | ![01-首页](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) | ![验收-浅色](../assets/week-02-home-tuesday-acceptance-light.png) |
+| 深色 | ![14-首页-深色](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) | ![验收-深色](../assets/week-02-home-tuesday-acceptance-dark.png) |
 
-- 浅色设计稿：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)，尺寸见 [Main.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html)。
-- 深色设计稿：[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)，尺寸见 [HomeDark.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/HomeDark.dc.html)。
+- 浅色设计稿：[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)，尺寸见 [Main.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html)。
+- 深色设计稿：[14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)，尺寸见 [HomeDark.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/HomeDark.dc.html)。
 - 封面颜色和首字与设计稿不同，见周五差异表第 1、5 条，已接受。
 
 **设计稿没有画的两种状态：**
 
 | 空状态 | 滚动后（状态栏压住内容） |
 |---|---|
-| ![验收-空状态](assets/week-02-home-tuesday-acceptance-empty.png) | ![验收-滚动后](assets/week-02-home-tuesday-acceptance-scrolled.png) |
+| ![验收-空状态](../assets/week-02-home-tuesday-acceptance-empty.png) | ![验收-滚动后](../assets/week-02-home-tuesday-acceptance-scrolled.png) |
 
-- 空状态以 Step 6.2 的说明为准，颜色和图标规范见 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)。说明文字末行只剩"来。"，见周五差异表第 8 条。
+- 空状态以 Step 6.2 的说明为准，颜色和图标规范见 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)。说明文字末行只剩"来。"，见周五差异表第 8 条。
 - 滚动后状态栏的时间和图标压在继续收听卡片上，见周五差异表第 7 条。
 - 空状态下仍显示迷你播放器，是因为播放用的 Fake 数据和订阅数据分开；接真实数据后不会出现。
 
@@ -1604,4 +1604,4 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 ## 下一步（本文档之外）
 
-按调整后的 [development-schedule.md](development-schedule.md) **第 2 周周三**：首页 Medium——"我的订阅"改为 5 列网格、最新更新 2 列、页头常驻搜索框（替换搜索按钮）、没有"导入"按钮（用 Rail 的 +），对照 [02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)。`HomeScreen` 需要一个"当前宽度档位"参数，由 `EchoPodNavHost` 按 `NavigationLayout` 传入。文档名：`week-02-home-wednesday.md`。
+按调整后的 [development-schedule.md](../development-schedule.md) **第 2 周周三**：首页 Medium——"我的订阅"改为 5 列网格、最新更新 2 列、页头常驻搜索框（替换搜索按钮）、没有"导入"按钮（用 Rail 的 +），对照 [02-首页-竖向.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)。`HomeScreen` 需要一个"当前宽度档位"参数，由 `EchoPodNavHost` 按 `NavigationLayout` 传入。文档名：`week-02-home-wednesday.md`。

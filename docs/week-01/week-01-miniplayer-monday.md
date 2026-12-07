@@ -2,12 +2,12 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 前置文档：[week-00-navigation-tuesday.md](week-00-navigation-tuesday.md)（Step 8 链路、Step 9 外壳）
+> 前置文档：[week-00-navigation-tuesday.md](../week-00-navigation-tuesday.md)（Step 8 链路、Step 9 外壳）
 >
 > 参考设计稿：
-> - 手机首页（Compact）：[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)，HTML：`Main.dc.html`
-> - 手机深色：[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)，HTML：`HomeDark.dc.html`
-> - 折叠屏展开竖向（Medium）：[02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)，HTML：`FoldHome.dc.html`
+> - 手机首页（Compact）：[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)，HTML：`Main.dc.html`
+> - 手机深色：[14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)，HTML：`HomeDark.dc.html`
+> - 折叠屏展开竖向（Medium）：[02-首页-竖向.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)，HTML：`FoldHome.dc.html`
 
 ---
 
@@ -1049,9 +1049,9 @@ class MiniPlayerTest {
 
 推荐 Android Studio 的 **Pixel Fold** 或 **Resizable (Experimental)** 模拟器。
 
-- [ ] **Compact**：卡片左右 8dp、距底部导航栏 8dp、高 64dp、圆角 16dp；只有一个暂停按钮；与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 对比。
-- [ ] **Compact 深色**：卡片 `#22231F`、进度轨道 `#3A3B36`、已播 `#86C6BD`；与 [14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 对比。
-- [ ] **Medium**：左右 24dp、底 16dp、高 68dp、圆角 18dp；快退 15 · 墨色圆形暂停 · 快进 30；副标题含"剩余 23 分"；与 [02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png) 对比。
+- [ ] **Compact**：卡片左右 8dp、距底部导航栏 8dp、高 64dp、圆角 16dp；只有一个暂停按钮；与 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 对比。
+- [ ] **Compact 深色**：卡片 `#22231F`、进度轨道 `#3A3B36`、已播 `#86C6BD`；与 [14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 对比。
+- [ ] **Medium**：左右 24dp、底 16dp、高 68dp、圆角 18dp；快退 15 · 墨色圆形暂停 · 快进 30；副标题含"剩余 23 分"；与 [02-首页-竖向.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png) 对比。
 - [ ] **Expanded**：外壳内不出现迷你播放器；列表底部没有多余留白。
 - [ ] **交互**：点暂停 → 图标变播放；快退 / 快进 → 进度线移动；点封面或标题有水波纹（全屏播放器待做）。
 - [ ] **遮挡**：各 Tab 列表滚到底，最后一项完整露出在播放器上方。

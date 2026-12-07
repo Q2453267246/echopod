@@ -1,7 +1,7 @@
 # EchoPod 两个月开发排期（2026-11-30 → 2027-01-29）
 
 > 本文档把 [development-roadmap.md](development-roadmap.md) 的 16 个阶段换算成工作量，从 2026-11-30（周一）开始，排成 9 周（约两个月）的周计划。
-> 每周开工前把当周任务细化成独立文档，例如 [week-01-plan.md](week-01-plan.md)。
+> 每周开工前把当周任务细化成独立文档，例如 [week-01-plan.md](week-01/week-01-plan.md)。
 > 每周五按"本周可演示"一栏做一次验收，在下方进度表打勾；落后时按 §5 的裁剪顺序调整，**不压缩测试与三断点适配**。
 >
 > **2026-11-30 节奏调整：首页优先。** 首页（尤其"我的订阅"）是最重要的内容，所以顺序改为：组件库只做首页三件套 → **首页 UI（Fake 数据）** → **导入（RSS + 数据层，首页换成真实数据）** → 订阅页 / 节目详情 → 播放 → 其余。阶段编号不变，只调整执行顺序；调整的代价见 §2.1 末尾。
@@ -81,7 +81,7 @@
 
 ### 第 1 周（11/30 – 12/04）· 外壳收尾 + 组件库
 
-> 逐步骤的细化文档：[week-01-plan.md](week-01-plan.md)；周三至周五分别见 [week-01-designsystem-wednesday.md](week-01-designsystem-wednesday.md)、[week-01-designsystem-thursday.md](week-01-designsystem-thursday.md)、[week-01-designsystem-friday.md](week-01-designsystem-friday.md)。
+> 逐步骤的细化文档：[week-01-plan.md](week-01/week-01-plan.md)；周三至周五分别见 [week-01-designsystem-wednesday.md](week-01/week-01-designsystem-wednesday.md)、[week-01-designsystem-thursday.md](week-01/week-01-designsystem-thursday.md)、[week-01-designsystem-friday.md](week-01/week-01-designsystem-friday.md)。
 
 | 天 | 任务 |
 |---|---|
@@ -99,10 +99,10 @@
 | 天 | 任务 |
 |---|---|
 | 周一 | 阶段 2 前半：domain 核心模型（`Podcast`、`Episode`、`PlaybackProgress`）与仓库接口（`PodcastRepository`、`EpisodeRepository`）；`FakePodcastRepository`（设计稿里的 12 个订阅、最新更新、继续收听样本）；`ObserveSubscriptionsUseCase`、`ObserveLatestEpisodesUseCase`、`ObserveContinueListeningUseCase` + 单测 |
-| 周二 | 阶段 5：`HomeViewModel` + `HomeUiState`（模型 → 组件状态映射，含 `EpisodeStatus` 优先级）+ 单测；**首页 Compact 完整**（原周三内容提前）：页头（EchoPod、日期 · N 个节目有更新、搜索、导入）、继续收听卡片、**我的订阅横滑**、最新更新、无订阅时的导入引导；Compact 首页 UI 测试。见 [week-02-home-tuesday.md](week-02-home-tuesday.md) |
-| 周三 | 首页 Medium（订阅 5 列、更新 2 列、常驻搜索框，页头无"导入"）+ UI 测试。见 [week-02-home-wednesday.md](week-02-home-wednesday.md) |
-| 周四 | 首页 Expanded 双栏（左栏首页、右栏"最新更新"详情栏，迷你播放器停靠详情栏底部，新单集圆点）+ UI 测试。见 [week-02-home-thursday.md](week-02-home-thursday.md) |
-| 周五 | 三断点浅 / 深色对照（[01-首页](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)、[02/03-首页](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)）；书本模式双栏对齐铰链；折叠 / 展开时滚动位置、播放、Tab 保留 → **M1 验收**；余下约半天作缓冲，或提前做第 3 周周一上午的 Room / KSP 兼容性验证。见 [week-02-home-friday.md](week-02-home-friday.md) |
+| 周二 | 阶段 5：`HomeViewModel` + `HomeUiState`（模型 → 组件状态映射，含 `EpisodeStatus` 优先级）+ 单测；**首页 Compact 完整**（原周三内容提前）：页头（EchoPod、日期 · N 个节目有更新、搜索、导入）、继续收听卡片、**我的订阅横滑**、最新更新、无订阅时的导入引导；Compact 首页 UI 测试。见 [week-02-home-tuesday.md](week-02/week-02-home-tuesday.md) |
+| 周三 | 首页 Medium（订阅 5 列、更新 2 列、常驻搜索框，页头无"导入"）+ UI 测试。见 [week-02-home-wednesday.md](week-02/week-02-home-wednesday.md) |
+| 周四 | 首页 Expanded 双栏（左栏首页、右栏"最新更新"详情栏，迷你播放器停靠详情栏底部，新单集圆点）+ UI 测试。见 [week-02-home-thursday.md](week-02/week-02-home-thursday.md) |
+| 周五 | 三断点浅 / 深色对照（[01-首页](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)、[02/03-首页](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)）；书本模式双栏对齐铰链；折叠 / 展开时滚动位置、播放、Tab 保留 → **M1 验收**；余下约半天作缓冲，或提前做第 3 周周一上午的 Room / KSP 兼容性验证。见 [week-02-home-friday.md](week-02/week-02-home-friday.md) |
 
 **本周可演示**：首页在三种断点下与设计稿一致（Fake 数据），"我的订阅"可横滑 / 5 列网格；没有订阅时显示导入引导。
 **说明**：点击订阅项、单集暂时没有目标页（节目详情第 4 周、单集详情第 6 周），先只暴露回调；搜索按钮先切到"发现" Tab（搜索第 7 周）；下拉刷新第 4 周接入。
@@ -160,7 +160,7 @@
 | 天 | 任务 |
 |---|---|
 | 周一 | 阶段 8：`PodcastDirectory` 接口；本地已订阅 + 海外目录（iTunes Search）并行合并，部分失败提示；300ms 防抖 + 单测 |
-| 周二 | 发现页（添加播客入口、最近搜索、按分类搜索）+ 搜索结果（`PodcastListItem` + 关键词高亮，代码见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md) 附录 A；一键订阅）；Medium / Expanded 左右布局 |
+| 周二 | 发现页（添加播客入口、最近搜索、按分类搜索）+ 搜索结果（`PodcastListItem` + 关键词高亮，代码见 [week-01-designsystem-friday.md](week-01/week-01-designsystem-friday.md) 附录 A；一键订阅）；Medium / Expanded 左右布局 |
 | 周三 | 阶段 9：`ShareLinkResolver`（小宇宙节目 / 单集链接 → 公开 RSS 匹配 → 校验）+ 单测，找不到公开音频源时给出明确提示 |
 | 周四 | 批量导入（多行、成功 / 重复 / 失败汇总）；OPML 导入（SAF）与导出 + 单测；导入对话框三个分段全部可用 |
 | 周五 | 阶段 10：`RefreshFeedsWorker`（WorkManager + hilt-work、ETag / Last-Modified 增量），复用第 4 周的 `RefreshSubscriptionsUseCase` → **M5 验收** |

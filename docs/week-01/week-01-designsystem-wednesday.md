@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周三 · [week-01-plan.md](week-01-plan.md) §周三（3.1–3.4）· 路线图 [development-roadmap.md](development-roadmap.md) 阶段 1 前半
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 1 周周三 · [week-01-plan.md](week-01-plan.md) §周三（3.1–3.4）· 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 1 前半
 >
 > 前置文档：[week-01-shell-ui-tests-tuesday.md](week-01-shell-ui-tests-tuesday.md)（Step 8 待完成，见本文 Step 0）
 >
@@ -699,7 +699,7 @@ private fun PodcastCoverDarkPreview() {
 
 | 浅色 | 深色 |
 |---|---|
-| ![浅色](assets/week-01-designsystem-wednesday-preview-light.png) | ![深色](assets/week-01-designsystem-wednesday-preview-dark.png) |
+| ![浅色](../assets/week-01-designsystem-wednesday-preview-light.png) | ![深色](../assets/week-01-designsystem-wednesday-preview-dark.png) |
 
 > 注意深色模式下的"墨色"配色（`#1C1B19`，图中"微"）与深色背景 `#131412` 几乎融为一体。设计稿深色页面里用的是同一组封面颜色，因此本文保持一致；**需要请设计确认**是否给深色模式的墨色封面加描边或换色。
 
@@ -750,7 +750,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 **人工检查：**
 
-- [ ] `PodcastCover.kt` 的浅 / 深色预览，与 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)、[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[04-订阅.png](../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 中的封面对比：色块位置、首字大小与位置、圆点、徽标。
+- [ ] `PodcastCover.kt` 的浅 / 深色预览，与 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png)、[01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[04-订阅.png](../../EchoPod-设计稿/PNG/01-手机/04-订阅.png) 中的封面对比：色块位置、首字大小与位置、圆点、徽标。
 - [ ] Resource Manager 中 20 个图标与设计稿一致；打开开发者选项"强制使用从右到左的布局方向"时，`ic_back`、`ic_chevron_right` 自动镜像。
 - [ ] 模拟器上 Compact / Medium 迷你播放器的封面显示正常，浅 / 深色都看。
 - [ ] 颜色规则检查（第一条只应命中 `Color.kt`、`EchoPodNavigationBar.kt` 里提到它的注释；第二条应没有输出）：

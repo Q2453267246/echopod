@@ -2,7 +2,7 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 2 周周三 · 路线图 [development-roadmap.md](development-roadmap.md) 阶段 5（首页部分）
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 2 周周三 · 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 5（首页部分）
 >
 > 前置文档：[week-02-home-tuesday.md](week-02-home-tuesday.md)（`HomeViewModel`、`HomeRoute` / `HomeScreen`、Compact 首页、`HomeScreenTest`）
 >
@@ -27,7 +27,7 @@
 
 Medium / Expanded 目前也显示 Compact 排版，只是隐藏了页头的"导入"。
 
-**本日要做：** 首页在 Medium（600–839dp，折叠屏展开竖持）下按 [02-展开-竖向首页（Medium）.png](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) 排版。尺寸以 `FoldHome.dc.html` 为准。
+**本日要做：** 首页在 Medium（600–839dp，折叠屏展开竖持）下按 [02-展开-竖向首页（Medium）.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) 排版。尺寸以 `FoldHome.dc.html` 为准。
 
 1. `HomeScreen` 的参数 `showImportButton: Boolean` 换成 `layout: NavigationLayout`，`HomeRoute`、`EchoPodNavHost` 跟着改（Step 1、Step 4）。
 2. 新增 2 条文案（Step 1）。
@@ -44,7 +44,7 @@ Medium / Expanded 目前也显示 Compact 排版，只是隐藏了页头的"导�
 
 1. `assembleDebug`、`testDebugUnitTest` 通过（44 个）。
 2. `connectedDebugAndroidTest` 38 个全部通过。
-3. 模拟器窗口宽 600–839dp 时，首页与 [02-展开-竖向首页（Medium）.png](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) 一致：
+3. 模拟器窗口宽 600–839dp 时，首页与 [02-展开-竖向首页（Medium）.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) 一致：
    - 页头右侧是"搜索节目或主播"搜索框，没有"导入"；
    - 继续收听是单行宽卡片；
    - 我的订阅 5 列一行；
@@ -116,22 +116,22 @@ app/src/
 1. 周二的改动全部提交（[week-02-home-tuesday.md](week-02-home-tuesday.md) 提交 1–4），`testDebugUnitTest` 44 个、`connectedDebugAndroidTest` 34 个通过。
 2. 本文的修改以周二文档里的代码为基准。如果你周二的 `HomeScreen.kt` 写法不同（变量名、拆分方式），对照 Step 4 的"改了什么"清单逐处改，不必整文件替换。
 3. 对照设计稿：
-   - 浅色：[02-展开-竖向首页（Medium）.png](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png)
-   - 深色：[13-展开-竖向首页-深色.png](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)
+   - 浅色：[02-展开-竖向首页（Medium）.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png)
+   - 深色：[13-展开-竖向首页-深色.png](../../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)
    - 尺寸：`EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html`
 
    | 浅色 | 深色 |
    |---|---|
-   | ![02-展开-竖向首页（Medium）](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | ![13-展开-竖向首页-深色](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png) |
+   | ![02-展开-竖向首页（Medium）](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | ![13-展开-竖向首页-深色](../../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png) |
 
    本日涉及的 HTML 源文件：
 
    | 文件 | 用途 |
    |---|---|
-   | [FoldHome.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html) | Medium 首页浅色：所有尺寸、间距（下表数值的来源） |
-   | [FoldHomeDark.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeDark.dc.html) | Medium 首页深色 |
-   | [Main.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html) | Compact 首页：Compact 继续收听卡片、区块间距 24（设计决定第 4、11 条） |
-   | [FoldDiscover.dc.html](../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldDiscover.dc.html) | 页头搜索框点击后的目标页（设计决定第 3 条），本日不实现 |
+   | [FoldHome.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHome.dc.html) | Medium 首页浅色：所有尺寸、间距（下表数值的来源） |
+   | [FoldHomeDark.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldHomeDark.dc.html) | Medium 首页深色 |
+   | [Main.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/Main.dc.html) | Compact 首页：Compact 继续收听卡片、区块间距 24（设计决定第 4、11 条） |
+   | [FoldDiscover.dc.html](../../EchoPod-设计稿/源文件（Claude设计稿HTML）/FoldDiscover.dc.html) | 页头搜索框点击后的目标页（设计决定第 3 条），本日不实现 |
 
    > `02-折叠屏/` 里的 `02-首页-竖向.png`、`24-首页-深色-竖向.png` 分别和上面两张是同一个文件（内容完全相同），用哪个都可以。
 
@@ -1171,8 +1171,8 @@ private fun HomeScreenMediumDarkPreview() {
 预期：构建通过；JVM 单测 44 个通过（本日没有改 ViewModel，不新增单测）。
 
 **看预览：** Android Studio 打开 `HomeScreen.kt`：
-- "Home · Medium · Light"对照 [02-展开-竖向首页（Medium）.png](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png)；
-- "Home · Medium · Dark"对照 [13-展开-竖向首页-深色.png](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)；
+- "Home · Medium · Light"对照 [02-展开-竖向首页（Medium）.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png)；
+- "Home · Medium · Dark"对照 [13-展开-竖向首页-深色.png](../../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)；
 - 打开 `ContinueListeningCard.kt` 看宽版卡片的两个预览。
 
 **看模拟器：** `Pixel_10_Pro_Fold` 展开后的窗口宽度不一定落在 600–839dp。用 adb 把窗口改成设计稿的 704×840dp（1848×2205px，密度 420）来看 Medium：
@@ -1192,7 +1192,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 | 设计稿 | 试写截图 |
 |---|---|
-| ![02-展开-竖向首页（Medium）](../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | ![Medium 首页](assets/week-02-home-wednesday-medium.png) |
+| ![02-展开-竖向首页（Medium）](../../EchoPod-设计稿/PNG/02-折叠屏/02-展开-竖向首页（Medium）.png) | ![Medium 首页](../assets/week-02-home-wednesday-medium.png) |
 
 ---
 
@@ -1491,7 +1491,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
   - 首页排版跟着变；
   - 迷你播放器继续播放；
   - 停在顶部区块时，滚动位置不跳回顶部。
-- [ ] 系统切到深色模式，对照 [13-展开-竖向首页-深色.png](../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)。
+- [ ] 系统切到深色模式，对照 [13-展开-竖向首页-深色.png](../../EchoPod-设计稿/PNG/02-折叠屏/13-展开-竖向首页-深色.png)。
 - [ ] 窗口宽度 ≥ 840dp（Expanded）时：暂时显示 Medium 排版，周四再改成双栏。
 
 ---
@@ -1522,7 +1522,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 
 ## 下一步（本文档之外）
 
-按 [development-schedule.md](development-schedule.md) **第 2 周周四**：首页 Expanded（≥ 840dp），对照 [03-首页-横向.png](../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)，尺寸以 `FoldHomeLandscape.dc.html` 为准。
+按 [development-schedule.md](../development-schedule.md) **第 2 周周四**：首页 Expanded（≥ 840dp），对照 [03-首页-横向.png](../../EchoPod-设计稿/PNG/02-折叠屏/03-首页-横向.png)，尺寸以 `FoldHomeLandscape.dc.html` 为准。
 
 - **左栏**：页头 + 整宽搜索框 + 宽版继续收听（`ContinueListeningWideCard`，封面缩小）+ 我的订阅 4 列 × 2 行（`SubscriptionGridRow` 扩展为多行）。
 - **右栏**："最新更新 · 3 集未听"列表，条目带播放键（`EpisodeListItem` + `EpisodePlayButton`）。

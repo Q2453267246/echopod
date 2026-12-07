@@ -1,7 +1,7 @@
 # 第 1 周开发步骤（2026-11-30 周一 → 12-04 周五）
 
-> 所属排期：[development-schedule.md](development-schedule.md) 第 1 周 · 路线图：[development-roadmap.md](development-roadmap.md) 阶段 0 收尾 + 阶段 1
-> 约束：[AGENTS.md](../AGENTS.md)。颜色只从 `EchoPodTheme.colors` 读取；十六进制色值**只允许出现在 `Color.kt`**。
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 1 周 · 路线图：[development-roadmap.md](../development-roadmap.md) 阶段 0 收尾 + 阶段 1
+> 约束：[AGENTS.md](../../AGENTS.md)。颜色只从 `EchoPodTheme.colors` 读取；十六进制色值**只允许出现在 `Color.kt`**。
 
 ---
 
@@ -171,7 +171,7 @@ private fun Modifier.miniPlayerPlacement(layout: NavigationLayout): Modifier = w
 
 - `./gradlew :app:assembleDebug`、`./gradlew :app:testDebugUnitTest`
 - 模拟器：三种断点各看一次；点击播放 / 暂停、快退 / 快进，进度线与副标题"剩余 N 分"变化；列表滚到底，最后一项不被迷你播放器遮挡。
-- 对比 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[02-首页-竖向.png](../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)、[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 的底部区域。
+- 对比 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[02-首页-竖向.png](../../EchoPod-设计稿/PNG/02-折叠屏/02-首页-竖向.png)、[14-首页-深色.png](../../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png) 的底部区域。
 
 **提交**：`feat(shell): add mini player with compact and medium styles`
 
@@ -230,7 +230,7 @@ composeRule.setContent {
 ### 2.4 验证与提交
 
 - `./gradlew :app:connectedDebugAndroidTest` 全部通过。
-- 在 [week-00-navigation-tuesday.md](week-00-navigation-tuesday.md) 中把 Step 8 的 `MiniPlayer` 与 11.2 标为完成；路线图阶段 0 打勾。
+- 在 [week-00-navigation-tuesday.md](../week-00-navigation-tuesday.md) 中把 Step 8 的 `MiniPlayer` 与 11.2 标为完成；路线图阶段 0 打勾。
 
 **提交**：`test(shell): add adaptive shell and navigation UI tests` → **M0 外壳 达成**
 
@@ -464,7 +464,7 @@ fun InlineBanner(
 ### 4.6 验证与提交
 
 - 每个组件浅 / 深色 `@Preview`；按钮 4 变体 × 2 尺寸、筛选行选中 / 未选中。
-- 首页"导入"按钮替换后，外观与 [01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png) 一致；周二的 `importButton_opensAndClosesDialog` 测试仍通过。
+- 首页"导入"按钮替换后，外观与 [01-首页.png](../../EchoPod-设计稿/PNG/01-手机/01-首页.png) 一致；周二的 `importButton_opensAndClosesDialog` 测试仍通过。
 
 **提交**：`feat(designsystem): add button, section header, progress bar, filter chips and banner`
 
@@ -472,7 +472,7 @@ fun InlineBanner(
 
 ## 周五：列表条目、卡片、测试、验收
 
-> **2026-11-30 调整（首页优先）**：周五只做首页三件套，顺序改为 **`PodcastGridItem`（我的订阅）→ `EpisodeListItem` → `ContinueListeningCard`**；`PodcastListItem`（5.2 后半）延后到阶段 8。逐步骤见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md)；第 2 周改为首页 UI，见 [development-schedule.md](development-schedule.md)。
+> **2026-11-30 调整（首页优先）**：周五只做首页三件套，顺序改为 **`PodcastGridItem`（我的订阅）→ `EpisodeListItem` → `ContinueListeningCard`**；`PodcastListItem`（5.2 后半）延后到阶段 8。逐步骤见 [week-01-designsystem-friday.md](week-01-designsystem-friday.md)；第 2 周改为首页 UI，见 [development-schedule.md](../development-schedule.md)。
 
 ### 5.1 `EpisodeListItem`
 
@@ -564,7 +564,7 @@ fun PodcastGridItem(
 
 ### 5.5 组件总览预览
 
-新建 `core/designsystem/component/DesignSystemGallery.kt`（只有 `@Preview`，不参与运行），按设计语言页的顺序排列所有组件，分浅色、深色两个预览，宽 390。用它和 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 并排对比。
+新建 `core/designsystem/component/DesignSystemGallery.kt`（只有 `@Preview`，不参与运行），按设计语言页的顺序排列所有组件，分浅色、深色两个预览，宽 390。用它和 [01-设计语言-QuietPaper.png](../../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 并排对比。
 
 ### 5.6 周验收（周五下午）
 

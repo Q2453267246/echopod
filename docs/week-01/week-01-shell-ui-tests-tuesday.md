@@ -2,9 +2,9 @@
 
 > 架构：Clean Architecture + MVVM ｜ UI：Jetpack Compose + Material 3
 >
-> 所属排期：[development-schedule.md](development-schedule.md) 第 1 周周二 · [week-01-plan.md](week-01-plan.md) §周二 · 路线图 [development-roadmap.md](development-roadmap.md) 阶段 0 最后两项
+> 所属排期：[development-schedule.md](../development-schedule.md) 第 1 周周二 · [week-01-plan.md](week-01-plan.md) §周二 · 路线图 [development-roadmap.md](../development-roadmap.md) 阶段 0 最后两项
 >
-> 前置文档：[week-00-navigation-tuesday.md](week-00-navigation-tuesday.md)（11.2 待实现）、[week-01-miniplayer-monday.md](week-01-miniplayer-monday.md)（7.3 待实现）
+> 前置文档：[week-00-navigation-tuesday.md](../week-00-navigation-tuesday.md)（11.2 待实现）、[week-01-miniplayer-monday.md](week-01-miniplayer-monday.md)（7.3 待实现）
 
 ---
 
@@ -545,7 +545,7 @@ class EchoPodAppShellTest {
 }
 ```
 
-> **为什么 `switchingLayout_keepsContentInstance` 重要：** 它把 [week-00-navigation-tuesday.md](week-00-navigation-tuesday.md) Step 9 里"`content()` 必须处于固定调用位置"的约定变成了自动检查。以后谁把外壳改成 `when (layout) { … content() … }`，这个测试会立刻失败（计数变成 4）。
+> **为什么 `switchingLayout_keepsContentInstance` 重要：** 它把 [week-00-navigation-tuesday.md](../week-00-navigation-tuesday.md) Step 9 里"`content()` 必须处于固定调用位置"的约定变成了自动检查。以后谁把外壳改成 `when (layout) { … content() … }`，这个测试会立刻失败（计数变成 4）。
 
 **提交：** `test(shell): add adaptive shell UI tests`
 
