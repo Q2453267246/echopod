@@ -11,6 +11,7 @@ import java.time.LocalDate
  *
  * @param today 页头日期"11月24日"。
  * @param updatedPodcastCount 页头"N 个节目有更新"；为 0 时只显示日期。
+ * @param newEpisodeCount Expanded 详情栏标题右侧"N 集未听"：最新更新里 [HomeEpisode.isNew] 的数量。
  * @param continueListening 继续收听；null 时不显示这一区块。
  */
 @Immutable
@@ -18,6 +19,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val today: LocalDate? = null,
     val updatedPodcastCount: Int = 0,
+    val newEpisodeCount: Int = 0,
     val continueListening: HomeContinueListening? = null,
     val subscriptions: List<HomeSubscription> = emptyList(),
     val latestEpisodes: List<HomeEpisode> = emptyList(),
@@ -39,6 +41,7 @@ data class HomeSubscription(
  *
  * @param remainingMinutes 正在听（有进度且未听完）时为剩余分钟数，元信息显示"剩余 12 分"；否则 null，显示时长。
  * @param listenProgress 收听进度 0f..1f，规则同 [remainingMinutes]。
+ * @param isNew 新单集（Expanded 元信息前的更新圆点）：节目有更新、这一集是节目最新的一集、还没听过。
  */
 @Immutable
 data class HomeEpisode(
@@ -50,6 +53,7 @@ data class HomeEpisode(
     val remainingMinutes: Int?,
     val listenProgress: Float?,
     val status: EpisodeStatus,
+    val isNew: Boolean = false,
 )
 
 
@@ -68,12 +72,54 @@ data class HomeContinueListening(
 
 /** 首页的用户操作。导航类事件由 [HomeRoute] 转给外层，ViewModel 暂时不需要处理事件。 */
 sealed interface HomeEvent {
+
+    // ---- 页头与区块入口：已接入，由 HomeRoute 转给外层 ----
+
+    /**
+     * 导入播客：Compact 页头的"导入"按钮、无订阅时引导里的"导入播客"按钮。
+     * 打开导入对话框（Medium / Expanded 的导入入口是 Rail 顶部的 +，不经过首页）。
+     */
     data object ImportClicked : HomeEvent
+
+    /**
+     * 搜索：Compact 页头的圆形搜索按钮、Medium / Expanded 的搜索框。
+     * 首页不输入文字，切到"发现" Tab，搜索框在那里（设计稿链接到 Discover.dc.html）。
+     */
     data object SearchClicked : HomeEvent
+
+    /** "我的订阅"右上角的"全部 N ›"：切到"订阅" Tab。 */
     data object AllSubscriptionsClicked : HomeEvent
+
+    // ---- 内容点击：目标页还不存在，HomeRoute 暂不处理 ----
+
+    /** 点"我的订阅"里的某个节目：打开节目详情（第 4 周，设计稿 PodcastDetail.dc.html）。 */
     data class PodcastClicked(val podcastId: String) : HomeEvent
+
+    /**
+     * 点"最新更新"里的某一集（Compact 列表行、Medium 卡片、Expanded 右栏行）：打开单集详情（第 6 周）。
+     * 只是查看，不开始播放；播放用 [PlayEpisodeClicked]。
+     */
     data class EpisodeClicked(val episodeId: String) : HomeEvent
+
+    /** Compact"最新更新"行右侧的下载键：下载这一集（第 8 周离线下载）。Medium / Expanded 没有下载键。 */
     data class DownloadClicked(val episodeId: String) : HomeEvent
+
+    /**
+     * 点"继续收听"卡片的封面或文字（不含播放键）：打开这一集的单集详情（第 6 周，设计稿 EpisodeDetail.dc.html）。
+     */
     data class ContinueListeningClicked(val episodeId: String) : HomeEvent
+
+    // ---- 播放：阶段 4 接入 Media3 后由 ViewModel / 播放 UseCase 处理，HomeRoute 暂不处理 ----
+
+    /**
+     * "继续收听"卡片的播放键：对正在听的这一集暂停 / 继续，从上次的位置接着播。
+     * 不换集；换一集播放用 [PlayEpisodeClicked]。
+     */
     data class TogglePlayClicked(val episodeId: String) : HomeEvent
+
+    /**
+     * Expanded 右栏"最新更新"每一行的描边播放键：开始播放这一集，会替换当前正在播的单集。
+     * 只有 Expanded 有这个键（Compact 是下载键，Medium 卡片没有按钮）。
+     */
+    data class PlayEpisodeClicked(val episodeId: String) : HomeEvent
 }

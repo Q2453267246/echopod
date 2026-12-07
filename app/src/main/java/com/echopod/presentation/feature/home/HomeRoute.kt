@@ -44,7 +44,8 @@ fun HomeRoute(
                 is HomeEvent.EpisodeClicked,
                 is HomeEvent.DownloadClicked,
                 is HomeEvent.ContinueListeningClicked,
-                is HomeEvent.TogglePlayClicked -> Unit
+                is HomeEvent.TogglePlayClicked,
+                is HomeEvent.PlayEpisodeClicked -> Unit
             }
         },
         modifier = modifier,

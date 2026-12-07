@@ -118,6 +118,24 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun latestEpisodes_newDotAndCount() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val state = viewModel.uiState.value
+
+        // 设计稿 Expanded：代码与咖啡、城市漫游者、夜航电台最新一集有圆点，标题栏"3 集未听"
+        val newTitles = state.latestEpisodes.filter { it.isNew }.map { it.title }
+        assertEquals(
+            setOf("Compose 重组优化：我们踩过的五个坑", "第 88 期：凌晨三点的发布清单", "东京下町散步指南：从谷中到根津"),
+            newTitles.toSet(),
+        )
+        assertEquals(3, state.newEpisodeCount)
+        // 同一节目的旧单集、没有更新的节目，都不算新单集
+        assertFalse(state.latestEpisodes.first { it.title == "Media3 后台播放，比想象中复杂" }.isNew)
+        assertFalse(state.latestEpisodes.first { it.title == "慢下来，是一种能力吗？" }.isNew)
+    }
+
+    @Test
     fun noSubscriptions_isEmpty() = runTest {
         val viewModel = createViewModel(FakePodcastRepository(podcasts = emptyList(), episodes = emptyList()))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
@@ -126,5 +144,6 @@ class HomeViewModelTest {
         assertTrue(state.isEmpty)
         assertNull(state.continueListening)
         assertEquals(0, state.updatedPodcastCount)
+        assertEquals(0, state.newEpisodeCount)
     }
 }

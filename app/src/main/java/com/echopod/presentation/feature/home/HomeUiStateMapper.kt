@@ -19,14 +19,18 @@ internal fun buildHomeUiState(
     continueListening: EpisodeWithPodcast?,
     now: Instant,
     zone: ZoneId,
-): HomeUiState = HomeUiState(
-    isLoading = false,
-    today = now.atZone(zone).toLocalDate(),
-    updatedPodcastCount = subscriptions.count { it.hasNewEpisodes },
-    continueListening = continueListening?.toContinueListening(),
-    subscriptions = subscriptions.map { HomeSubscription(it.id, it.title, it.hasNewEpisodes) },
-    latestEpisodes = latestEpisodes.map { it.toHomeEpisode(now, zone) },
-)
+): HomeUiState {
+    val episodes = latestEpisodes.map { it.toHomeEpisode(now, zone) }
+    return HomeUiState(
+        isLoading = false,
+        today = now.atZone(zone).toLocalDate(),
+        updatedPodcastCount = subscriptions.count { it.hasNewEpisodes },
+        newEpisodeCount = episodes.count { it.isNew },
+        continueListening = continueListening?.toContinueListening(),
+        subscriptions = subscriptions.map { HomeSubscription(it.id, it.title, it.hasNewEpisodes) },
+        latestEpisodes = episodes,
+    )
+}
 
 private fun EpisodeWithPodcast.toHomeEpisode(now: Instant, zone: ZoneId): HomeEpisode {
     val inProgress = episode.inProgressFraction()
@@ -39,8 +43,19 @@ private fun EpisodeWithPodcast.toHomeEpisode(now: Instant, zone: ZoneId): HomeEp
         remainingMinutes = inProgress?.let { roundedMinutes(episode.remainingMs()) },
         listenProgress = inProgress,
         status = episodeStatusOf(episode.progress),
+        isNew = isNewEpisode(),
     )
 }
+
+/**
+ * 新单集：节目有更新，这一集就是节目最新的一集（发布时间 = 节目的 `lastUpdatedAt`），而且还没听过。
+ *
+ * 现在没有"上次查看时间"，只能把"节目最新一集"当作新单集；阶段 10（后台刷新）记录每次刷新带来的单集后再改。
+ */
+private fun EpisodeWithPodcast.isNewEpisode(): Boolean =
+    podcast.hasNewEpisodes &&
+            episode.progress == null &&
+            !episode.publishedAt.isBefore(podcast.lastUpdatedAt)
 
 private fun EpisodeWithPodcast.toContinueListening(): HomeContinueListening {
     val position = episode.progress?.positionMs ?: 0
