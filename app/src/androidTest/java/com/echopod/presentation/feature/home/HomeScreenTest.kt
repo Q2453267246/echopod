@@ -1,18 +1,24 @@
 package com.echopod.presentation.feature.home
 
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.echopod.R
+import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.testing.str
 import org.junit.Assert.assertEquals
@@ -21,7 +27,10 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * 首页 Compact 的 UI 测试：直接给无状态的 [HomeScreen] 传样本状态，不经过 ViewModel 和导航。
+ * 首页的 UI 测试：直接给无状态的 [HomeScreen] 传样本状态，不经过 ViewModel 和导航。
+ *
+ * Medium 用例把内容区固定为 616×840dp（704dp 窗口减去 88dp Rail，与设计稿一致），
+ * 与模拟器 / 真机的屏幕宽度无关。
  */
 class HomeScreenTest {
 
@@ -30,10 +39,27 @@ class HomeScreenTest {
 
     private val events = mutableListOf<HomeEvent>()
 
-    private fun setHome(state: HomeUiState = sampleHomeUiState(), showImportButton: Boolean = true) {
+    private val sample = sampleHomeUiState()
+
+    private fun setHome(state: HomeUiState = sample) {
         rule.setContent {
             EchoPodTheme {
-                HomeScreen(state = state, showImportButton = showImportButton, onEvent = { events += it })
+                HomeScreen(state = state, layout = NavigationLayout.BottomBar, onEvent = { events += it })
+            }
+        }
+    }
+
+    private fun setMediumHome(state: HomeUiState = sample) {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(616.dp, 840.dp))) {
+                EchoPodTheme {
+                    HomeScreen(
+                        state = state,
+                        layout = NavigationLayout.MediumRail,
+                        onEvent = { events += it },
+                        horizontalPadding = 24.dp,
+                    )
+                }
             }
         }
     }
@@ -93,11 +119,72 @@ class HomeScreenTest {
     }
 
     @Test
-    fun medium_hidesHeaderImportButton() {
-        setHome(showImportButton = false)
+    fun medium_headerShowsSearchBar_insteadOfButtons() {
+        setMediumHome()
 
         rule.onNodeWithText(str(R.string.action_import)).assertDoesNotExist()
-        rule.onNodeWithContentDescription(str(R.string.action_search)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.action_search)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.home_search_hint))
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(listOf(HomeEvent.SearchClicked), events)
+    }
+
+    @Test
+    fun medium_continueCard_opensAndToggles() {
+        setMediumHome()
+
+        rule.onNodeWithText(str(R.string.home_continue_remaining, 23)).assertIsDisplayed()
+        // 宽版卡片不显示"38:12 / 61:05"
+        rule.onNodeWithText(str(R.string.home_continue_time, "38:12", "61:05")).assertDoesNotExist()
+        // 同名单集也在"最新更新"里，取树中第一个（继续收听卡片）
+        rule.onAllNodesWithText("在深夜写代码的人，都在想些什么").onFirst().performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_resume))
+            .assertWidthIsAtLeast(48.dp)
+            .performClick()
+
+        assertEquals(
+            listOf(
+                HomeEvent.ContinueListeningClicked("night-radio-87"),
+                HomeEvent.TogglePlayClicked("night-radio-87"),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun medium_subscriptions_firstFiveInOneRow() {
+        setMediumHome()
+
+        val tops = sample.subscriptions.take(MediumSubscriptionColumns).map {
+            rule.onNodeWithText(it.title).assertIsDisplayed().getUnclippedBoundsInRoot().top
+        }
+        assertEquals(1, tops.distinct().size)
+        rule.onNodeWithText(sample.subscriptions[MediumSubscriptionColumns].title).assertDoesNotExist()
+    }
+
+    @Test
+    fun medium_latestEpisodes_twoColumnCards() {
+        setMediumHome()
+        val (first, second, third) = sample.latestEpisodes
+        rule.onNodeWithTag(HomeListTag).performScrollToNode(hasText(third.title))
+
+        val a = rule.onNodeWithText(first.title).getUnclippedBoundsInRoot()
+        val b = rule.onNodeWithText(second.title).getUnclippedBoundsInRoot()
+        val c = rule.onNodeWithText(third.title).getUnclippedBoundsInRoot()
+        assertEquals(a.top, b.top)        // 第 1、2 集同一行
+        assertTrue(b.left > a.right)      // 第 2 集在右列
+        assertEquals(a.left, c.left)      // 第 3 集换行回到左列
+        assertTrue(c.top > a.bottom)
+
+        // 卡片元信息不带节目名，也没有下载键
+        val meta = str(R.string.home_episode_meta_short, str(R.string.time_hours_ago, 2), str(R.string.duration_minutes, 48))
+        rule.onNodeWithText(meta).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.action_download)).assertDoesNotExist()
+
+        rule.onNodeWithText(first.title).performClick()
+        assertEquals(listOf(HomeEvent.EpisodeClicked(first.episodeId)), events)
     }
 
     @Test

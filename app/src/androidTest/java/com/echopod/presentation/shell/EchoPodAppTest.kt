@@ -150,6 +150,15 @@ class EchoPodAppTest {
     }
 
     @Test
+    fun medium_homeSearchBar_opensDiscover() {
+        setApp(NavigationLayout.MediumRail)
+
+        rule.onNodeWithText(str(R.string.home_search_hint)).performClick()
+
+        rule.onNavItem(str(R.string.nav_discover)).assertIsSelected()
+    }
+
+    @Test
     fun expanded_hidesMiniPlayer() {
         setApp(NavigationLayout.ExpandedRail)
 
