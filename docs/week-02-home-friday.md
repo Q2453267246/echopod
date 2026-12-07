@@ -11,6 +11,14 @@
 > - `testDebugUnitTest` 共 **49** 个通过：周四 45 个 + `TwoPaneSplitTest` 4 个。
 > - `connectedDebugAndroidTest` 在 `Pixel_10_Pro_Fold` 模拟器（API 37）上 **45** 个全部通过：周四 42 个 + `HomeAdaptiveTest` 2 个 + `EchoPodAppTest` 1 个。
 > - 三种宽度的深色截图见 Step 5。
+>
+> **2026-12-07 更新**：周四实现时追加了"页头固定"：页头放进 `Scaffold` 的 `topBar`，加载后列表从顶部开始（周四设计决定第 15、16 条），本文按此调整：
+> - Step 2.1 的 `HomeTwoPane` 完整代码改为在周四当前文件上加铰链切分，保留左栏固定的标题和搜索框。
+> - Step 3.1 `layoutSwitch_compactToMedium_keepsScrollPosition` 的判断从"EchoPod 标题不在"改为"继续收听标题不在"：页头固定后 EchoPod 一直可见，原写法必然失败。
+> - 测试数量：周四是单测 45、UI 测试 43，本日完成后预期单测 **49**、UI 测试 **46**。
+> - 差异表第 7 条已由页头固定解决。
+>
+> 同日在临时 worktree 里按调整后的代码（Step 1–3）重新试写：`assembleDebug` 通过，`testDebugUnitTest` 49/49，`connectedDebugAndroidTest`（emulator-5554）46/46。
 
 ---
 
@@ -32,7 +40,7 @@
 **完成标准：**
 
 1. `assembleDebug`、`testDebugUnitTest` 通过（49 个）。
-2. `connectedDebugAndroidTest` 45 个全部通过。
+2. `connectedDebugAndroidTest` 46 个全部通过。
 3. Step 6 的 M1 清单全部打勾。
 
 ### 设计决定
@@ -85,7 +93,8 @@ app/src/
 
 ## Step 0：开工前
 
-1. 周四的改动全部提交（[week-02-home-thursday.md](week-02-home-thursday.md) 提交 1–5），`testDebugUnitTest` 45 个、`connectedDebugAndroidTest` 42 个通过。
+1. 周四的改动全部提交（[week-02-home-thursday.md](week-02-home-thursday.md) 提交 1–6，含页头固定），`testDebugUnitTest` 45 个、`connectedDebugAndroidTest` 43 个通过。
+3. 周四 Step 9 的人工检查（840×704dp 对照、深色、页头固定）如果还没做，放到本日 Step 4–5 一起做。
 2. 确认依赖：`HingeInfo` / `Posture.hingeList` 来自已有的 `androidx.compose.material3.adaptive:adaptive`（`libs.versions.toml` 里 `adaptive = "1.1.0"`），不加新库。
 
 ---
@@ -221,10 +230,11 @@ class TwoPaneSplitTest {
 
 | 位置 | 改动 |
 |---|---|
-| 常量 | `ListPaneWeight` / `DetailPaneWeight` 换成 `ListPaneFraction = 392f / 752f`；新增 `MinPaneWidth = 280.dp` |
+| 常量 | `ListPaneWeight` / `DetailPaneWeight` 换成 `ListPaneFraction = 392f / 752f`；新增 `MinPaneWidth = 280.dp`；其余（`ListPaneHorizontal` / `ListPaneTop` / `ListPaneBottom` 等）不变 |
 | `HomeTwoPane` 签名 | 末尾加 `bookHinge: VerticalHinge? = null`；KDoc 补一段切分说明 |
 | `HomeTwoPane` 函数体 | 外层改成 `BoxWithConstraints`：`onGloballyPositioned` 记下容器在窗口中的 x，`constraints.maxWidth` 是容器宽度，交给 `twoPaneSplit`；左栏 `width(listWidth)`，有铰链宽度时中间加 `Spacer`，右栏 `weight(1f)` |
 | import | 新增 `BoxWithConstraints`、`Spacer`、`width`、`getValue` / `setValue` / `mutableFloatStateOf` / `remember`、`onGloballyPositioned`、`positionInWindow`、`LocalDensity`、`VerticalHinge`、`twoPaneSplit` |
+| `HomeListPane`、`LatestEpisodesPane` | 不改：左栏仍是 `Scaffold`（标题 + 搜索框固定在 `topBar`），只是宽度从 `weight` 改成调用方给的 `width` |
 
 完整文件：
 
@@ -239,6 +249,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -248,6 +259,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -257,6 +269,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
@@ -280,7 +293,9 @@ internal const val HomeLatestPaneTag = "home_latest_pane"
 // 数值取自 FoldHomeLandscape.dc.html（840×704 窗口：Rail 80 + 纸面 752 = 左栏 392 + 右栏 360）
 private const val ListPaneFraction = 392f / 752f
 private val MinPaneWidth = 280.dp           // 跟随铰链时，任何一栏都不窄于它
-private val ListPanePadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 16.dp)
+private val ListPaneHorizontal = 16.dp
+private val ListPaneTop = 18.dp
+private val ListPaneBottom = 16.dp
 private val ListPaneGap = 16.dp            // 左栏各块之间
 private val ListSectionHeaderGap = 10.dp   // 区块标题与内容之间
 private val DetailPaneHorizontal = 20.dp
@@ -290,7 +305,7 @@ private const val ExpandedSubscriptionColumns = 4
 private const val ExpandedSubscriptionRows = 2
 
 /**
- * Expanded 首页：左栏（页头、整宽搜索框、继续收听、我的订阅 4 × 2）+ 右栏详情栏（最新更新 + 迷你播放器）。
+ * Expanded 首页：左栏（固定的页头与整宽搜索框，下面滚动的继续收听、我的订阅 4 × 2）+ 右栏详情栏（最新更新 + 迷你播放器）。
  *
  * 外壳的"纸面"已经避开系统栏并裁好圆角，这里不再加 inset 留白。
  * 左栏是页面底色（纸面的 `background`），右栏是 `card` 底，中间 1dp `outline` 分隔线。
@@ -350,7 +365,10 @@ internal fun HomeTwoPane(
     }
 }
 
-/** 左栏。没有订阅时，搜索框下面只显示导入引导。 */
+/**
+ * 左栏。标题和整宽搜索框是 Scaffold 的 topBar，固定在顶部；下面的区块在 `LazyColumn` 里滚动。
+ * 没有订阅时，搜索框下面只显示导入引导。
+ */
 @Composable
 private fun HomeListPane(
     state: HomeUiState,
@@ -358,55 +376,74 @@ private fun HomeListPane(
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = modifier.testTag(HomeListTag),
-        contentPadding = ListPanePadding,
-        verticalArrangement = Arrangement.spacedBy(ListPaneGap),
-    ) {
-        item(key = "header") {
-            HomeTitle(state)
-        }
-        item(key = "search") {
-            HomeSearchBar(
-                onClick = { onEvent(HomeEvent.SearchClicked) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (state.isEmpty) {
-            item(key = "empty") {
-                HomeEmptyState(onImportClick = { onEvent(HomeEvent.ImportClicked) })
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            Column(
+                modifier = Modifier.padding(start = ListPaneHorizontal, top = ListPaneTop, end = ListPaneHorizontal),
+                verticalArrangement = Arrangement.spacedBy(ListPaneGap),
+            ) {
+                HomeTitle(state)
+                HomeSearchBar(
+                    onClick = { onEvent(HomeEvent.SearchClicked) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-        }
-        state.continueListening?.let { item ->
-            item(key = "continue") {
-                Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
-                    SectionHeader(title = stringResource(R.string.home_section_continue))
-                    ContinueListeningWideCard(
-                        state = item.toCardState(shortRemaining = true),
-                        onOpen = { onEvent(HomeEvent.ContinueListeningClicked(item.episodeId)) },
-                        onTogglePlay = { onEvent(HomeEvent.TogglePlayClicked(item.episodeId)) },
-                        size = WideCardSize.Dense,
-                    )
+        },
+        // 底色由外壳的"纸面"提供；纸面已经避开系统栏，这里不再加 insets
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
+    ) { innerPadding ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .testTag(HomeListTag),
+            // 上边距 = 搜索框与第一个区块的间距
+            contentPadding = PaddingValues(
+                start = ListPaneHorizontal,
+                top = ListPaneGap,
+                end = ListPaneHorizontal,
+                bottom = ListPaneBottom,
+            ),
+            verticalArrangement = Arrangement.spacedBy(ListPaneGap),
+        ) {
+            if (state.isEmpty) {
+                item(key = "empty") {
+                    HomeEmptyState(onImportClick = { onEvent(HomeEvent.ImportClicked) })
                 }
             }
-        }
-        if (state.subscriptions.isNotEmpty()) {
-            item(key = "subscriptions") {
-                Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
-                    SectionHeader(
-                        title = stringResource(R.string.home_section_subscriptions),
-                        actionLabel = stringResource(R.string.home_section_subscriptions_all, state.subscriptions.size),
-                        onAction = { onEvent(HomeEvent.AllSubscriptionsClicked) },
-                    )
-                    SubscriptionGrid(
-                        subscriptions = state.subscriptions,
-                        columns = ExpandedSubscriptionColumns,
-                        rows = ExpandedSubscriptionRows,
-                        onPodcastClick = { onEvent(HomeEvent.PodcastClicked(it)) },
-                        columnGap = 10.dp,
-                        rowGap = 12.dp,
-                    )
+            state.continueListening?.let { item ->
+                item(key = "continue") {
+                    Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
+                        SectionHeader(title = stringResource(R.string.home_section_continue))
+                        ContinueListeningWideCard(
+                            state = item.toCardState(shortRemaining = true),
+                            onOpen = { onEvent(HomeEvent.ContinueListeningClicked(item.episodeId)) },
+                            onTogglePlay = { onEvent(HomeEvent.TogglePlayClicked(item.episodeId)) },
+                            size = WideCardSize.Dense,
+                        )
+                    }
+                }
+            }
+            if (state.subscriptions.isNotEmpty()) {
+                item(key = "subscriptions") {
+                    Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
+                        SectionHeader(
+                            title = stringResource(R.string.home_section_subscriptions),
+                            actionLabel = stringResource(R.string.home_section_subscriptions_all, state.subscriptions.size),
+                            onAction = { onEvent(HomeEvent.AllSubscriptionsClicked) },
+                        )
+                        SubscriptionGrid(
+                            subscriptions = state.subscriptions,
+                            columns = ExpandedSubscriptionColumns,
+                            rows = ExpandedSubscriptionRows,
+                            onPodcastClick = { onEvent(HomeEvent.PodcastClicked(it)) },
+                            columnGap = 10.dp,
+                            rowGap = 12.dp,
+                        )
+                    }
                 }
             }
         }
@@ -607,17 +644,18 @@ class HomeAdaptiveTest {
                 }
             }
         }
-        // 滚到最新更新第 5 集，页头和继续收听都滚出屏幕
+        // 滚到最新更新第 5 集，"继续收听"滚出屏幕（页头固定在顶部、一直可见，不能拿它判断有没有回到顶部）
+        val continueTitle = str(R.string.home_section_continue)
         rule.onNodeWithTag(HomeListTag).performScrollToNode(hasText(sample.latestEpisodes[4].title))
-        rule.onNodeWithText(str(R.string.app_name)).assertDoesNotExist()
+        rule.onNodeWithText(continueTitle).assertDoesNotExist()
 
         layout = NavigationLayout.MediumRail      // 展开：同一个 HomeScreen 收到新 layout
         rule.waitForIdle()
-        rule.onNodeWithText(str(R.string.app_name)).assertDoesNotExist()   // 没有跳回顶部
+        rule.onNodeWithText(continueTitle).assertDoesNotExist()   // 没有跳回顶部
 
         layout = NavigationLayout.BottomBar       // 再折叠回来
         rule.waitForIdle()
-        rule.onNodeWithText(str(R.string.app_name)).assertDoesNotExist()
+        rule.onNodeWithText(continueTitle).assertDoesNotExist()
     }
 
     @Test
@@ -667,7 +705,7 @@ class HomeAdaptiveTest {
 
 **说明：**
 
-- **`layoutSwitch_compactToMedium_keepsScrollPosition`**：滚到第 5 集后在 Compact ↔ Medium 之间来回切，页头"EchoPod"一直不出现，说明没有跳回顶部。只断言"没回顶部"，不断言停在哪一集：Compact 的 item 是单集，Medium 的 item 是"两集一行"，key 不完全对应（周三文档 Step 4 说明），停的位置会差一两行。
+- **`layoutSwitch_compactToMedium_keepsScrollPosition`**：滚到第 5 集后在 Compact ↔ Medium 之间来回切，"继续收听"标题一直不出现，说明没有跳回顶部。页头固定在 `topBar`，"EchoPod"始终可见，所以用列表里第一个区块的标题来判断。只断言"没回顶部"，不断言停在哪一集：Compact 的 item 是单集，Medium 的 item 是"两集一行"，key 不完全对应（周三文档 Step 4 说明），停的位置会差一两行。
 - **`expanded_bookMode_dividerFollowsHinge`**：先量出 HomeScreen 外层在窗口中的位置和宽度，再把铰链放在 60% 处，断言左栏占双栏宽度的 60%；去掉铰链后回到 392 : 752。比较的是比例，不受 `ForcedSize` 缩放密度的影响。
 - **用 `waitForIdle()` / `runOnIdle`**：改 `mutableStateOf` 后要等重组完成再断言。
 
@@ -714,7 +752,7 @@ import androidx.compose.runtime.setValue
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-预期：JVM 单测 **49** 个、UI 测试 **45** 个全部通过。
+预期：JVM 单测 **49** 个、UI 测试 **46** 个全部通过（周四 43 + `HomeAdaptiveTest` 2 + `EchoPodAppTest` 1）。
 
 ---
 
@@ -773,7 +811,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 | 4 | Expanded 左栏字号比设计稿大 1–2sp | **接受**，周四设计决定第 12 条 |
 | 5 | 深色模式下黑底封面（"慢半拍""代码之外"）和背景几乎融在一起 | **接受**，深色设计稿里"代码之外"同样如此；真实封面一般不是纯黑 |
 | 6 | Compact 深色：继续收听标题设计稿折成两行，实现一行 | **接受**，屏幕宽度不同（设计稿 390dp，模拟器 411dp） |
-| 7 | 首页往下滚时，内容直接滑到透明状态栏下面，时间和图标压在封面上（12/07 周二人工验收发现） | **待周五定**。设计稿（[01-首页.png](../EchoPod-设计稿/PNG/01-手机/01-首页.png)、[14-首页-深色.png](../EchoPod-设计稿/PNG/01-手机/14-首页-深色.png)）只画了顶部未滚动的状态。可选做法：状态栏区域加 `background` 色遮罩（`WindowInsets.statusBars`），或保持现状（标准 edge-to-edge 行为） |
+| 7 | 首页往下滚时，内容直接滑到透明状态栏下面，时间和图标压在封面上（12/07 周二人工验收发现） | **已解决**（12/07 周四）。页头连同状态栏留白一起固定在 `Scaffold` 的 `topBar`，列表在页头下沿裁切，不会再滑到状态栏下面（周四设计决定第 15 条）。对照时确认一下即可 |
 | 8 | 空状态说明文字在 Compact 下折行后，最后一行只剩"来。"一个字（12/07 周二人工验收发现） | **待周五定**。设计稿没有画空状态，只能参照 [01-设计语言-QuietPaper.png](../EchoPod-设计稿/PNG/00-设计语言/01-设计语言-QuietPaper.png) 的排版规范。可以调整文案长度，或给 `Text` 加 `LineBreak.Paragraph` 让折行更均衡 |
 
 对照时如果发现**新的**差异，按下面分三类：
@@ -792,6 +830,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 - [ ] 首页三块内容：继续收听、我的订阅（有更新圆点、"全部 12 ›"）、最新更新（相对时间、时长 / 剩余、已听完变灰）。
 - [ ] 无订阅时显示导入引导，加载中不闪空状态（"Home · Empty"预览 + `HomeScreenTest`）。
 - [ ] 页头：Compact 搜索按钮 + "导入"；Medium 搜索框；Expanded 左栏整宽搜索框；搜索都切到发现 Tab。
+- [ ] 页头固定在顶部，不随列表滚动；冷启动时列表从顶部开始（`loadingThenLoaded_startsAtTop`）。
 - [ ] "全部 12 ›"切到订阅 Tab；"导入"和 Rail 的 + 都打开导入对话框。
 
 **自适应**
@@ -821,7 +860,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 
 **工程**
 
-- [ ] `./gradlew :app:assembleDebug`、`:app:testDebugUnitTest`（49）、`:app:connectedDebugAndroidTest`（45）全部通过。
+- [ ] `./gradlew :app:assembleDebug`、`:app:testDebugUnitTest`（49）、`:app:connectedDebugAndroidTest`（46）全部通过。
 - [ ] `./gradlew :app:lintDebug` 没有新增 error。
 - [ ] 第 2 周的提交都在 `home` 分支上；是否合入 `main` 按你的习惯。
 
@@ -839,7 +878,7 @@ adb -s emulator-5554 shell wm size reset && adb -s emulator-5554 shell wm densit
 |---|---|---|---|
 | 1 | `feat(adaptive): add two-pane split aligned with book-mode hinge` | `TwoPaneSplit.kt`、`TwoPaneSplitTest.kt` | 单测 49 个通过 |
 | 2 | `feat(home): align expanded panes with hinge in book mode` | `HomeTwoPane.kt`、`HomeScreen.kt`、`HomeRoute.kt`、`EchoPodNavHost.kt` | `assembleDebug`；平放时外观和周四一致 |
-| 3 | `test(home): cover fold continuity and book mode` | `HomeAdaptiveTest.kt`、`EchoPodAppTest.kt` | UI 测试 45 个通过 |
+| 3 | `test(home): cover fold continuity and book mode` | `HomeAdaptiveTest.kt`、`EchoPodAppTest.kt` | UI 测试 46 个通过 |
 | 4 | `docs: mark M1 home milestone` | `development-roadmap.md`、`development-schedule.md` | Step 6 清单全部打勾后再提交 |
 
 ---
