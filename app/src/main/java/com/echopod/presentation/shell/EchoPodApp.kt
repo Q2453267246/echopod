@@ -100,6 +100,20 @@ fun EchoPodApp(
             onImportClick = onImportClick,
             hasMiniPlayer = uiState.nowPlaying != null,
             homeViewModel = homeViewModel,
+            // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
+            paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
+                { modifier ->
+                    MiniPlayer(
+                        nowPlaying = nowPlaying,
+                        style = MiniPlayerStyle.Pane,
+                        onClick = { /* TODO(全屏播放器) */ },
+                        onTogglePlayback = { viewModel.onEvent(MainShellEvent.TogglePlayback) },
+                        onSeekBack = { viewModel.onEvent(MainShellEvent.SeekBack) },
+                        onSeekForward = { viewModel.onEvent(MainShellEvent.SeekForward) },
+                        modifier = modifier,
+                    )
+                }
+            },
         )
     }
 

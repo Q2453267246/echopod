@@ -15,6 +15,7 @@ import com.echopod.presentation.feature.home.HomeRoute
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.profile.ProfileScreen
 import com.echopod.presentation.feature.subscriptions.SubscriptionsScreen
+import com.echopod.presentation.shell.MiniPlayerStyle
 import com.echopod.presentation.shell.miniPlayerStyleFor
 
 /** Quiet Paper 动效规范：按钮 / 选中态 200ms。一级 Tab 之间只做淡入淡出。 */
@@ -32,6 +33,7 @@ private const val TopLevelFadeMillis = 200
  * @param onImportClick 首页标题栏"导入"按钮的点击（仅 Compact 显示），与 Rail FAB 发同一个事件。
  * @param hasMiniPlayer 当前是否显示悬浮迷你播放器；为 true 时列表底部额外留出播放器高度。
  * @param homeViewModel 获取首页 ViewModel 的工厂函数；默认在首页目的地内通过 `hiltViewModel()` 获取，UI 测试中可替换为手动构造的实例。
+ * @param paneMiniPlayer Expanded 下放在页面详情栏底部的迷你播放器（外壳不悬浮）；没有在播时为 null。
  */
 @Composable
 fun EchoPodNavHost(
@@ -39,6 +41,7 @@ fun EchoPodNavHost(
     onImportClick: () -> Unit,
     hasMiniPlayer: Boolean = false,
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
+    paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val layout = appState.navigationLayout
@@ -67,7 +70,13 @@ fun EchoPodNavHost(
                 onOpenSubscriptions = { appState.navigateToTopLevel(TopLevelDestination.SUBSCRIPTIONS) },
                 onOpenDiscover = { appState.navigateToTopLevel(TopLevelDestination.DISCOVER) },
                 horizontalPadding = horizontalPadding,
-                bottomExtraPadding = bottomExtraPadding,
+                // Expanded：外壳不悬浮迷你播放器，首页右栏底部要给 Pane 样式留位置
+                bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {
+                    MiniPlayerStyle.Pane.reservedHeight
+                } else {
+                    bottomExtraPadding
+                },
+                paneMiniPlayer = paneMiniPlayer,
             )
         }
         composable<DiscoverRoute> {

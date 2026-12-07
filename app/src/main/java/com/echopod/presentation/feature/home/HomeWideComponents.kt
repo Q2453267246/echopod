@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echopod.R
 import com.echopod.core.designsystem.component.EpisodeStatus
@@ -33,7 +33,7 @@ import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.presentation.feature.common.durationText
 import com.echopod.presentation.feature.common.relativeTimeText
 
-// 首页宽屏（Medium，周四 Expanded 复用）专用的小组件。设计稿：FoldHome.dc.html。
+// 首页宽屏（Medium、Expanded）专用的小组件。设计稿：FoldHome.dc.html、FoldHomeLandscape.dc.html。
 
 private val SearchBarShape = RoundedCornerShape(24.dp)
 private val EpisodeCardShape = RoundedCornerShape(16.dp)
@@ -43,7 +43,8 @@ internal const val MediumSubscriptionColumns = 5
 private val SubscriptionGridGap = 14.dp
 
 /**
- * 页头右侧的搜索框样式按钮：240×48、圆角 24、`container` 底、图标 20 + "搜索节目或主播"。
+ * 搜索框样式的按钮：高 48、圆角 24、`container` 底、图标 20 + "搜索节目或主播"。
+ * 宽度由调用方决定：Medium 页头右侧 240，Expanded 左栏整宽。
  *
  * 首页不在这里输入：设计稿点击后跳到发现页，搜索框在那里。所以它是一个按钮，发 [HomeEvent.SearchClicked]。
  */
@@ -52,7 +53,6 @@ internal fun HomeSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = EchoPodTheme.colors
     Row(
         modifier = modifier
-            .width(240.dp)
             .height(48.dp)
             .clip(SearchBarShape)
             .background(colors.container)
@@ -78,30 +78,38 @@ internal fun HomeSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * "我的订阅"网格的一行：[columns] 列等宽，只显示前 [columns] 个，其余从"全部 N"进入订阅页。
- * 不足 [columns] 个时用空位补齐，列宽不变。
+ * "我的订阅"网格：[columns] 列等宽、最多 [rows] 行，只显示前 `columns × rows` 个，其余从"全部 N"进入订阅页。
+ * 最后一行不足 [columns] 个时用空位补齐，列宽不变。
+ *
+ * Medium 5 列 × 1 行（列间距 14）；Expanded 4 列 × 2 行（列间距 10、行间距 12）。
  */
 @Composable
-internal fun SubscriptionGridRow(
+internal fun SubscriptionGrid(
     subscriptions: List<HomeSubscription>,
     columns: Int,
+    rows: Int,
     onPodcastClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    columnGap: Dp = SubscriptionGridGap,
+    rowGap: Dp = 12.dp,
 ) {
-    val shown = subscriptions.take(columns)
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(SubscriptionGridGap),
+        verticalArrangement = Arrangement.spacedBy(rowGap),
     ) {
-        shown.forEach { podcast ->
-            PodcastGridItem(
-                title = podcast.title,
-                onClick = { onPodcastClick(podcast.podcastId) },
-                modifier = Modifier.weight(1f),
-                hasUpdate = podcast.hasUpdate,
-            )
+        subscriptions.take(columns * rows).chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(columnGap)) {
+                row.forEach { podcast ->
+                    PodcastGridItem(
+                        title = podcast.title,
+                        onClick = { onPodcastClick(podcast.podcastId) },
+                        modifier = Modifier.weight(1f),
+                        hasUpdate = podcast.hasUpdate,
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
-        repeat(columns - shown.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 

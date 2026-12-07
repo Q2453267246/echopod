@@ -14,6 +14,7 @@ import com.echopod.core.adaptive.NavigationLayout
  * App 里用 `hiltViewModel()`，UI 测试里手动构造，测试不需要启动 Hilt。
  *
  * @param layout 导航形态，确认了使用 compat 还是 宽屏布局
+ * @param paneMiniPlayer Expanded 详情栏底部的迷你播放器（外壳提供），见 [HomeScreen]。
  * @param onOpenSubscriptions "我的订阅 · 全部 N"：切到订阅 Tab。
  * @param onOpenDiscover 页头搜索按钮：切到发现 Tab（设计稿搜索按钮链接到发现页，搜索框在那里）。
  */
@@ -27,6 +28,7 @@ fun HomeRoute(
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
     modifier: Modifier = Modifier,
+    paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
@@ -49,5 +51,6 @@ fun HomeRoute(
             }
         },
         modifier = modifier,
+        paneMiniPlayer = paneMiniPlayer,
     )
 }

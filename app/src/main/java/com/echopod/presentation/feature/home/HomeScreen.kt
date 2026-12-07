@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,11 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,11 +29,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +72,7 @@ private val EpisodeGap = 4.dp           // 最新更新条目之间（gap 4，�
 private val HeaderButtonGap = 8.dp      // 页头搜索与导入之间
 private val EpisodeCardGap = 12.dp      // Medium 最新更新卡片之间（行、列都是 12）
 private const val EpisodeCardColumns = 2
+private val MediumSearchBarWidth = 240.dp
 
 /**
  * 首页（无状态）。区块顺序与设计稿一致：页头 → 继续收听 → 我的订阅 → 最新更新；
@@ -77,8 +80,13 @@ private const val EpisodeCardColumns = 2
  *
  * [layout] 由外壳按窗口宽度算好传入，页面自己不读窗口尺寸：
  * - [NavigationLayout.BottomBar]（Compact）：页头搜索按钮 + "导入"、订阅横滑、最新更新单列列表（带下载键）。
- * - 其余（Medium；Expanded 在周四改成双栏前也先用它）：页头常驻搜索框、无"导入"（Rail 有 +）、
- *   宽版继续收听卡片、订阅 5 列一行、最新更新两列卡片。
+ * - [NavigationLayout.MediumRail]：页头常驻搜索框、无"导入"（Rail 有 +）、宽版继续收听卡片、订阅 5 列一行、最新更新两列卡片。
+ * - [NavigationLayout.ExpandedRail]：双栏，见 [HomeTwoPane]。
+ *
+ * @param bottomExtraPadding 列表底部额外留白：Compact / Medium 是外壳悬浮迷你播放器的高度；
+ *   Expanded 是详情栏底部迷你播放器（[paneMiniPlayer]）的高度，只加在右栏。
+ * @param paneMiniPlayer Expanded 详情栏底部的迷你播放器，由外壳提供（首页不依赖播放状态）；没有在播时为 null。
+ *   Compact / Medium 不用：迷你播放器由外壳悬浮在内容区底部。
  */
 @Composable
 fun HomeScreen(
@@ -88,140 +96,193 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 16.dp,
     bottomExtraPadding: Dp = 0.dp,
+    paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    val compact = layout == NavigationLayout.BottomBar
+    // 列表状态在分支之前创建：折叠 / 展开、旋转在单栏和双栏之间切换时，滚动位置不丢
+    val listState = rememberLazyListState()
+    val paneState = rememberLazyListState()
+    if (layout == NavigationLayout.ExpandedRail) {
+        HomeTwoPane(
+            state = state,
+            listState = listState,
+            paneState = paneState,
+            onEvent = onEvent,
+            modifier = modifier,
+            paneBottomPadding = bottomExtraPadding,
+            paneMiniPlayer = paneMiniPlayer,
+        )
+    } else {
+        HomeSingleColumn(
+            state = state,
+            compact = layout == NavigationLayout.BottomBar,
+            listState = listState,
+            onEvent = onEvent,
+            modifier = modifier,
+            horizontalPadding = horizontalPadding,
+            bottomExtraPadding = bottomExtraPadding,
+        )
+    }
+}
+
+/** Compact / Medium：[HomeHeader] 固定在顶部（Scaffold 的 topBar），下面的区块在一个 `LazyColumn` 里滚动。 */
+@Composable
+private fun HomeSingleColumn(
+    state: HomeUiState,
+    compact: Boolean,
+    listState: LazyListState,
+    onEvent: (HomeEvent) -> Unit,
+    modifier: Modifier,
+    horizontalPadding: Dp,
+    bottomExtraPadding: Dp,
+) {
     val sectionGap = if (compact) SectionGap else WideSectionGap
-    LazyColumn(
-        state = rememberLazyListState(),
-        modifier = modifier
-            .fillMaxSize()
-            .testTag(HomeListTag),
-        contentPadding = PaddingValues(top = 20.dp, bottom = 16.dp + bottomExtraPadding),
-    ) {
-        item(key = "top-inset") {
-            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        }
-        item(key = "header") {
-            HomeHeader(state, compact, onEvent, Modifier.padding(horizontal = horizontalPadding))
-        }
-        if (state.isEmpty) {
-            item(key = "empty") {
-                HomeEmptyState(
-                    onImportClick = { onEvent(HomeEvent.ImportClicked) },
-                    modifier = Modifier.padding(horizontal = horizontalPadding),
-                )
-            }
-        }
-        state.continueListening?.let { item ->
-            item(key = "continue") {
-                Column(
-                    Modifier
-                        .padding(horizontal = horizontalPadding)
-                        .padding(top = sectionGap),
-                    verticalArrangement = Arrangement.spacedBy(SectionHeaderGap),
-                ) {
-                    SectionHeader(title = stringResource(R.string.home_section_continue))
-                    val cardState = item.toCardState()
-                    val onOpen = { onEvent(HomeEvent.ContinueListeningClicked(item.episodeId)) }
-                    val onTogglePlay = { onEvent(HomeEvent.TogglePlayClicked(item.episodeId)) }
-                    if (compact) {
-                        ContinueListeningCard(cardState, onOpen = onOpen, onTogglePlay = onTogglePlay)
-                    } else {
-                        ContinueListeningWideCard(cardState, onOpen = onOpen, onTogglePlay = onTogglePlay)
-                    }
-                }
-            }
-        }
-        if (state.subscriptions.isNotEmpty()) {
-            item(key = "subscriptions") {
-                Column(
-                    Modifier.padding(top = sectionGap),
-                    verticalArrangement = Arrangement.spacedBy(SectionHeaderGap),
-                ) {
-                    SectionHeader(
-                        title = stringResource(R.string.home_section_subscriptions),
-                        actionLabel = stringResource(R.string.home_section_subscriptions_all, state.subscriptions.size),
-                        onAction = { onEvent(HomeEvent.AllSubscriptionsClicked) },
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        // 页头固定在顶部，不随列表滚动；状态栏留白也放在页头里，列表滚动时不会压到状态栏下面
+        topBar = {
+            HomeHeader(
+                state = state,
+                compact = compact,
+                onEvent = onEvent,
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(vertical = 10.dp)
+                    .padding(horizontal = horizontalPadding),
+            )
+        },
+        // 底色由外壳的"纸面"提供；系统栏 insets 自己处理（页头加状态栏，列表底部加导航栏）
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
+    ) { innerPadding ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .testTag(HomeListTag),
+            // 导航栏留白放在 contentPadding，不做成 item：加载中列表要保持为空。
+            // 否则唯一的 item 成为滚动锚点，数据到达后区块插在它前面，列表会直接停在最底部
+            contentPadding = PaddingValues(
+                bottom = 16.dp + bottomExtraPadding + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            ),
+        ) {
+            if (state.isEmpty) {
+                item(key = "empty") {
+                    HomeEmptyState(
+                        onImportClick = { onEvent(HomeEvent.ImportClicked) },
                         modifier = Modifier.padding(horizontal = horizontalPadding),
                     )
-                    if (compact) {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = horizontalPadding),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(state.subscriptions, key = { it.podcastId }) { podcast ->
-                                PodcastGridItem(
-                                    title = podcast.title,
-                                    onClick = { onEvent(HomeEvent.PodcastClicked(podcast.podcastId)) },
-                                    modifier = Modifier.width(SubscriptionItemWidth),
-                                    hasUpdate = podcast.hasUpdate,
-                                )
-                            }
+                }
+            }
+            state.continueListening?.let { item ->
+                item(key = "continue") {
+                    Column(
+                        Modifier
+                            .padding(horizontal = horizontalPadding)
+                            .padding(top = sectionGap),
+                        verticalArrangement = Arrangement.spacedBy(SectionHeaderGap),
+                    ) {
+                        SectionHeader(title = stringResource(R.string.home_section_continue))
+                        val cardState = item.toCardState()
+                        val onOpen = { onEvent(HomeEvent.ContinueListeningClicked(item.episodeId)) }
+                        val onTogglePlay = { onEvent(HomeEvent.TogglePlayClicked(item.episodeId)) }
+                        if (compact) {
+                            ContinueListeningCard(cardState, onOpen = onOpen, onTogglePlay = onTogglePlay)
+                        } else {
+                            ContinueListeningWideCard(cardState, onOpen = onOpen, onTogglePlay = onTogglePlay)
                         }
-                    } else {
-                        SubscriptionGridRow(
-                            subscriptions = state.subscriptions,
-                            columns = MediumSubscriptionColumns,
-                            onPodcastClick = { onEvent(HomeEvent.PodcastClicked(it)) },
+                    }
+                }
+            }
+            if (state.subscriptions.isNotEmpty()) {
+                item(key = "subscriptions") {
+                    Column(
+                        Modifier.padding(top = sectionGap),
+                        verticalArrangement = Arrangement.spacedBy(SectionHeaderGap),
+                    ) {
+                        SectionHeader(
+                            title = stringResource(R.string.home_section_subscriptions),
+                            actionLabel = stringResource(R.string.home_section_subscriptions_all, state.subscriptions.size),
+                            onAction = { onEvent(HomeEvent.AllSubscriptionsClicked) },
                             modifier = Modifier.padding(horizontal = horizontalPadding),
                         )
-                    }
-                }
-            }
-        }
-        if (state.latestEpisodes.isNotEmpty()) {
-            item(key = "latest-header") {
-                SectionHeader(
-                    title = stringResource(R.string.home_section_latest),
-                    // 下拉刷新提示只在 Compact 设计稿里出现
-                    hint = if (compact) stringResource(R.string.home_pull_to_refresh) else null,
-                    modifier = Modifier
-                        .padding(horizontal = horizontalPadding)
-                        .padding(top = sectionGap, bottom = if (compact) 8.dp else SectionHeaderGap),
-                )
-            }
-            if (compact) {
-                items(state.latestEpisodes, key = { it.episodeId }) { episode ->
-                    EpisodeListItem(
-                        state = episode.toItemState(),
-                        onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
-                        modifier = Modifier
-                            .padding(horizontal = horizontalPadding)
-                            .padding(top = EpisodeGap),
-                        trailing = {
-                            EpisodeDownloadButton(onClick = { onEvent(HomeEvent.DownloadClicked(episode.episodeId)) })
-                        },
-                    )
-                }
-            } else {
-                // 两列网格：每行一个 item，key 取行首单集；同一行两张卡片等高
-                itemsIndexed(
-                    state.latestEpisodes.chunked(EpisodeCardColumns),
-                    key = { _, row -> row.first().episodeId },
-                ) { index, row ->
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = horizontalPadding)
-                            .padding(top = if (index == 0) 0.dp else EpisodeCardGap)
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(EpisodeCardGap),
-                    ) {
-                        row.forEach { episode ->
-                            LatestEpisodeCard(
-                                episode = episode,
-                                onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
+                        if (compact) {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                items(state.subscriptions, key = { it.podcastId }) { podcast ->
+                                    PodcastGridItem(
+                                        title = podcast.title,
+                                        onClick = { onEvent(HomeEvent.PodcastClicked(podcast.podcastId)) },
+                                        modifier = Modifier.width(SubscriptionItemWidth),
+                                        hasUpdate = podcast.hasUpdate,
+                                    )
+                                }
+                            }
+                        } else {
+                            SubscriptionGrid(
+                                subscriptions = state.subscriptions,
+                                columns = MediumSubscriptionColumns,
+                                rows = 1,
+                                onPodcastClick = { onEvent(HomeEvent.PodcastClicked(it)) },
+                                modifier = Modifier.padding(horizontal = horizontalPadding),
                             )
                         }
-                        repeat(EpisodeCardColumns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-        }
-        item(key = "bottom-inset") {
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            if (state.latestEpisodes.isNotEmpty()) {
+                item(key = "latest-header") {
+                    SectionHeader(
+                        title = stringResource(R.string.home_section_latest),
+                        // 下拉刷新提示只在 Compact 设计稿里出现
+                        hint = if (compact) stringResource(R.string.home_pull_to_refresh) else null,
+                        modifier = Modifier
+                            .padding(horizontal = horizontalPadding)
+                            .padding(top = sectionGap, bottom = if (compact) 8.dp else SectionHeaderGap),
+                    )
+                }
+                if (compact) {
+                    items(state.latestEpisodes, key = { it.episodeId }) { episode ->
+                        EpisodeListItem(
+                            state = episode.toItemState(),
+                            onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
+                            modifier = Modifier
+                                .padding(horizontal = horizontalPadding)
+                                .padding(top = EpisodeGap),
+                            trailing = {
+                                EpisodeDownloadButton(onClick = { onEvent(HomeEvent.DownloadClicked(episode.episodeId)) })
+                            },
+                        )
+                    }
+                } else {
+                    // 两列网格：每行一个 item，key 取行首单集；同一行两张卡片等高
+                    itemsIndexed(
+                        state.latestEpisodes.chunked(EpisodeCardColumns),
+                        key = { _, row -> row.first().episodeId },
+                    ) { index, row ->
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = horizontalPadding)
+                                .padding(top = if (index == 0) 0.dp else EpisodeCardGap)
+                                .height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(EpisodeCardGap),
+                        ) {
+                            row.forEach { episode ->
+                                LatestEpisodeCard(
+                                    episode = episode,
+                                    onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                )
+                            }
+                            repeat(EpisodeCardColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -237,33 +298,13 @@ private fun HomeHeader(
     onEvent: (HomeEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = EchoPodTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.textPrimary,
-            )
-            state.today?.let { today ->
-                val date = stringResource(R.string.time_month_day, today.monthValue, today.dayOfMonth)
-                Text(
-                    text = if (state.updatedPodcastCount > 0) {
-                        stringResource(R.string.home_subtitle_updates, date, state.updatedPodcastCount)
-                    } else {
-                        date
-                    },
-                    modifier = Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                )
-            }
-        }
+        HomeTitle(state, Modifier.weight(1f))
         if (compact) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(HeaderButtonGap),
@@ -280,7 +321,35 @@ private fun HomeHeader(
         } else {
             HomeSearchBar(
                 onClick = { onEvent(HomeEvent.SearchClicked) },
-                modifier = Modifier.padding(start = 16.dp),
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .width(MediumSearchBarWidth),
+            )
+        }
+    }
+}
+
+/** "EchoPod" + "11月24日 · 3 个节目有更新"（没有更新时只显示日期）。三种宽度共用。 */
+@Composable
+internal fun HomeTitle(state: HomeUiState, modifier: Modifier = Modifier) {
+    val colors = EchoPodTheme.colors
+    Column(modifier) {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.textPrimary,
+        )
+        state.today?.let { today ->
+            val date = stringResource(R.string.time_month_day, today.monthValue, today.dayOfMonth)
+            Text(
+                text = if (state.updatedPodcastCount > 0) {
+                    stringResource(R.string.home_subtitle_updates, date, state.updatedPodcastCount)
+                } else {
+                    date
+                },
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
             )
         }
     }
@@ -313,7 +382,7 @@ private fun SearchButton(onClick: () -> Unit) {
  * Medium / Expanded 页头没有"导入"按钮，这里的按钮是首页唯一的导入入口（Rail 的 + 之外）。
  */
 @Composable
-private fun HomeEmptyState(onImportClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HomeEmptyState(onImportClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = EchoPodTheme.colors
     Column(
         modifier = modifier
@@ -350,19 +419,26 @@ private fun HomeEmptyState(onImportClick: () -> Unit, modifier: Modifier = Modif
     }
 }
 
+/**
+ * @param shortRemaining Expanded 左栏卡片窄，用"剩余 23 分"（`home_episode_remaining`）；其余用"剩余 23 分钟"。
+ */
 @Composable
-private fun HomeContinueListening.toCardState() = ContinueListeningState(
+internal fun HomeContinueListening.toCardState(shortRemaining: Boolean = false) = ContinueListeningState(
     podcastTitle = podcastTitle,
     source = episodeNumber?.let { stringResource(R.string.home_continue_source, podcastTitle, it) } ?: podcastTitle,
     title = title,
-    remaining = stringResource(R.string.home_continue_remaining, remainingMinutes),
+    remaining = stringResource(
+        if (shortRemaining) R.string.home_episode_remaining else R.string.home_continue_remaining,
+        remainingMinutes,
+    ),
     progress = progress,
     time = stringResource(R.string.home_continue_time, formatMinutesSeconds(positionMs), formatMinutesSeconds(durationMs)),
     isPlaying = false, // 阶段 4 接入真实播放后，由"当前播放的是不是这一集"决定
 )
 
+/** @param showNewDot 只有 Expanded 详情栏显示新单集圆点（Compact 设计稿没有）。 */
 @Composable
-private fun HomeEpisode.toItemState() = EpisodeListItemState(
+internal fun HomeEpisode.toItemState(showNewDot: Boolean = false) = EpisodeListItemState(
     title = title,
     podcastTitle = podcastTitle,
     meta = stringResource(
@@ -373,9 +449,11 @@ private fun HomeEpisode.toItemState() = EpisodeListItemState(
     ),
     status = status,
     listenProgress = listenProgress,
+    isNew = showNewDot && isNew,
 )
 
-// ---- 预览：Compact 与 01-首页.png、14-首页-深色.png 对比；Medium 与 02-展开-竖向首页（Medium）.png、13-展开-竖向首页-深色.png 对比 ----
+// ---- 预览：Compact 与 01-首页.png、14-首页-深色.png 对比；Medium 与 02-展开-竖向首页（Medium）.png、13-展开-竖向首页-深色.png 对比；
+// Expanded 与 03-首页-横向.png、25-首页-深色-横向.png 对比（宽 752 = 840 窗口 − 80 Rail − 8 外边距）----
 
 @Preview(name = "Home · Light", widthDp = 390, heightDp = 1400)
 @Composable
@@ -440,6 +518,32 @@ private fun HomeScreenMediumDarkPreview() {
             onEvent = {},
             modifier = Modifier.background(EchoPodTheme.colors.background),
             horizontalPadding = 24.dp,
+        )
+    }
+}
+
+@Preview(name = "Home · Expanded · Light", widthDp = 752, heightDp = 688)
+@Composable
+private fun HomeScreenExpandedLightPreview() {
+    EchoPodTheme(darkTheme = false) {
+        HomeScreen(
+            state = sampleHomeUiState(),
+            layout = NavigationLayout.ExpandedRail,
+            onEvent = {},
+            modifier = Modifier.background(EchoPodTheme.colors.background),
+        )
+    }
+}
+
+@Preview(name = "Home · Expanded · Dark", widthDp = 752, heightDp = 688)
+@Composable
+private fun HomeScreenExpandedDarkPreview() {
+    EchoPodTheme(darkTheme = true) {
+        HomeScreen(
+            state = sampleHomeUiState(),
+            layout = NavigationLayout.ExpandedRail,
+            onEvent = {},
+            modifier = Modifier.background(EchoPodTheme.colors.background),
         )
     }
 }
