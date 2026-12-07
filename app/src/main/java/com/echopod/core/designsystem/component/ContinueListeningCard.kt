@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echopod.R
 import com.echopod.core.designsystem.theme.EchoPodTheme
@@ -117,28 +118,101 @@ fun ContinueListeningCard(
                 style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                 color = colors.textSecondary,
             )
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(colors.brand)
-                    .clickable(role = Role.Button, onClick = onTogglePlay),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                    contentDescription = stringResource(
-                        if (state.isPlaying) R.string.player_pause else R.string.player_resume,
-                    ),
-                    modifier = Modifier.size(20.dp),
-                    tint = colors.onBrand,
-                )
-            }
+            PlayToggleButton(isPlaying = state.isPlaying, onClick = onTogglePlay, size = 48.dp, iconSize = 20.dp)
         }
     }
 }
 
-// ---- 预览：与 01-首页.png"继续收听"对比 ----
+private val WideCardShape = RoundedCornerShape(24.dp)
+
+/**
+ * 宽屏"继续收听"卡片（Medium 首页）。
+ *
+ * 设计稿：FoldHome.dc.html。`card` 底、圆角 24、内边距 18、单行排列：
+ * 封面 108 + 来源 / 标题 / 进度条与"剩余 23 分钟" + 56dp 播放键。宽屏不显示"38:12 / 61:05"，[ContinueListeningState.time] 不用。
+ * 封面与文字整体点击 → [onOpen]；播放键 → [onTogglePlay]。
+ */
+@Composable
+fun ContinueListeningWideCard(
+    state: ContinueListeningState,
+    onOpen: () -> Unit,
+    onTogglePlay: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = EchoPodTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(CardElevation, WideCardShape, ambientColor = colors.shadow, spotColor = colors.shadow)
+            .background(colors.card)
+            .padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            PodcastCover(title = state.podcastTitle, modifier = Modifier.size(108.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = state.source,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = state.title,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    modifier = Modifier.padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    EchoPodProgressBar(progress = state.progress, modifier = Modifier.weight(1f))
+                    Text(
+                        text = state.remaining,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.brand,
+                    )
+                }
+            }
+        }
+        PlayToggleButton(isPlaying = state.isPlaying, onClick = onTogglePlay, size = 56.dp, iconSize = 22.dp)
+    }
+}
+
+/** `brand` 圆形播放 / 暂停键，两种卡片共用；尺寸都不小于 48dp。 */
+@Composable
+private fun PlayToggleButton(isPlaying: Boolean, onClick: () -> Unit, size: Dp, iconSize: Dp) {
+    val colors = EchoPodTheme.colors
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(colors.brand)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_resume),
+            modifier = Modifier.size(iconSize),
+            tint = colors.onBrand,
+        )
+    }
+}
+
+// ---- 预览：与 01-首页.png、02-展开-竖向首页（Medium）.png"继续收听"对比 ----
 
 private val PreviewState = ContinueListeningState(
     podcastTitle = "夜航电台",
@@ -161,6 +235,17 @@ private fun ContinueListeningCardPreviewContent() {
     }
 }
 
+@Composable
+private fun ContinueListeningWideCardPreviewContent() {
+    Column(
+        Modifier
+            .background(EchoPodTheme.colors.background)
+            .padding(24.dp),
+    ) {
+        ContinueListeningWideCard(state = PreviewState, onOpen = {}, onTogglePlay = {})
+    }
+}
+
 @Preview(name = "ContinueListeningCard · Light", widthDp = 390)
 @Composable
 private fun ContinueListeningCardLightPreview() {
@@ -171,4 +256,16 @@ private fun ContinueListeningCardLightPreview() {
 @Composable
 private fun ContinueListeningCardDarkPreview() {
     EchoPodTheme(darkTheme = true) { ContinueListeningCardPreviewContent() }
+}
+
+@Preview(name = "ContinueListeningWideCard · Light", widthDp = 616)
+@Composable
+private fun ContinueListeningWideCardLightPreview() {
+    EchoPodTheme(darkTheme = false) { ContinueListeningWideCardPreviewContent() }
+}
+
+@Preview(name = "ContinueListeningWideCard · Dark", widthDp = 616)
+@Composable
+private fun ContinueListeningWideCardDarkPreview() {
+    EchoPodTheme(darkTheme = true) { ContinueListeningWideCardPreviewContent() }
 }
