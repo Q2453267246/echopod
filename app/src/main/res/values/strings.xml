@@ -70,5 +70,7 @@
     <string name="action_search">搜索</string>
     <string name="home_search_hint">搜索节目或主播</string>
     <string name="home_episode_meta_short">%1$s · %2$s</string>
+    <string name="home_new_episode_count">%1$d 集未听</string>
+    <string name="episode_status_new">新单集</string>
 
 </resources>

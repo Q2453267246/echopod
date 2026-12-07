@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -123,13 +124,29 @@ fun ContinueListeningCard(
     }
 }
 
-private val WideCardShape = RoundedCornerShape(24.dp)
+/**
+ * 宽版卡片的两种尺寸。
+ * - [Regular]：Medium 首页（FoldHome.dc.html）。
+ * - [Dense]：Expanded 首页左栏（FoldHomeLandscape.dc.html），栏宽只有 392，封面、间距、标题都缩小。
+ */
+enum class WideCardSize(
+    val cornerRadius: Dp,
+    val padding: Dp,
+    val spacing: Dp,
+    val coverSize: Dp,
+    val playButtonSize: Dp,
+    val playIconSize: Dp,
+) {
+    Regular(cornerRadius = 24.dp, padding = 18.dp, spacing = 18.dp, coverSize = 108.dp, playButtonSize = 56.dp, playIconSize = 22.dp),
+    Dense(cornerRadius = 20.dp, padding = 14.dp, spacing = 14.dp, coverSize = 84.dp, playButtonSize = 48.dp, playIconSize = 20.dp),
+}
 
 /**
- * 宽屏"继续收听"卡片（Medium 首页）。
+ * 宽屏"继续收听"卡片（Medium 首页、Expanded 首页左栏）。
  *
- * 设计稿：FoldHome.dc.html。`card` 底、圆角 24、内边距 18、单行排列：
- * 封面 108 + 来源 / 标题 / 进度条与"剩余 23 分钟" + 56dp 播放键。宽屏不显示"38:12 / 61:05"，[ContinueListeningState.time] 不用。
+ * `card` 底、单行排列：封面 + 来源 / 标题 / 进度条与剩余时间 + 圆形播放键，尺寸见 [WideCardSize]。
+ * 宽屏不显示"38:12 / 61:05"，[ContinueListeningState.time] 不用；剩余时间直接显示 [ContinueListeningState.remaining]
+ * （Medium"剩余 23 分钟"，Expanded"剩余 23 分"，由调用方格式化）。
  * 封面与文字整体点击 → [onOpen]；播放键 → [onTogglePlay]。
  */
 @Composable
@@ -138,25 +155,27 @@ fun ContinueListeningWideCard(
     onOpen: () -> Unit,
     onTogglePlay: () -> Unit,
     modifier: Modifier = Modifier,
+    size: WideCardSize = WideCardSize.Regular,
 ) {
     val colors = EchoPodTheme.colors
+    val shape = RoundedCornerShape(size.cornerRadius)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(CardElevation, WideCardShape, ambientColor = colors.shadow, spotColor = colors.shadow)
+            .shadow(CardElevation, shape, ambientColor = colors.shadow, spotColor = colors.shadow)
             .background(colors.card)
-            .padding(18.dp),
+            .padding(size.padding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        horizontalArrangement = Arrangement.spacedBy(size.spacing),
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
                 .clickable(onClick = onOpen),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(size.spacing),
         ) {
-            PodcastCover(title = state.podcastTitle, modifier = Modifier.size(108.dp))
+            PodcastCover(title = state.podcastTitle, modifier = Modifier.size(size.coverSize))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = state.source,
@@ -168,13 +187,13 @@ fun ContinueListeningWideCard(
                 Text(
                     text = state.title,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = if (size == WideCardSize.Regular) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
-                    modifier = Modifier.padding(top = 10.dp),
+                    modifier = Modifier.padding(top = if (size == WideCardSize.Regular) 10.dp else 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -187,7 +206,12 @@ fun ContinueListeningWideCard(
                 }
             }
         }
-        PlayToggleButton(isPlaying = state.isPlaying, onClick = onTogglePlay, size = 56.dp, iconSize = 22.dp)
+        PlayToggleButton(
+            isPlaying = state.isPlaying,
+            onClick = onTogglePlay,
+            size = size.playButtonSize,
+            iconSize = size.playIconSize,
+        )
     }
 }
 
@@ -243,6 +267,15 @@ private fun ContinueListeningWideCardPreviewContent() {
             .padding(24.dp),
     ) {
         ContinueListeningWideCard(state = PreviewState, onOpen = {}, onTogglePlay = {})
+        ContinueListeningWideCard(
+            state = PreviewState.copy(remaining = "剩余 23 分"),
+            onOpen = {},
+            onTogglePlay = {},
+            modifier = Modifier
+                .padding(top = 24.dp)
+                .width(360.dp),
+            size = WideCardSize.Dense,
+        )
     }
 }
 

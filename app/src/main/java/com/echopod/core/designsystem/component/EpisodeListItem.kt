@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -27,6 +28,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,6 +62,7 @@ sealed interface EpisodeStatus {
  * @param podcastTitle 用于生成封面。
  * @param meta 已格式化的元信息，例如"代码与咖啡 · 2 小时前 · 48 分钟"。
  * @param listenProgress 收听进度 0f..1f；null 时不显示进度条。
+ * @param isNew 是否为新单集
  */
 @Immutable
 data class EpisodeListItemState(
@@ -67,12 +71,15 @@ data class EpisodeListItemState(
     val meta: String,
     val status: EpisodeStatus = EpisodeStatus.None,
     val listenProgress: Float? = null,
+    val isNew: Boolean = false
 )
 
 private val TitleLineHeight = 20.sp     // 15 × 1.35
 private val StatusIconSize = 14.dp
 
 private val TrailingButtonSize = 48.dp
+
+private val NewDotSize = 7.dp
 
 /**
  * 单集条目（列表通用）：封面 56 + 标题 / 状态与元信息 / 收听进度 + 尾部插槽。
@@ -92,10 +99,12 @@ fun EpisodeListItem(
 ) {
     val colors = EchoPodTheme.colors
     val played = state.status == EpisodeStatus.Played
+    val newText = stringResource(R.string.episode_status_new)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics { if (state.isNew) stateDescription = newText }
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,6 +126,11 @@ fun EpisodeListItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (state.isNew) {
+                    Box(Modifier
+                        .size(NewDotSize)
+                        .background(colors.updateDot, CircleShape))
+                }
                 EpisodeStatusLabel(state.status)
                 Text(
                     text = state.meta,
@@ -151,6 +165,7 @@ private fun EpisodeStatusLabel(status: EpisodeStatus) {
             style = emphasized,
             color = colors.brand,
         )
+
         EpisodeStatus.Downloaded -> Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -167,6 +182,7 @@ private fun EpisodeStatusLabel(status: EpisodeStatus) {
                 color = colors.brand,
             )
         }
+
         is EpisodeStatus.Downloading -> Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -196,7 +212,15 @@ private fun DownloadRing(progress: Float) {
         val arcSize = size.copy(width = size.width - stroke, height = size.height - stroke)
         val topLeft = Offset(inset, inset)
         drawArc(colors.outline, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-        drawArc(colors.brand, -90f, 360f * value, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(
+            colors.brand,
+            -90f,
+            360f * value,
+            false,
+            topLeft,
+            arcSize,
+            style = Stroke(stroke, cap = StrokeCap.Round)
+        )
     }
 }
 
@@ -255,7 +279,11 @@ private fun EpisodeListItemPreviewContent() {
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         EpisodeListItem(
-            state = EpisodeListItemState("Compose 重组优化：我们踩过的五个坑", "代码与咖啡", "代码与咖啡 · 2 小时前 · 48 分钟"),
+            state = EpisodeListItemState(
+                "Compose 重组优化：我们踩过的五个坑",
+                "代码与咖啡",
+                "代码与咖啡 · 2 小时前 · 48 分钟"
+            ),
             onClick = {},
             trailing = { EpisodeDownloadButton(onClick = {}) },
         )
@@ -274,15 +302,35 @@ private fun EpisodeListItemPreviewContent() {
             },
         )
         EpisodeListItem(
-            state = EpisodeListItemState("在深夜写代码的人，都在想些什么", "夜航电台", "夜航电台 · 剩余 23 分", EpisodeStatus.Playing),
+            state = EpisodeListItemState(
+                "在深夜写代码的人，都在想些什么",
+                "夜航电台",
+                "夜航电台 · 剩余 23 分",
+                EpisodeStatus.Playing
+            ),
             onClick = {},
         )
         EpisodeListItem(
-            state = EpisodeListItemState("东京下町散步指南：从谷中到根津", "城市漫游者", "城市漫游者 · 昨天", EpisodeStatus.Downloading(0.4f)),
+            state = EpisodeListItemState(
+                "东京下町散步指南：从谷中到根津",
+                "城市漫游者",
+                "城市漫游者 · 昨天",
+                EpisodeStatus.Downloading(0.4f)
+            ),
             onClick = {},
         )
         EpisodeListItem(
-            state = EpisodeListItemState("Room 迁移踩坑实录", "代码与咖啡", "11月3日 · 已播放", EpisodeStatus.Played),
+            state = EpisodeListItemState("第 88 期：凌晨三点的发布清单", "夜航电台", "夜航电台 · 昨天 · 52 分钟", isNew = true),
+            onClick = {},
+            trailing = { EpisodePlayButton(onClick = {}) },
+        )
+        EpisodeListItem(
+            state = EpisodeListItemState(
+                "Room 迁移踩坑实录",
+                "代码与咖啡",
+                "11月3日 · 已播放",
+                EpisodeStatus.Played
+            ),
             onClick = {},
         )
     }
