@@ -3,30 +3,42 @@ package com.echopod.presentation.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echopod.R
+import com.echopod.core.adaptive.VerticalHinge
+import com.echopod.core.adaptive.twoPaneSplit
 import com.echopod.core.designsystem.component.ContinueListeningWideCard
 import com.echopod.core.designsystem.component.EpisodeListItem
 import com.echopod.core.designsystem.component.EpisodePlayButton
@@ -40,6 +52,8 @@ internal const val HomeLatestPaneTag = "home_latest_pane"
 // 数值取自 FoldHomeLandscape.dc.html（840×704 窗口：Rail 80 + 纸面 752 = 左栏 392 + 右栏 360）
 private const val ListPaneWeight = 392f
 private const val DetailPaneWeight = 360f
+private const val ListPaneFraction = 392f / 752f
+private val MinPaneWidth = 280.dp           // 跟随铰链时，任何一栏都不窄于它
 private val ListPaneHorizontal = 16.dp
 private val ListPaneTop = 18.dp
 private val ListPaneBottom = 16.dp
@@ -57,6 +71,9 @@ private const val ExpandedSubscriptionRows = 2
  * 外壳的"纸面"已经避开系统栏并裁好圆角，这里不再加 inset 留白。
  * 左栏是页面底色（纸面的 `background`），右栏是 `card` 底，中间 1dp `outline` 分隔线。
  * 两栏各自滚动；[listState]、[paneState] 由 [HomeScreen] 在分支之前创建。
+ *
+ * 默认按设计稿 392 : 360 切分；书本模式（[bookHinge] 不为 null）时左栏右边缘对齐铰链，见 [twoPaneSplit]。
+ * 铰链是窗口坐标，所以要先知道双栏容器在窗口中的 x（`onGloballyPositioned`）。
  */
 @Composable
 internal fun HomeTwoPane(
@@ -67,26 +84,45 @@ internal fun HomeTwoPane(
     modifier: Modifier = Modifier,
     paneBottomPadding: Dp = 0.dp,
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
+    bookHinge: VerticalHinge? = null,
 ) {
-    Row(modifier.fillMaxSize()) {
-        HomeListPane(
-            state = state,
-            listState = listState,
-            onEvent = onEvent,
-            modifier = Modifier
-                .weight(ListPaneWeight)
-                .fillMaxHeight(),
+    var containerLeft by remember { mutableFloatStateOf(0f) }
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned { containerLeft = it.positionInWindow().x },
+    ) {
+        val density = LocalDensity.current
+        val split = twoPaneSplit(
+            containerLeft = containerLeft,
+            containerWidth = constraints.maxWidth.toFloat(),
+            hinge = bookHinge,
+            defaultFraction = ListPaneFraction,
+            minPaneWidth = with(density) { MinPaneWidth.toPx() },
         )
-        LatestEpisodesPane(
-            state = state,
-            paneState = paneState,
-            onEvent = onEvent,
-            bottomPadding = paneBottomPadding,
-            miniPlayer = paneMiniPlayer,
-            modifier = Modifier
-                .weight(DetailPaneWeight)
-                .fillMaxHeight(),
-        )
+        Row(Modifier.fillMaxSize()) {
+            HomeListPane(
+                state = state,
+                listState = listState,
+                onEvent = onEvent,
+                modifier = Modifier
+                    .width(with(density) { split.listWidth.toDp() })
+                    .fillMaxHeight(),
+            )
+            if (split.gap > 0f) {
+                Spacer(Modifier.width(with(density) { split.gap.toDp() }))
+            }
+            LatestEpisodesPane(
+                state = state,
+                paneState = paneState,
+                onEvent = onEvent,
+                bottomPadding = paneBottomPadding,
+                miniPlayer = paneMiniPlayer,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            )
+        }
     }
 }
 
@@ -194,7 +230,12 @@ private fun LatestEpisodesPane(
             .background(colors.card)
             .drawBehind {
                 val x = 0.5.dp.toPx()
-                drawLine(colors.outline, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+                drawLine(
+                    colors.outline,
+                    Offset(x, 0f),
+                    Offset(x, size.height),
+                    strokeWidth = 1.dp.toPx()
+                )
             },
     ) {
         LazyColumn(
