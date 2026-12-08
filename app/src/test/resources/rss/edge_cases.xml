@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 样本 4：边界情况。缺 guid、缺时长、没有 enclosure、guid 重复、日期不标准 / 无法解析、作者只在 itunes:owner 里、没有封面。内容虚构。 -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+    <channel>
+        <title>旧物志</title>
+        <description>讲讲旧东西背后的故事 &amp; 人。</description>
+        <itunes:owner>
+            <itunes:name>木子</itunes:name>
+        </itunes:owner>
+        <item>
+            <title>没有 guid 的一集</title>
+            <pubDate>3 Dec 2026 9:05 EST</pubDate>
+            <enclosure url="https://oldthings.example.com/a.mp3" type="audio/mpeg"/>
+        </item>
+        <item>
+            <title>只有文字的公告（没有音频）</title>
+            <guid>notice-1</guid>
+            <pubDate>Wed, 02 Dec 2026 10:00:00 +0800</pubDate>
+        </item>
+        <item>
+            <title>重复 guid · 第一条</title>
+            <guid>dup</guid>
+            <pubDate>Tue, 01 Dec 2026 10:00:00 +08:00</pubDate>
+            <enclosure url="https://oldthings.example.com/b.mp3" type="audio/mpeg"/>
+            <itunes:duration>not-a-duration</itunes:duration>
+        </item>
+        <item>
+            <title>重复 guid · 第二条</title>
+            <guid>dup</guid>
+            <pubDate>Mon, 30 Nov 2026 10:00:00 +0800</pubDate>
+            <enclosure url="https://oldthings.example.com/c.mp3" type="audio/mpeg"/>
+        </item>
+        <item>
+            <title>日期写成了中文</title>
+            <guid>bad-date</guid>
+            <pubDate>2026年11月1日</pubDate>
+            <enclosure url="https://oldthings.example.com/d.mp3" type="audio/mpeg"/>
+            <itunes:episode>第一期</itunes:episode>
+        </item>
+    </channel>
+</rss>

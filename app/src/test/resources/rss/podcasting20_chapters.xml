@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 样本 3：带 Podcasting 2.0 命名空间的 feed：podcast:chapters、ISO 8601 时间、写错的星期、-0500 时区。内容虚构。 -->
+<rss version="2.0"
+    xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+    xmlns:podcast="https://podcastindex.org/namespace/1.0">
+    <channel>
+        <title>Micro Cosmos</title>
+        <description>Science in small pieces.</description>
+        <itunes:author>Dr. Zhou</itunes:author>
+        <itunes:category text="Science"/>
+        <podcast:locked>no</podcast:locked>
+        <item>
+            <title>The delivery system inside a cell</title>
+            <guid>https://microcosmos.example.com/ep/20</guid>
+            <!-- 2026-12-02 实际是星期三，feed 写成了 Fri -->
+            <pubDate>Fri, 02 Dec 2026 06:30:00 -0500</pubDate>
+            <enclosure url="https://microcosmos.example.com/audio/20.mp3" length="36000000" type="audio/mpeg"/>
+            <itunes:duration>00:38:10</itunes:duration>
+            <podcast:chapters url="https://microcosmos.example.com/ep/20/chapters.json" type="application/json+chapters"/>
+            <podcast:transcript url="https://microcosmos.example.com/ep/20/transcript.vtt" type="text/vtt"/>
+        </item>
+        <item>
+            <title>Why leaves change colour</title>
+            <guid>https://microcosmos.example.com/ep/19</guid>
+            <pubDate>2026-11-18T09:00:00+08:00</pubDate>
+            <enclosure url="https://microcosmos.example.com/audio/19.mp3" length="30000000" type="audio/mpeg"/>
+            <itunes:duration>35:00</itunes:duration>
+        </item>
+    </channel>
+</rss>

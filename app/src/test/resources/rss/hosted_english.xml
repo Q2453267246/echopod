@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 样本 2：大平台托管的英文 feed。格式仿照主流托管平台：完整 itunes 字段、秒数时长、GMT、转义的 HTML。内容虚构。 -->
+<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" version="2.0">
+    <channel>
+        <title>Code &amp; Coffee</title>
+        <description>&lt;p&gt;Weekly chats about &lt;b&gt;Android&lt;/b&gt; development.&lt;/p&gt;</description>
+        <itunes:summary>Weekly chats about Android development, Kotlin and indie apps.</itunes:summary>
+        <image>
+            <url>https://img.example.com/code-coffee-small.png</url>
+            <title>Code &amp; Coffee</title>
+            <link>https://code-coffee.example.com</link>
+        </image>
+        <itunes:image href="https://img.example.com/code-coffee-3000.png"/>
+        <itunes:owner>
+            <itunes:name>Code Coffee Studio</itunes:name>
+            <itunes:email>hello@code-coffee.example.com</itunes:email>
+        </itunes:owner>
+        <itunes:author>Alex &amp; Lin</itunes:author>
+        <itunes:category text="Technology"/>
+        <itunes:explicit>false</itunes:explicit>
+        <item>
+            <title>Compose recomposition: five traps</title>
+            <description>&lt;p&gt;We talk about &lt;i&gt;stability&lt;/i&gt; &amp;amp; skipping.&lt;/p&gt;</description>
+            <itunes:summary>Stability, skipping and remember.</itunes:summary>
+            <guid isPermaLink="false">a1b2c3d4-0142</guid>
+            <pubDate>Tue, 01 Dec 2026 08:00:00 GMT</pubDate>
+            <enclosure url="https://media.example.com/code-coffee/142.mp3?source=feed" length="45000000" type="audio/mpeg"/>
+            <itunes:duration>3125</itunes:duration>
+            <itunes:episode>142</itunes:episode>
+            <itunes:episodeType>full</itunes:episodeType>
+        </item>
+        <item>
+            <title>Media3 in the background</title>
+            <description>Foreground services, notifications and MediaSession.</description>
+            <guid isPermaLink="false">a1b2c3d4-0141</guid>
+            <pubDate>Tue, 24 Nov 2026 08:00:00 GMT</pubDate>
+            <enclosure url="https://media.example.com/code-coffee/141.mp3" length="0" type="audio/mpeg"/>
+            <itunes:duration>2999.7</itunes:duration>
+            <itunes:episode>141</itunes:episode>
+        </item>
+    </channel>
+</rss>

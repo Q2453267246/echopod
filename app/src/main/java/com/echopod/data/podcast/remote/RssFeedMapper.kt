@@ -9,7 +9,7 @@ import java.time.Instant
 
 /** 一份 feed 转成的 domain 数据：节目 + 可播放的单集（按发布时间从新到旧）。 */
 data class ParsedFeed(
-    val podcase: Podcast,
+    val podcast: Podcast,
     val episodes: List<Episode>
 )
 
