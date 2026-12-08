@@ -109,6 +109,8 @@
 
 ### 第 3 周（12/14 – 12/18）· 导入 → **M2 能订阅**
 
+> 整体计划与每天的细化：[week-03-plan.md](week-03/week-03-plan.md)。
+
 | 天 | 任务 |
 |---|---|
 | 周一 | 阶段 2 后半：Room 实体、DAO、`exportSchema`（上午先验证 Room / KSP / OkHttp 与 `compileSdk 35` 兼容） |

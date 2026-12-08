@@ -1,0 +1,29 @@
+package com.echopod.data.local
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import com.echopod.data.playback.local.PlaybackProgressDao
+import com.echopod.data.playback.local.PlaybackProgressEntity
+import com.echopod.data.podcast.local.EpisodeDao
+import com.echopod.data.podcast.local.EpisodeEntity
+import com.echopod.data.podcast.local.PodcastDao
+import com.echopod.data.podcast.local.PodcastEntity
+
+/**
+ * EchoPod 本地数据库
+ *
+ * `exportSchema = true`：每个版本的 schema JSON 写到 `app/schemas/`，提交进仓库，以后加列时用它写迁移。
+ */
+@Database(
+    entities = [PodcastEntity::class, EpisodeEntity::class, PlaybackProgressEntity::class],
+    version = 1,
+    exportSchema = true
+)
+abstract class EchoPodDatabase : RoomDatabase() {
+    abstract fun podcastDao(): PodcastDao
+    abstract fun episodeDao(): EpisodeDao
+    abstract fun playbackProgressDao(): PlaybackProgressDao
+    companion object {
+        const val NAME = "echopod.db"
+    }
+}

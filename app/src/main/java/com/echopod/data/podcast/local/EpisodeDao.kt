@@ -1,0 +1,54 @@
+package com.echopod.data.podcast.local
+
+import androidx.room.Dao
+import androidx.room.Embedded
+import androidx.room.Query
+import androidx.room.Upsert
+import com.echopod.data.playback.local.PlaybackProgressEntity
+import kotlinx.coroutines.flow.Flow
+
+/** 单集 + 收听进度（`LEFT JOIN`，没听过时 [progress] 为 null）。 */
+data class EpisodeWithProgress(
+    @Embedded val episode: EpisodeEntity,
+    @Embedded(prefix = "progress_") val progress: PlaybackProgressEntity?,
+)
+
+@Dao
+interface EpisodeDao {
+    /** 已订阅节目的单集，按发布时间从新到旧，最多 [limit] 条；带收听进度。 */
+    @Query(
+        """
+        SELECT e.*, $PROGRESS_COLUMNS
+        FROM episodes e
+        INNER JOIN podcasts p ON p.id = e.podcastId
+        LEFT JOIN playback_progress pp ON pp.episodeId = e.id
+        WHERE p.isSubscribed = 1
+        ORDER BY e.publishedAt DESC
+        LIMIT :limit
+        """,
+    )
+    fun observeLatest(limit: Int): Flow<List<EpisodeWithProgress>>
+
+    /** 有收听记录的单集（含已听完、含已退订节目），按最近收听时间从新到旧，最多 [limit] 条。 */
+    @Query(
+        """
+        SELECT e.*, $PROGRESS_COLUMNS
+        FROM playback_progress pp
+        INNER JOIN episodes e ON e.id = pp.episodeId
+        ORDER BY pp.lastPlayedAt DESC
+        LIMIT :limit
+        """,
+    )
+    fun observeRecentlyPlayed(limit: Int): Flow<List<EpisodeWithProgress>>
+
+    /** 插入或更新；不会删除旧行，所以已有的收听进度保留（见 [PodcastDao.upsert] 的说明）。 */
+    @Upsert
+    suspend fun upsertAll(episodes: List<EpisodeEntity>)
+
+    private companion object {
+        /** 进度表的列加上 `progress_` 前缀，对应 [EpisodeWithProgress.progress] 的 `@Embedded(prefix)`。 */
+        const val PROGRESS_COLUMNS =
+            "pp.episodeId AS progress_episodeId, pp.positionMs AS progress_positionMs, " +
+                    "pp.isCompleted AS progress_isCompleted, pp.lastPlayedAt AS progress_lastPlayedAt"
+    }
+}

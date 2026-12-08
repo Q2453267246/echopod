@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -30,6 +31,10 @@ android {
     }
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
@@ -50,6 +55,11 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)                    // 用 KSP，不用 kapt
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.okhttp)
+    implementation(libs.datastore.preferences)
 
 
     debugImplementation(libs.compose.ui.tooling)
@@ -62,5 +72,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)   // 覆盖 ui-test-junit4 传递的 3.5.0
     androidTestImplementation(platform(libs.compose.bom))
-
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }
