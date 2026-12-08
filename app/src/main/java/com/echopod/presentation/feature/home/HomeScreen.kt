@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echopod.R
 import com.echopod.core.adaptive.NavigationLayout
+import com.echopod.core.adaptive.VerticalHinge
 import com.echopod.core.common.time.formatMinutesSeconds
 import com.echopod.core.designsystem.component.ButtonVariant
 import com.echopod.core.designsystem.component.ContinueListeningCard
@@ -87,6 +88,7 @@ private val MediumSearchBarWidth = 240.dp
  *   Expanded 是详情栏底部迷你播放器（[paneMiniPlayer]）的高度，只加在右栏。
  * @param paneMiniPlayer Expanded 详情栏底部的迷你播放器，由外壳提供（首页不依赖播放状态）；没有在播时为 null。
  *   Compact / Medium 不用：迷你播放器由外壳悬浮在内容区底部。
+ * @param bookHinge 书本模式的铰链位置；只影响 Expanded 双栏的分割线
  */
 @Composable
 fun HomeScreen(
@@ -97,6 +99,7 @@ fun HomeScreen(
     horizontalPadding: Dp = 16.dp,
     bottomExtraPadding: Dp = 0.dp,
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
+    bookHinge: VerticalHinge? = null,
 ) {
     // 列表状态在分支之前创建：折叠 / 展开、旋转在单栏和双栏之间切换时，滚动位置不丢
     val listState = rememberLazyListState()
@@ -110,6 +113,7 @@ fun HomeScreen(
             modifier = modifier,
             paneBottomPadding = bottomExtraPadding,
             paneMiniPlayer = paneMiniPlayer,
+            bookHinge = bookHinge
         )
     } else {
         HomeSingleColumn(

@@ -10,6 +10,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.echopod.core.adaptive.NavigationLayout
+import com.echopod.core.adaptive.rememberBookModeHinge
 import com.echopod.presentation.feature.discover.DiscoverScreen
 import com.echopod.presentation.feature.home.HomeRoute
 import com.echopod.presentation.feature.home.HomeViewModel
@@ -45,6 +46,7 @@ fun EchoPodNavHost(
     modifier: Modifier = Modifier,
 ) {
     val layout = appState.navigationLayout
+    val bookHinge = rememberBookModeHinge()
     val horizontalPadding = when (layout) {
         NavigationLayout.BottomBar -> 16.dp
         else -> 24.dp
@@ -77,6 +79,7 @@ fun EchoPodNavHost(
                     bottomExtraPadding
                 },
                 paneMiniPlayer = paneMiniPlayer,
+                bookHinge = bookHinge
             )
         }
         composable<DiscoverRoute> {

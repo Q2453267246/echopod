@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.echopod.core.adaptive.NavigationLayout
+import com.echopod.core.adaptive.VerticalHinge
 
 /**
  * 首页的有状态入口：收集 [HomeViewModel] 的状态，把事件分给外层。
@@ -17,6 +18,7 @@ import com.echopod.core.adaptive.NavigationLayout
  * @param paneMiniPlayer Expanded 详情栏底部的迷你播放器（外壳提供），见 [HomeScreen]。
  * @param onOpenSubscriptions "我的订阅 · 全部 N"：切到订阅 Tab。
  * @param onOpenDiscover 页头搜索按钮：切到发现 Tab（设计稿搜索按钮链接到发现页，搜索框在那里）。
+ * @param bookHinge 书本模式的铰链位
  */
 @Composable
 fun HomeRoute(
@@ -29,6 +31,7 @@ fun HomeRoute(
     bottomExtraPadding: Dp,
     modifier: Modifier = Modifier,
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
+    bookHinge: VerticalHinge? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
@@ -52,5 +55,6 @@ fun HomeRoute(
         },
         modifier = modifier,
         paneMiniPlayer = paneMiniPlayer,
+        bookHinge = bookHinge
     )
 }
