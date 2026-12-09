@@ -1,6 +1,5 @@
 package com.echopod.di
 
-import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.PodcastRepositoryImpl
 import com.echopod.data.podcast.remote.FeedRemoteDataSource
 import com.echopod.data.podcast.remote.OkHttpFeedRemoteDataSource
