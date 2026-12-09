@@ -1,6 +1,9 @@
 package com.echopod.data.podcast
 
+import com.echopod.core.common.result.DataError
+import com.echopod.core.common.result.DataResult
 import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.FeedPreview
 import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.repository.EpisodeRepository
 import com.echopod.domain.podcast.repository.PodcastRepository
@@ -8,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,7 +24,7 @@ import javax.inject.Singleton
 class FakePodcastRepository(
     podcasts: List<Podcast>,
     episodes: List<Episode>
-) : PodcastRepository, EpisodeRepository{
+) : PodcastRepository, EpisodeRepository {
 
     constructor(library: SampleLibrary) : this(library.podcasts, library.episodes)
 
@@ -32,6 +36,27 @@ class FakePodcastRepository(
 
     override fun observeSubscriptions(): Flow<List<Podcast>> =
         podcastState.map { list -> list.filter { it.isSubscribed } }
+
+    override suspend fun fetchFeed(feedUrl: String): DataResult<FeedPreview> {
+        val podcast = podcastState.value.find { it.feedUrl == feedUrl } ?: return DataResult.Failure(
+            DataError.NotAFeed)
+        return DataResult.Success(
+            FeedPreview(
+                podcast = podcast,
+                episodes = episodeState.value.filter { it.podcastId == podcast.id },
+                isAlreadySubscribed = podcast.isSubscribed
+            )
+        )
+    }
+
+    override suspend fun subscribe(preview: FeedPreview) {
+        val podcast = preview.podcast.copy(isSubscribed = true)
+        podcastState.update { list -> list.filterNot { it.id == podcast.id } + podcast }
+        episodeState.update { list ->
+            val known = list.mapTo(HashSet()) { it.id }
+            list + preview.episodes.filterNot { it.id in known }
+        }
+    }
 
     override fun observeLatestEpisodes(limit: Int): Flow<List<Episode>> =
         combine(podcastState, episodeState) { podcasts, episodes ->
