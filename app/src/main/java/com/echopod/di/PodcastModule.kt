@@ -1,6 +1,9 @@
 package com.echopod.di
 
 import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.data.podcast.PodcastRepositoryImpl
+import com.echopod.data.podcast.remote.FeedRemoteDataSource
+import com.echopod.data.podcast.remote.OkHttpFeedRemoteDataSource
 import com.echopod.domain.podcast.repository.EpisodeRepository
 import com.echopod.domain.podcast.repository.PodcastRepository
 import dagger.Binds
@@ -15,10 +18,13 @@ abstract class PodcastModule {
 
     @Binds
     @Singleton
-    abstract fun bindPodcastRepository(impl: FakePodcastRepository): PodcastRepository
+    abstract fun bindPodcastRepository(impl: PodcastRepositoryImpl): PodcastRepository
 
     @Binds
     @Singleton
-    abstract fun bindEpisodeRepository(impl: FakePodcastRepository): EpisodeRepository
+    abstract fun bindEpisodeRepository(impl: PodcastRepositoryImpl): EpisodeRepository
+
+    @Binds
+    abstract fun bindFeedRemoteDataSource(impl: OkHttpFeedRemoteDataSource): FeedRemoteDataSource
 
 }
