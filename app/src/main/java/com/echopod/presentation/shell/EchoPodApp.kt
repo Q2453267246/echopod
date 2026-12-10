@@ -25,6 +25,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.echopod.core.designsystem.component.NavItem
 import com.echopod.presentation.feature.home.HomeViewModel
+import com.echopod.presentation.feature.importing.ImportRoute
+import com.echopod.presentation.feature.importing.ImportViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
 import com.echopod.presentation.navigation.EchoPodNavHost
 import com.echopod.presentation.navigation.rememberEchoPodAppState
@@ -35,7 +37,6 @@ private const val MiniPlayerAnimMillis = 300
 /**
  * 应用根 Composable（有状态入口），由 MainActivity 调用。
  *
- * 职责只是"连线"：
  * - 从 [EchoPodAppState] 读取导航形态与当前一级页面；
  * - 把 TopLevelDestination 映射为设计系统需要的 [NavItem]；
  * - 把点击事件转发给 AppState（切换 Tab）或 [MainShellViewModel]（导入、播放控制）；
@@ -44,12 +45,14 @@ private const val MiniPlayerAnimMillis = 300
  * [viewModel] 在 NavHost 外获取，作用域为 Activity，整个外壳共用一个实例；
  * 作为参数暴露，UI 测试可以直接传入手动构造的实例（测试宿主不是 @AndroidEntryPoint）。
  * [homeViewModel] 同理，但在 NavHost 的首页目的地里才调用，作用域是首页的返回栈条目。
+ * [importViewModel] 只在导入对话框打开时调用，作用域是 Activity。
  */
 @Composable
 fun EchoPodApp(
     appState: EchoPodAppState = rememberEchoPodAppState(),
     viewModel: MainShellViewModel = hiltViewModel(),
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
+    importViewModel: @Composable () -> ImportViewModel = { hiltViewModel() }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val destinations = appState.topLevelDestinations
@@ -75,8 +78,16 @@ fun EchoPodApp(
             AnimatedVisibility(
                 visible = style != null && nowPlaying != null,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(tween(MiniPlayerAnimMillis)) { it } + fadeIn(tween(MiniPlayerAnimMillis)),
-                exit = slideOutVertically(tween(MiniPlayerAnimMillis)) { it } + fadeOut(tween(MiniPlayerAnimMillis)),
+                enter = slideInVertically(tween(MiniPlayerAnimMillis)) { it } + fadeIn(
+                    tween(
+                        MiniPlayerAnimMillis
+                    )
+                ),
+                exit = slideOutVertically(tween(MiniPlayerAnimMillis)) { it } + fadeOut(
+                    tween(
+                        MiniPlayerAnimMillis
+                    )
+                ),
             ) {
                 val shown = lastNowPlaying.value ?: return@AnimatedVisibility
                 val shownStyle = style ?: MiniPlayerStyle.Compact
@@ -118,7 +129,11 @@ fun EchoPodApp(
     }
 
     if (uiState.isImportSheetVisible) {
-        ImportPlaceholderDialog(onDismiss = { viewModel.onEvent(MainShellEvent.ImportDismissed) })
+        ImportRoute(
+            navigationLayout = appState.navigationLayout,
+            onDismiss = { viewModel.onEvent(MainShellEvent.ImportDismissed) },
+            viewModel = importViewModel(),
+        )
     }
 }
 

@@ -79,4 +79,37 @@
     <string name="import_error_http">服务器返回错误（%1$d），请确认地址是否正确。</string>
     <string name="import_error_not_a_feed">这个地址不是 RSS 订阅源。可以在节目主页找“RSS”或“订阅”链接。</string>
 
+
+    <string name="action_cancel">取消</string>
+    <string name="import_segment_xiaoyuzhou">小宇宙链接</string>
+    <string name="import_segment_rss">RSS 地址</string>
+    <string name="import_segment_opml">OPML 文件</string>
+    <string name="import_segment_coming_soon">即将支持</string>
+    <string name="import_rss_label">节目的 RSS 订阅地址</string>
+    <string name="import_rss_placeholder">https://example.com/feed.xml</string>
+    <string name="import_paste">粘贴</string>
+    <string name="import_loading">正在获取订阅源…</string>
+    <string name="import_error_title">没能获取订阅源</string>
+    <string name="import_check_url">地址格式正确</string>
+    <string name="import_check_fetched">成功获取订阅源</string>
+    <string name="import_check_episodes">解析到 %1$d 集</string>
+    <string name="import_card_author">主播 %1$s</string>
+    <string name="import_card_author_category">主播 %1$s · %2$s</string>
+    <string name="import_card_badge_valid">RSS 有效</string>
+    <string name="import_card_badge_subscribed">已在订阅中</string>
+    <string name="import_stat_episodes">可导入单集</string>
+    <string name="import_stat_episodes_short">可导入</string>
+    <string name="import_stat_updated">最近更新</string>
+    <string name="import_stat_frequency">更新频率</string>
+    <string name="import_frequency_daily">每天</string>
+    <string name="import_frequency_weekly">每周</string>
+    <string name="import_frequency_biweekly">双周</string>
+    <string name="import_frequency_monthly">每月</string>
+    <string name="import_frequency_irregular">不定期</string>
+    <string name="import_action_preview">预览</string>
+    <string name="import_action_loading">正在获取…</string>
+    <string name="import_action_subscribe">订阅「%1$s」</string>
+    <string name="import_action_subscribing">正在订阅…</string>
+    <string name="import_action_retry">重试</string>
+
 </resources>
