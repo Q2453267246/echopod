@@ -24,8 +24,11 @@ import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
+import com.echopod.domain.podcast.usecase.PreviewFeedUseCase
+import com.echopod.domain.podcast.usecase.SubscribeUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
 import com.echopod.presentation.feature.home.HomeViewModel
+import com.echopod.presentation.feature.importing.ImportViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 import com.echopod.testing.onNavItem
 import com.echopod.testing.str
@@ -60,6 +63,17 @@ class EchoPodAppTest {
         )
     }
 
+    /** 导入 ViewModel：Fake 仓库，同样不经过 Hilt。 */
+    private fun createImportViewModel(): ImportViewModel {
+        val repository = FakePodcastRepository()
+        return ImportViewModel(
+            savedStateHandle = SavedStateHandle(),
+            previewFeed = PreviewFeedUseCase(repository),
+            subscribe = SubscribeUseCase(repository),
+            clock = Clock.systemDefaultZone(),
+        )
+    }
+
     /** 不经过 Hilt，手动组装 Fake 仓库 → UseCase → ViewModel。 */
     private fun createViewModel(): MainShellViewModel {
         val repository = FakePlaybackRepository()
@@ -78,6 +92,7 @@ class EchoPodAppTest {
                 appState = rememberEchoPodAppState(navigationLayout = layout),
                 viewModel = viewModel,
                 homeViewModel = { viewModel { createHomeViewModel() } },
+                importViewModel = { viewModel { createImportViewModel() } },
             )
         }
     }
@@ -122,13 +137,13 @@ class EchoPodAppTest {
     @Test
     fun importButton_opensAndClosesDialog() {
         setApp()
-        val message = str(R.string.import_dialog_placeholder_message)
+        val rssSegment = str(R.string.import_segment_rss)
 
         rule.onNodeWithText(str(R.string.action_import)).performClick()
-        rule.onNodeWithText(message).assertIsDisplayed()
+        rule.onNodeWithText(rssSegment).assertIsDisplayed()
 
-        rule.onNodeWithText(str(R.string.action_close)).performClick()
-        rule.onNodeWithText(message).assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.action_close)).performClick()
+        rule.onNodeWithText(rssSegment).assertDoesNotExist()
     }
 
     @Test
