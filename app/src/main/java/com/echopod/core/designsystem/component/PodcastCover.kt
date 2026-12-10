@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
@@ -31,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import coil3.compose.AsyncImage
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.core.designsystem.theme.tabularNumbers
 
@@ -61,6 +63,7 @@ private val InitialLineHeightStyle = LineHeightStyle(
  * @param unreadCount 右下角未听数徽标；0 不显示。
  * @param dimmed 刷新失败：整体透明度 0.55。
  * @param cornerRadius 圆角；null 时按边长自动选择（见 [coverCornerRadius]）。
+ * @param artworkUrl 封面图地址。用 Coil 加载，盖在占位封面上；加载中、失败或为 null 时显示占位封面。
  */
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
@@ -71,6 +74,7 @@ fun PodcastCover(
     unreadCount: Int = 0,
     dimmed: Boolean = false,
     cornerRadius: Dp? = null,
+    artworkUrl: String? = null
 ) {
     val colors = EchoPodTheme.colors
     val palette = colors.coverPalettes[coverPaletteIndex(title, colors.coverPalettes.size)]
@@ -113,6 +117,14 @@ fun PodcastCover(
                     lineHeightStyle = InitialLineHeightStyle,
                 ),
             )
+            if (artworkUrl != null) {
+                AsyncImage(
+                    model = artworkUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             if (hasUpdate) UpdateDot(ringColor = palette.background)
             if (badge != null) UnreadBadge(badge, Modifier.align(Alignment.BottomEnd))
         }
