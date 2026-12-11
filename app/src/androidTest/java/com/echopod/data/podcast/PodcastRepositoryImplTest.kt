@@ -18,9 +18,15 @@ import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 
-/** 真实 Room（内存）+ 假网络，覆盖"预览不写库、订阅写库、重复订阅保留进度"。 */
+/**
+ * 真实 Room（内存）+ 假网络，覆盖"预览不写库、订阅写库、重复订阅保留进度"，以及第 4 周的刷新合并规则。
+ *
+ * 时钟固定在 [NOW]（12/08）：样本的两集（11/23、12/07）都在订阅之前发布，订阅后未听数为 0。
+ */
 @RunWith(AndroidJUnit4::class)
 class PodcastRepositoryImplTest {
 
@@ -33,7 +39,7 @@ class PodcastRepositoryImplTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, com.echopod.data.local.EchoPodDatabase::class.java).build()
         remote = FakeFeedRemoteDataSource()
-        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), remote)
+        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), remote, Clock.fixed(NOW, ZoneOffset.UTC))
     }
 
     @After
@@ -88,6 +94,68 @@ class PodcastRepositoryImplTest {
         Assert.assertEquals(DataResult.Failure(DataError.Http(404)), repository.fetchFeed(FEED_URL))
     }
 
+    @Test
+    fun refresh_newEpisode_setsDotAndUnplayedCount() = runTest {
+        repository.subscribe(repository.fetchFeed(FEED_URL).success())
+        val podcastId = repository.observeSubscriptions().first().single().id
+        Assert.assertEquals(0, repository.observeSubscriptions().first().single().unplayedCount)
+
+        remote.addItem("3", "2026-12-09T12:00:00Z")
+        val result = repository.refresh(podcastId)
+
+        val podcast = repository.observeSubscriptions().first().single()
+        Assert.assertEquals(DataResult.Success(1), result)
+        Assert.assertTrue(podcast.hasNewEpisodes)
+        Assert.assertEquals(1, podcast.unplayedCount)
+        Assert.assertEquals(3, podcast.episodeCount)
+    }
+
+    @Test
+    fun refresh_keepsProgressSubscriptionAndExistingDot() = runTest {
+        val preview = repository.fetchFeed(FEED_URL).success()
+        repository.subscribe(preview)
+        val podcastId = preview.podcast.id
+        db.playbackProgressDao().upsert(PlaybackProgressEntity(preview.episodes.first().id, 60_000, false, 1))
+        remote.addItem("3", "2026-12-09T12:00:00Z")
+        repository.refresh(podcastId)
+
+        // 第二次刷新没有新单集：圆点不会被清掉（只有打开节目详情才清）
+        Assert.assertEquals(DataResult.Success(0), repository.refresh(podcastId))
+
+        val podcast = repository.observeSubscriptions().first().single()
+        Assert.assertTrue(podcast.isSubscribed)
+        Assert.assertTrue(podcast.hasNewEpisodes)
+        Assert.assertEquals(60_000L, repository.observeRecentlyPlayed(10).first().single().progress?.positionMs)
+    }
+
+    @Test
+    fun refresh_failure_keepsCacheAndMarksFailed_untilNextSuccess() = runTest {
+        repository.subscribe(repository.fetchFeed(FEED_URL).success())
+        val podcastId = repository.observeSubscriptions().first().single().id
+        val feed = remote.result
+
+        remote.result = DataResult.Failure(DataError.Network)
+        Assert.assertEquals(DataResult.Failure(DataError.Network), repository.refresh(podcastId))
+        val failed = repository.observeSubscriptions().first().single()
+        Assert.assertTrue(failed.isRefreshFailed)
+        Assert.assertEquals(2, failed.episodeCount)
+
+        remote.result = feed
+        repository.refresh(podcastId)
+        Assert.assertFalse(repository.observeSubscriptions().first().single().isRefreshFailed)
+    }
+
+    @Test
+    fun refresh_episodeRemovedFromFeed_isKept() = runTest {
+        repository.subscribe(repository.fetchFeed(FEED_URL).success())
+        val podcastId = repository.observeSubscriptions().first().single().id
+
+        remote.removeItem("1")
+        repository.refresh(podcastId)
+
+        Assert.assertEquals(2, repository.observeSubscriptions().first().single().episodeCount)
+    }
+
     private fun DataResult<FeedPreview>.success(): FeedPreview = (this as DataResult.Success).data
 
     private class FakeFeedRemoteDataSource : FeedRemoteDataSource {
@@ -107,6 +175,18 @@ class PodcastRepositoryImplTest {
 
         override suspend fun fetch(feedUrl: String): DataResult<RssFeed> = result
 
+        /** 节目方发了新一集。 */
+        fun addItem(n: String, publishedAt: String) {
+            val feed = (result as DataResult.Success).data
+            result = DataResult.Success(feed.copy(items = feed.items + item(n, publishedAt)))
+        }
+
+        /** 节目方下架了某一集。 */
+        fun removeItem(n: String) {
+            val feed = (result as DataResult.Success).data
+            result = DataResult.Success(feed.copy(items = feed.items.filterNot { it.guid == n }))
+        }
+
         private fun item(n: String, publishedAt: String) = RssItem(
             guid = n,
             title = "第 $n 集",
@@ -123,5 +203,6 @@ class PodcastRepositoryImplTest {
 
     private companion object {
         const val FEED_URL = "https://citywalker.example.com/feed.xml"
+        val NOW: Instant = Instant.parse("2026-12-08T00:00:00Z")
     }
 }

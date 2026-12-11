@@ -25,6 +25,7 @@ import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
 import com.echopod.domain.podcast.usecase.PreviewFeedUseCase
+import com.echopod.domain.podcast.usecase.RefreshSubscriptionsUseCase
 import com.echopod.domain.podcast.usecase.SubscribeUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
 import com.echopod.presentation.feature.home.HomeViewModel
@@ -59,6 +60,7 @@ class EchoPodAppTest {
             observeSubscriptions = ObserveSubscriptionsUseCase(repository),
             observeLatestEpisodes = ObserveLatestEpisodesUseCase(repository, repository),
             observeContinueListening = ObserveContinueListeningUseCase(repository, repository),
+            refreshSubscriptions = RefreshSubscriptionsUseCase(repository),
             clock = Clock.systemDefaultZone(),
         )
     }

@@ -41,12 +41,13 @@ class DebugSeederTest {
         assets = context.assets
         seedFiles = assets.list(DebugSeeder.SEED_DIR).orEmpty().sorted()
         db = Room.inMemoryDatabaseBuilder(context, EchoPodDatabase::class.java).build()
-        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), NoNetwork)
+        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), NoNetwork, clock)
         seeder = DebugSeeder(
             parser = RssParser(),
             repository = repository,
             progressDao = db.playbackProgressDao(),
-            clock = Clock.fixed(NOW, ZoneOffset.UTC),
+            database = db,
+            clock = clock,
         )
     }
 
@@ -94,6 +95,31 @@ class DebugSeederTest {
         assertEquals(1, repository.observeRecentlyPlayed(10).first().size)
     }
 
+    @Test
+    fun trimLatest_thenRefresh_bringsBackOneNewEpisodePerPodcast() = runTest {
+        seeder.seed(assets)
+        val before = repository.observeSubscriptions().first().associateBy { it.id }
+
+        val trimmed = seeder.trimLatest()
+        // 刷新用另一个仓库实例：同一个数据库，但 feed 从 assets 读（debug 构建里由 SeedFeedInterceptor 做同样的事）
+        val refresher = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), AssetFeeds(assets), clock)
+        val newCounts = before.keys.map { (refresher.refresh(it) as DataResult.Success).data }
+
+        val after = repository.observeSubscriptions().first()
+        assertEquals(seedFiles.size, trimmed)
+        assertEquals(List(seedFiles.size) { 1 }, newCounts)
+        assertTrue(after.all { it.hasNewEpisodes && it.unplayedCount == 1 })
+        assertEquals(before.mapValues { it.value.episodeCount }, after.associate { it.id to it.episodeCount })
+    }
+
+    /** 按地址最后一段读 `assets/seed/` 里的样本，模拟 [SeedFeedInterceptor]。 */
+    private class AssetFeeds(private val assets: AssetManager) : FeedRemoteDataSource {
+        override suspend fun fetch(feedUrl: String): DataResult<RssFeed> {
+            val file = feedUrl.substringAfterLast('/')
+            return DataResult.Success(assets.open("${DebugSeeder.SEED_DIR}/$file").use(RssParser()::parse))
+        }
+    }
+
     /** 种子只读本地 assets，走到网络就是 bug。 */
     private object NoNetwork : FeedRemoteDataSource {
         override suspend fun fetch(feedUrl: String): DataResult<RssFeed> =
@@ -102,5 +128,6 @@ class DebugSeederTest {
 
     private companion object {
         val NOW: Instant = Instant.parse("2026-12-09T08:00:00Z")
+        val clock: Clock = Clock.fixed(NOW, ZoneOffset.UTC)
     }
 }

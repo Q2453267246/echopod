@@ -27,10 +27,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.echopod.R
 import com.echopod.core.adaptive.NavigationLayout
+import com.echopod.core.common.message.UiMessage
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.testing.str
 import org.junit.Assert.assertEquals
@@ -318,5 +321,23 @@ class HomeScreenTest {
         assertEquals((pane.left + 12.dp).value, player.left.value, 1f)
         assertEquals((pane.right - 12.dp).value, player.right.value, 1f)
         assertEquals((pane.bottom - 12.dp).value, player.bottom.value, 1f)
+    }
+
+    @Test
+    fun pullDown_sendsRefresh() {
+        setHome()
+
+        rule.onNodeWithTag(HomeListTag).performTouchInput { swipeDown() }
+        rule.waitForIdle()   // 松手后 onRefresh 在指示器的动画协程里调用
+
+        assertTrue(HomeEvent.Refresh in events)
+    }
+
+    @Test
+    fun refreshMessage_showsBannerAboveSections() {
+        setHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+
+        rule.onNodeWithText(str(R.string.home_refresh_failed_title)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.home_refresh_all_failed)).assertIsDisplayed()
     }
 }

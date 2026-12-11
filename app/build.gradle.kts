@@ -75,6 +75,7 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)   // 覆盖 ui-test-junit4 传递的 3.5.0
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.room.testing)              // MigrationTestHelper：数据库版本迁移测试
     testImplementation(libs.kxml2)
 
 }

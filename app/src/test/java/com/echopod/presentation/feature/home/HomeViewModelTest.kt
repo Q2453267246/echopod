@@ -1,12 +1,19 @@
 package com.echopod.presentation.feature.home
 
+import com.echopod.R
+import com.echopod.core.common.message.UiMessage
+import com.echopod.core.common.result.DataError
+import com.echopod.core.common.result.DataResult
 import com.echopod.core.common.time.RelativeTime
 import com.echopod.core.designsystem.component.EpisodeStatus
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
+import com.echopod.domain.podcast.repository.PodcastRepository
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
+import com.echopod.domain.podcast.usecase.RefreshSubscriptionsUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -46,11 +53,16 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(repo: FakePodcastRepository = FakePodcastRepository(SampleLibrary(now))) =
+    /** @param refreshRepo 刷新用的仓库；默认就是 [repo]（总是成功、没有新单集），测试失败或"刷新中"时换掉。 */
+    private fun createViewModel(
+        repo: FakePodcastRepository = FakePodcastRepository(SampleLibrary(now)),
+        refreshRepo: PodcastRepository = repo,
+    ) =
         HomeViewModel(
             observeSubscriptions = ObserveSubscriptionsUseCase(repo),
             observeLatestEpisodes = ObserveLatestEpisodesUseCase(repo, repo),
             observeContinueListening = ObserveContinueListeningUseCase(repo, repo),
+            refreshSubscriptions = RefreshSubscriptionsUseCase(refreshRepo),
             clock = clock,
         )
 
@@ -145,5 +157,53 @@ class HomeViewModelTest {
         assertNull(state.continueListening)
         assertEquals(0, state.updatedPodcastCount)
         assertEquals(0, state.newEpisodeCount)
+    }
+
+    @Test
+    fun refresh_showsIndicatorUntilDone() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        val gate = CompletableDeferred<DataResult<Int>>()
+        val viewModel = createViewModel(repo, refreshRepo = object : PodcastRepository by repo {
+            override suspend fun refresh(podcastId: String) = gate.await()
+        })
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        viewModel.onEvent(HomeEvent.Refresh)
+        assertTrue(viewModel.uiState.value.isRefreshing)
+
+        gate.complete(DataResult.Success(0))
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertNull(viewModel.uiState.value.refreshMessage)
+    }
+
+    @Test
+    fun refresh_allFailed_showsOfflineMessage() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        val viewModel = createViewModel(repo, refreshRepo = object : PodcastRepository by repo {
+            override suspend fun refresh(podcastId: String) = DataResult.Failure(DataError.Network)
+        })
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        viewModel.onEvent(HomeEvent.Refresh)
+
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertEquals(UiMessage(R.string.home_refresh_all_failed), viewModel.uiState.value.refreshMessage)
+    }
+
+    @Test
+    fun refresh_messageClearedWhenNextRefreshStarts() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        var fail = true
+        val viewModel = createViewModel(repo, refreshRepo = object : PodcastRepository by repo {
+            override suspend fun refresh(podcastId: String): DataResult<Int> =
+                if (fail) DataResult.Failure(DataError.Network) else DataResult.Success(0)
+        })
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        viewModel.onEvent(HomeEvent.Refresh)
+
+        fail = false
+        viewModel.onEvent(HomeEvent.Refresh)
+
+        assertNull(viewModel.uiState.value.refreshMessage)
     }
 }

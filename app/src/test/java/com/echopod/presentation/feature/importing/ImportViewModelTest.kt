@@ -220,5 +220,7 @@ class ImportViewModelTest {
         override suspend fun subscribe(preview: FeedPreview) {
             subscribed += preview
         }
+
+        override suspend fun refresh(podcastId: String): DataResult<Int> = error("导入不刷新")
     }
 }
