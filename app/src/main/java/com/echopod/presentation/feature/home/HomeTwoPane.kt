@@ -40,6 +40,7 @@ import com.echopod.R
 import com.echopod.core.adaptive.VerticalHinge
 import com.echopod.core.adaptive.twoPaneSplit
 import com.echopod.core.designsystem.component.ContinueListeningWideCard
+import com.echopod.core.designsystem.component.EchoPodPullToRefreshBox
 import com.echopod.core.designsystem.component.EpisodeListItem
 import com.echopod.core.designsystem.component.EpisodePlayButton
 import com.echopod.core.designsystem.component.SectionHeader
@@ -155,55 +156,62 @@ private fun HomeListPane(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
-        LazyColumn(
-            state = listState,
+        EchoPodPullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { onEvent(HomeEvent.Refresh) },
             modifier = Modifier
                 .padding(innerPadding)
-                .fillMaxSize()
-                .testTag(HomeListTag),
-            // 上边距 = 搜索框与第一个区块的间距
-            contentPadding = PaddingValues(
-                start = ListPaneHorizontal,
-                top = ListPaneGap,
-                end = ListPaneHorizontal,
-                bottom = ListPaneBottom,
-            ),
-            verticalArrangement = Arrangement.spacedBy(ListPaneGap),
+                .fillMaxSize(),
         ) {
-            if (state.isEmpty) {
-                item(key = "empty") {
-                    HomeEmptyState(onImportClick = { onEvent(HomeEvent.ImportClicked) })
-                }
-            }
-            state.continueListening?.let { item ->
-                item(key = "continue") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
-                        SectionHeader(title = stringResource(R.string.home_section_continue))
-                        ContinueListeningWideCard(
-                            state = item.toCardState(shortRemaining = true),
-                            onOpen = { onEvent(HomeEvent.ContinueListeningClicked(item.episodeId)) },
-                            onTogglePlay = { onEvent(HomeEvent.TogglePlayClicked(item.episodeId)) },
-                            size = WideCardSize.Dense,
-                        )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(HomeListTag),
+                // 上边距 = 搜索框与第一个区块的间距
+                contentPadding = PaddingValues(
+                    start = ListPaneHorizontal,
+                    top = ListPaneGap,
+                    end = ListPaneHorizontal,
+                    bottom = ListPaneBottom,
+                ),
+                verticalArrangement = Arrangement.spacedBy(ListPaneGap),
+            ) {
+                if (state.isEmpty) {
+                    item(key = "empty") {
+                        HomeEmptyState(onImportClick = { onEvent(HomeEvent.ImportClicked) })
                     }
                 }
-            }
-            if (state.subscriptions.isNotEmpty()) {
-                item(key = "subscriptions") {
-                    Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
-                        SectionHeader(
-                            title = stringResource(R.string.home_section_subscriptions),
-                            actionLabel = stringResource(R.string.home_section_subscriptions_all, state.subscriptions.size),
-                            onAction = { onEvent(HomeEvent.AllSubscriptionsClicked) },
-                        )
-                        SubscriptionGrid(
-                            subscriptions = state.subscriptions,
-                            columns = ExpandedSubscriptionColumns,
-                            rows = ExpandedSubscriptionRows,
-                            onPodcastClick = { onEvent(HomeEvent.PodcastClicked(it)) },
-                            columnGap = 10.dp,
-                            rowGap = 12.dp,
-                        )
+                state.continueListening?.let { item ->
+                    item(key = "continue") {
+                        Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
+                            SectionHeader(title = stringResource(R.string.home_section_continue))
+                            ContinueListeningWideCard(
+                                state = item.toCardState(shortRemaining = true),
+                                onOpen = { onEvent(HomeEvent.ContinueListeningClicked(item.episodeId)) },
+                                onTogglePlay = { onEvent(HomeEvent.TogglePlayClicked(item.episodeId)) },
+                                size = WideCardSize.Dense,
+                            )
+                        }
+                    }
+                }
+                if (state.subscriptions.isNotEmpty()) {
+                    item(key = "subscriptions") {
+                        Column(verticalArrangement = Arrangement.spacedBy(ListSectionHeaderGap)) {
+                            SectionHeader(
+                                title = stringResource(R.string.home_section_subscriptions),
+                                actionLabel = stringResource(R.string.home_section_subscriptions_all, state.subscriptions.size),
+                                onAction = { onEvent(HomeEvent.AllSubscriptionsClicked) },
+                            )
+                            SubscriptionGrid(
+                                subscriptions = state.subscriptions,
+                                columns = ExpandedSubscriptionColumns,
+                                rows = ExpandedSubscriptionRows,
+                                onPodcastClick = { onEvent(HomeEvent.PodcastClicked(it)) },
+                                columnGap = 10.dp,
+                                rowGap = 12.dp,
+                            )
+                        }
                     }
                 }
             }

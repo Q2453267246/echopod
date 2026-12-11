@@ -1,6 +1,7 @@
 package com.echopod.presentation.feature.home
 
 import androidx.compose.runtime.Immutable
+import com.echopod.core.common.message.UiMessage
 import com.echopod.core.common.time.RelativeTime
 import com.echopod.core.designsystem.component.EpisodeStatus
 import java.time.LocalDate
@@ -13,6 +14,8 @@ import java.time.LocalDate
  * @param updatedPodcastCount 页头"N 个节目有更新"；为 0 时只显示日期。
  * @param newEpisodeCount Expanded 详情栏标题右侧"N 集未听"：最新更新里 [HomeEpisode.isNew] 的数量。
  * @param continueListening 继续收听；null 时不显示这一区块。
+ * @param isRefreshing 正在下拉刷新（显示刷新指示器）。
+ * @param refreshMessage 刷新提示：全部失败（通常是断网）时为"网络不可用"，下次刷新开始时清除。
  */
 @Immutable
 data class HomeUiState(
@@ -23,6 +26,8 @@ data class HomeUiState(
     val continueListening: HomeContinueListening? = null,
     val subscriptions: List<HomeSubscription> = emptyList(),
     val latestEpisodes: List<HomeEpisode> = emptyList(),
+    val isRefreshing: Boolean = false,
+    val refreshMessage: UiMessage? = null
 ) {
     /** 加载完且没有任何订阅：显示导入引导。 */
     val isEmpty: Boolean get() = !isLoading && subscriptions.isEmpty()
@@ -73,7 +78,8 @@ data class HomeContinueListening(
 /** 首页的用户操作。导航类事件由 [HomeRoute] 转给外层，ViewModel 暂时不需要处理事件。 */
 sealed interface HomeEvent {
 
-    // ---- 页头与区块入口：已接入，由 HomeRoute 转给外层 ----
+    /** 下拉刷新：由 [HomeViewModel] 处理，其余事件都由 HomeRoute 转给外层。 */
+    data object Refresh : HomeEvent
 
     /**
      * 导入播客：Compact 页头的"导入"按钮、无订阅时引导里的"导入播客"按钮。

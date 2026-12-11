@@ -51,6 +51,7 @@ fun HomeRoute(
                 is HomeEvent.ContinueListeningClicked,
                 is HomeEvent.TogglePlayClicked,
                 is HomeEvent.PlayEpisodeClicked -> Unit
+                is HomeEvent.Refresh -> viewModel.onEvent(event)
             }
         },
         modifier = modifier,
