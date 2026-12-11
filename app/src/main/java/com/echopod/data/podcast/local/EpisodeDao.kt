@@ -41,6 +41,10 @@ interface EpisodeDao {
     )
     fun observeRecentlyPlayed(limit: Int): Flow<List<EpisodeWithProgress>>
 
+    /** 某个节目已入库的单集 id；刷新时用来判断哪些是新单集。 */
+    @Query("SELECT id FROM episodes WHERE podcastId = :podcastId")
+    suspend fun getIds(podcastId: String): List<String>
+
     /** 插入或更新；不会删除旧行，所以已有的收听进度保留（见 [PodcastDao.upsert] 的说明）。 */
     @Upsert
     suspend fun upsertAll(episodes: List<EpisodeEntity>)

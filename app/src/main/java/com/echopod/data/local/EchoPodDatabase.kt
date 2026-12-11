@@ -1,5 +1,6 @@
 package com.echopod.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.echopod.data.playback.local.PlaybackProgressDao
@@ -16,8 +17,9 @@ import com.echopod.data.podcast.local.PodcastEntity
  */
 @Database(
     entities = [PodcastEntity::class, EpisodeEntity::class, PlaybackProgressEntity::class],
-    version = 1,
-    exportSchema = true
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 abstract class EchoPodDatabase : RoomDatabase() {
     abstract fun podcastDao(): PodcastDao

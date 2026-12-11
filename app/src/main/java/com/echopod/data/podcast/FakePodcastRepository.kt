@@ -58,6 +58,9 @@ class FakePodcastRepository(
         }
     }
 
+    /** 不联网：总是成功、没有新单集。需要失败或新单集的测试用自己的假仓库。 */
+    override suspend fun refresh(podcastId: String): DataResult<Int> = DataResult.Success(0)
+
     override fun observeLatestEpisodes(limit: Int): Flow<List<Episode>> =
         combine(podcastState, episodeState) { podcasts, episodes ->
             val subscribedIds = podcasts.filter { it.isSubscribed }.mapTo(HashSet()) { it.id }

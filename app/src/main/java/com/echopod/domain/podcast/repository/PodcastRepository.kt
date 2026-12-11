@@ -17,4 +17,12 @@ interface PodcastRepository {
     /** 把预览的节目和单集写入数据库并标记为已订阅；已有的收听进度保留。 */
     suspend fun subscribe(preview: FeedPreview)
 
+    /**
+     * 重新拉取节目 [podcastId] 的 feed 并写库：已有单集只更新元数据（进度不动），新单集置更新圆点，
+     * feed 里消失的单集不删除。失败时保留缓存、标记"刷新失败"，并原样返回错误。
+     *
+     * @return 本次新出现的单集数。
+     */
+    suspend fun refresh(podcastId:String): DataResult<Int>
+
 }

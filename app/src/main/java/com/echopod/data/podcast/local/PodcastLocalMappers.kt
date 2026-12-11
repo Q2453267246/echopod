@@ -6,9 +6,9 @@ import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
 import java.time.Instant
 
-fun PodcastWithEpisodeCount.toDomain(): Podcast = podcast.toDomain(episodeCount)
+fun PodcastWithEpisodeCount.toDomain(): Podcast = podcast.toDomain(episodeCount, unplayedCount)
 
-fun PodcastEntity.toDomain(episodeCount: Int = 0): Podcast = Podcast(
+fun PodcastEntity.toDomain(episodeCount: Int = 0, unplayedCount: Int = 0): Podcast = Podcast(
     id = id,
     feedUrl = feedUrl,
     title = title,
@@ -20,9 +20,11 @@ fun PodcastEntity.toDomain(episodeCount: Int = 0): Podcast = Podcast(
     lastUpdatedAt = Instant.ofEpochMilli(lastUpdatedAt),
     isSubscribed = isSubscribed,
     hasNewEpisodes = hasNewEpisodes,
+    unplayedCount = unplayedCount,
+    isRefreshFailed = lastRefreshFailed,
 )
 
-fun Podcast.toEntity(): PodcastEntity = PodcastEntity(
+fun Podcast.toEntity(lastViewedAt: Long = 0): PodcastEntity = PodcastEntity(
     id = id,
     feedUrl = feedUrl,
     title = title,
@@ -33,7 +35,10 @@ fun Podcast.toEntity(): PodcastEntity = PodcastEntity(
     lastUpdatedAt = lastUpdatedAt.toEpochMilli(),
     isSubscribed = isSubscribed,
     hasNewEpisodes = hasNewEpisodes,
-)
+    lastViewedAt = lastViewedAt,
+    lastRefreshFailed = isRefreshFailed,
+
+    )
 
 fun EpisodeWithProgress.toDomain(): Episode = episode.toDomain(progress?.toDomain())
 
