@@ -5,7 +5,7 @@ import java.time.Instant
 /**
  * 一个播客节目（来自 RSS 的 `<channel>`）。
  *
- * @param id 节目 ID；第 3 周接入 RSS 后由 `feedUrl` 生成，现在由 Fake 数据指定。
+ * @param id 节目 ID
  * @param feedUrl 播客的 RSS 订阅源地址（XML 链接）。
  * @param title 播客节目标题。
  * @param author 主播或出品方名称。
