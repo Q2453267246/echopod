@@ -1,5 +1,6 @@
 package com.echopod.presentation.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,11 +10,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.adaptive.rememberBookModeHinge
 import com.echopod.presentation.feature.discover.DiscoverScreen
 import com.echopod.presentation.feature.home.HomeRoute
 import com.echopod.presentation.feature.home.HomeViewModel
+import com.echopod.presentation.feature.podcast.PodcastDetailRoute
+import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.feature.profile.ProfileScreen
 import com.echopod.presentation.feature.subscriptions.SubscriptionsScreen
 import com.echopod.presentation.shell.MiniPlayerStyle
@@ -21,6 +25,19 @@ import com.echopod.presentation.shell.miniPlayerStyleFor
 
 /** Quiet Paper 动效规范：按钮 / 选中态 200ms。一级 Tab 之间只做淡入淡出。 */
 private const val TopLevelFadeMillis = 200
+
+/** Quiet Paper 动效规范：页面切换 300ms。二级页从右侧推入、返回时向右退出。 */
+private const val PageSlideMillis = 300
+
+/**
+ * 获取节目详情 ViewModel 的默认方式：Hilt 辅助注入，[podcastId] 作为参数。
+ * `key` 让同一个宿主（例如首页 Expanded 右栏）里不同节目各有自己的实例。
+ */
+val defaultPodcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = { podcastId ->
+    hiltViewModel<PodcastDetailViewModel, PodcastDetailViewModel.Factory>(key = "podcast:$podcastId") { factory ->
+        factory.create(podcastId)
+    }
+}
 
 /**
  * 应用导航图。起始页为首页。
@@ -34,6 +51,7 @@ private const val TopLevelFadeMillis = 200
  * @param onImportClick 首页标题栏"导入"按钮的点击（仅 Compact 显示），与 Rail FAB 发同一个事件。
  * @param hasMiniPlayer 当前是否显示悬浮迷你播放器；为 true 时列表底部额外留出播放器高度。
  * @param homeViewModel 获取首页 ViewModel 的工厂函数；默认在首页目的地内通过 `hiltViewModel()` 获取，UI 测试中可替换为手动构造的实例。
+ * @param podcastDetailViewModel 获取节目详情 ViewModel，UI 测试可替换为手动构造的实例。
  * @param paneMiniPlayer Expanded 下放在页面详情栏底部的迷你播放器（外壳不悬浮）；没有在播时为 null。
  */
 @Composable
@@ -42,6 +60,7 @@ fun EchoPodNavHost(
     onImportClick: () -> Unit,
     hasMiniPlayer: Boolean = false,
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
+    podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -72,6 +91,8 @@ fun EchoPodNavHost(
                 onOpenSubscriptions = { appState.navigateToTopLevel(TopLevelDestination.SUBSCRIPTIONS) },
                 onOpenDiscover = { appState.navigateToTopLevel(TopLevelDestination.DISCOVER) },
                 horizontalPadding = horizontalPadding,
+                onOpenPodcast = appState::navigateToPodcast,
+                podcastDetailViewModel = podcastDetailViewModel,
                 // Expanded：外壳不悬浮迷你播放器，首页右栏底部要给 Pane 样式留位置
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {
                     MiniPlayerStyle.Pane.reservedHeight
@@ -79,9 +100,24 @@ fun EchoPodNavHost(
                     bottomExtraPadding
                 },
                 paneMiniPlayer = paneMiniPlayer,
-                bookHinge = bookHinge
+                bookHinge = bookHinge,
             )
         }
+
+        composable<PodcastRoute>(
+            enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(PageSlideMillis)) },
+            popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(PageSlideMillis)) },
+        ) { entry ->
+            val podcastId = entry.toRoute<PodcastRoute>().podcastId
+            PodcastDetailRoute(
+                viewModel = podcastDetailViewModel(podcastId),
+                onBack = { appState.popBackStackFrom(entry) },
+                horizontalPadding = horizontalPadding,
+                // Expanded 没有悬浮迷你播放器（它在首页右栏里），不需要留白
+                bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail) 0.dp else bottomExtraPadding,
+            )
+        }
+
         composable<DiscoverRoute> {
             DiscoverScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = bottomExtraPadding)
         }

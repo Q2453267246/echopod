@@ -44,3 +44,13 @@ enum class TopLevelDestination(
     SUBSCRIPTIONS(SubscriptionsRoute, R.string.nav_subscriptions, R.drawable.ic_nav_subscriptions),
     PROFILE(ProfileRoute, R.string.nav_profile, R.drawable.ic_nav_profile),
 }
+
+
+// ---- 二级页面 ----
+
+/**
+ * 节目详情。首页 Compact / Medium 点订阅进入；首页 Expanded 在右栏打开，不走路由
+ * 不嵌在任何一级页面的导航图下，所以显示时 [EchoPodAppState.isTopLevelDestination] 为 false，Compact 隐藏底部栏。
+ */
+@Serializable
+data class PodcastRoute(val podcastId: String)

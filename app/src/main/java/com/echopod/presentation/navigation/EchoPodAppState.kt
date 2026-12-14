@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -36,17 +38,38 @@ class EchoPodAppState(
     /**
      * 当前所属的一级页面；返回栈尚未建立时为 null。
      *
-     * 通过 destination.hierarchy 判断：以后从「订阅」进入「节目详情」等二级页面时，
-     * 只要二级页面嵌套在订阅的导航图下，「订阅」仍保持选中。
+     * 在二级页（节目详情，不嵌在任何一级页面的导航图下）时取它下面那一页：从首页打开节目详情，"首页"仍保持选中。
+     *
+     * 只往下看一层：`NavController.currentBackStack` 是受限 API（lint RestrictedApi 报错），不能遍历整个返回栈。
+     * 本周二级页只有一层；第 6 周"节目详情 → 单集详情"出现两层时，改成每个 Tab 一个嵌套导航图，用 hierarchy 判断。
      */
     val currentTopLevelDestination: TopLevelDestination?
         @Composable get() {
             val backStackEntry by navController.currentBackStackEntryAsState()
-            val destination = backStackEntry?.destination ?: return null
-            return topLevelDestinations.firstOrNull { topLevel ->
-                destination.hierarchy.any { it.hasRoute(topLevel.route::class) }
-            }
+            backStackEntry ?: return null
+            return currentTopLevelDestinationNow()
         }
+
+    /** 当前是否在一级页面。二级页（节目详情等）为 false，Compact 隐藏底部导航栏（路线图 §3.2）。返回栈尚未建立时为 true。 */
+    val isTopLevelDestination: Boolean
+        @Composable get() {
+            val backStackEntry by navController.currentBackStackEntryAsState()
+            val destination = backStackEntry?.destination ?: return true
+            return destination.isTopLevel()
+        }
+
+    /** 打开节目详情（单独页面）。 */
+    fun navigateToPodcast(podcastId: String) {
+        navController.navigate(PodcastRoute(podcastId))
+    }
+
+    /**
+     * 关闭 [entry] 对应的页面。只有它还在栈顶时才出栈：连点返回、取消订阅完成后的自动返回撞在一起时，
+     * 不会把下面的首页也弹掉。
+     */
+    fun popBackStackFrom(entry: NavBackStackEntry) {
+        if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack()
+    }
 
     /**
      * 切换到指定一级页面，使用官方「多返回栈」配置：
@@ -55,6 +78,13 @@ class EchoPodAppState(
      * - restoreState：回到某个 Tab 时恢复之前保存的状态。
      */
     fun navigateToTopLevel(destination: TopLevelDestination) {
+        // 在二级页上点当前所属的 Tab（Rail 一直可见）：回到这个 Tab 的一级页面
+        val current = currentTopLevelDestinationNow()
+        val onSecondary = navController.currentDestination?.isTopLevel() == false
+        if (onSecondary && current == destination) {
+            navController.popBackStack(destination.route, inclusive = false)
+            return
+        }
         navController.navigate(destination.route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -64,6 +94,16 @@ class EchoPodAppState(
         }
     }
 }
+
+/** 当前页所属的一级页面：当前页本身，或（在二级页时）它下面那一页。 */
+private fun EchoPodAppState.currentTopLevelDestinationNow(): TopLevelDestination? =
+    navController.currentDestination?.topLevel()
+        ?: navController.previousBackStackEntry?.destination?.topLevel()
+
+private fun NavDestination.topLevel(): TopLevelDestination? =
+    TopLevelDestination.entries.firstOrNull { topLevel -> hierarchy.any { it.hasRoute(topLevel.route::class) } }
+
+private fun NavDestination.isTopLevel(): Boolean = topLevel() != null
 
 /**
  * 创建并记住 [EchoPodAppState]。

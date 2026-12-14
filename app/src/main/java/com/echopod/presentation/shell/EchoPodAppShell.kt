@@ -65,6 +65,8 @@ private val ExpandedSheetShape = RoundedCornerShape(24.dp)
  * @param onImportClick 点击 Rail 顶部的导入 FAB（仅 Rail 形态显示）。
  * @param miniPlayer 迷你播放器槽位，悬浮在内容区底部（Step 8 接入，默认为空）。
  * @param content 内容区，通常为 EchoPodNavHost。
+ * @param showNavigationBar 是否显示底部导航栏（只影响 BottomBar 形态）
+ *   隐藏时内容区不再消费导航栏 insets，页面自己在底部避开手势条。
  */
 @Composable
 fun EchoPodAppShell(
@@ -74,6 +76,7 @@ fun EchoPodAppShell(
     onItemClick: (Int) -> Unit,
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showNavigationBar: Boolean = true,
     miniPlayer: @Composable BoxScope.(NavigationLayout) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -90,11 +93,12 @@ fun EchoPodAppShell(
             )
         }
         Column(Modifier.weight(1f)) {
-            Box(Modifier.weight(1f).then(contentAreaModifier(navigationLayout))) {
+            val bottomBarVisible = navigationLayout == NavigationLayout.BottomBar && showNavigationBar
+            Box(Modifier.weight(1f).then(contentAreaModifier(navigationLayout, bottomBarVisible))) {
                 content()                         // ← NavHost 始终在同一个调用位置
                 miniPlayer(navigationLayout)      // Compact/Medium 下悬浮在内容底部
             }
-            if (navigationLayout == NavigationLayout.BottomBar) {
+            if (bottomBarVisible) {
                 EchoPodNavigationBar(items, selectedIndex, onItemClick)
             }
         }
@@ -106,10 +110,12 @@ fun EchoPodAppShell(
  * 因此切换形态时不会影响 [EchoPodAppShell] 中 content 的身份。
  */
 @Composable
-private fun contentAreaModifier(navigationLayout: NavigationLayout): Modifier = when (navigationLayout) {
+private fun contentAreaModifier(navigationLayout: NavigationLayout,bottomBarVisible: Boolean): Modifier = when (navigationLayout) {
     // 底部手势条已由 EchoPodNavigationBar 处理
     NavigationLayout.BottomBar ->
-        Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+        if (bottomBarVisible) {
+            Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+        } else Modifier
 
     // 起始侧（左侧系统栏 / 挖孔）已由 Rail 处理；内容区铺满，背景即页面底色
     NavigationLayout.MediumRail ->

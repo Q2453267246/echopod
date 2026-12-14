@@ -27,8 +27,10 @@ import com.echopod.core.designsystem.component.NavItem
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportRoute
 import com.echopod.presentation.feature.importing.ImportViewModel
+import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
 import com.echopod.presentation.navigation.EchoPodNavHost
+import com.echopod.presentation.navigation.defaultPodcastDetailViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 
 
@@ -45,6 +47,7 @@ private const val MiniPlayerAnimMillis = 300
  * [viewModel] 在 NavHost 外获取，作用域为 Activity，整个外壳共用一个实例；
  * 作为参数暴露，UI 测试可以直接传入手动构造的实例（测试宿主不是 @AndroidEntryPoint）。
  * [homeViewModel] 同理，但在 NavHost 的首页目的地里才调用，作用域是首页的返回栈条目。
+ * [podcastDetailViewModel] 在节目详情页或首页 Expanded 右栏里调用，参数是节目 ID。
  * [importViewModel] 只在导入对话框打开时调用，作用域是 Activity。
  */
 @Composable
@@ -52,7 +55,8 @@ fun EchoPodApp(
     appState: EchoPodAppState = rememberEchoPodAppState(),
     viewModel: MainShellViewModel = hiltViewModel(),
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
-    importViewModel: @Composable () -> ImportViewModel = { hiltViewModel() }
+    importViewModel: @Composable () -> ImportViewModel = { hiltViewModel() },
+    podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val destinations = appState.topLevelDestinations
@@ -69,6 +73,7 @@ fun EchoPodApp(
         selectedIndex = selectedIndex,
         onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
         onImportClick = onImportClick,
+        showNavigationBar = appState.isTopLevelDestination,
         miniPlayer = { layout ->
             val style = miniPlayerStyleFor(layout)
             val nowPlaying = uiState.nowPlaying
@@ -111,6 +116,7 @@ fun EchoPodApp(
             onImportClick = onImportClick,
             hasMiniPlayer = uiState.nowPlaying != null,
             homeViewModel = homeViewModel,
+            podcastDetailViewModel = podcastDetailViewModel,
             // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
             paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
                 { modifier ->
