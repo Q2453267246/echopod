@@ -9,4 +9,7 @@ interface EpisodeRepository {
 
     /** 有收听记录的单集（含已听完），按最近收听时间从新到旧，最多 [limit] 条；带收听进度。 */
     fun observeRecentlyPlayed(limit: Int): Flow<List<Episode>>
+
+    /** 一个节目的全部单集 */
+    fun observeEpisodes(podcastId:String):Flow<List<Episode>>
 }
