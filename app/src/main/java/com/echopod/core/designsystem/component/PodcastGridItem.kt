@@ -33,6 +33,7 @@ import com.echopod.core.designsystem.theme.EchoPodTheme
  * `stateDescription` 朗读"有更新，3 集未听"。
  *
  * @param refreshFailed 刷新失败：副标题改用 `warning`，封面变暗。
+ * @param artworkUrl 封面图地址，传给 [PodcastCover]，为 null 或加载失败时显示占位封面。
  * @param emphasizeTitle 订阅页 SemiBold；首页 Medium。
  */
 @Composable
@@ -45,6 +46,7 @@ fun PodcastGridItem(
     hasUpdate: Boolean = false,
     unreadCount: Int = 0,
     emphasizeTitle: Boolean = false,
+    artworkUrl: String? = null,
 ) {
     val colors = EchoPodTheme.colors
     val updateText = stringResource(R.string.podcast_has_update)
@@ -65,6 +67,7 @@ fun PodcastGridItem(
             hasUpdate = hasUpdate,
             unreadCount = unreadCount,
             dimmed = refreshFailed,
+            artworkUrl = artworkUrl,
         )
         Column {
             Text(

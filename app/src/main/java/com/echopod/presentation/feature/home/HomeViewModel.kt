@@ -1,5 +1,6 @@
 package com.echopod.presentation.feature.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.echopod.R
@@ -22,7 +23,8 @@ import javax.inject.Inject
 /**
  * 首页 ViewModel：合并三个 UseCase，映射成 [HomeUiState]。
  *
- * 没有需要跨进程保存的输入（滚动位置由 `rememberLazyListState` 保存），所以不需要 SavedStateHandle。
+ * [savedStateHandle] 只存 Expanded 右栏选中的节目，折叠再展开、进程重建后右栏还是那个节目。
+ * 滚动位置由 `rememberLazyListState` 保存。
  * [clock] 注入而不是直接 `Instant.now()`：单测里用固定时间，"2 小时前"等结果才稳定。
  */
 @HiltViewModel
@@ -32,6 +34,7 @@ class HomeViewModel @Inject constructor(
     observeContinueListening: ObserveContinueListeningUseCase,
     private val refreshSubscriptions: RefreshSubscriptionsUseCase,
     private val clock: Clock,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     /** 刷新状态单独放：它不来自数据库，和三个数据流合并后一起进 [uiState]。 */
@@ -43,17 +46,24 @@ class HomeViewModel @Inject constructor(
             observeLatestEpisodes(),
             observeContinueListening(),
             refresh,
-        ) { subscriptions, latest, continueListening, refresh ->
+            savedStateHandle.getStateFlow<String?>(KEY_SELECTED_PODCAST, null)
+        ) { subscriptions, latest, continueListening, refresh,selectedPodcastId ->
             buildHomeUiState(subscriptions, latest, continueListening, clock.instant(), clock.zone)
-                .copy(isRefreshing = refresh.isRefreshing, refreshMessage = refresh.message)
+                .copy(isRefreshing = refresh.isRefreshing, refreshMessage = refresh.message, selectedPodcastId = selectedPodcastId)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
             initialValue = HomeUiState(),
         )
 
+    /** 首页 ViewModel 只处理刷新和 Expanded 右栏的选中；其余事件由 HomeRoute 转给外层。 */
     fun onEvent(event: HomeEvent) {
-        if (event == HomeEvent.Refresh) refresh()
+        when (event) {
+            HomeEvent.Refresh -> refresh()
+            is HomeEvent.PodcastClicked -> savedStateHandle[KEY_SELECTED_PODCAST] = event.podcastId
+            HomeEvent.PodcastPaneClosed -> savedStateHandle[KEY_SELECTED_PODCAST] = null
+            else -> Unit
+        }
     }
 
     /**
@@ -76,5 +86,7 @@ class HomeViewModel @Inject constructor(
     private companion object {
         /** 与 MainShellViewModel 一致：旋转 / 折叠展开时 Activity 重建不超过 5 秒，期间不断开上游。 */
         const val STOP_TIMEOUT_MS = 5_000L
+
+        const val KEY_SELECTED_PODCAST = "selectedPodcastId"
     }
 }

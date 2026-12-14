@@ -41,7 +41,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echopod.R
@@ -91,6 +90,7 @@ private val MediumSearchBarWidth = 240.dp
  *   Expanded 是详情栏底部迷你播放器（[paneMiniPlayer]）的高度，只加在右栏。
  * @param paneMiniPlayer Expanded 详情栏底部的迷你播放器，由外壳提供（首页不依赖播放状态）；没有在播时为 null。
  *   Compact / Medium 不用：迷你播放器由外壳悬浮在内容区底部。
+ * @param podcastPane Expanded 右栏的节目详情，接收选中的节目 ID 和迷你播放器留白。
  * @param bookHinge 书本模式的铰链位置；只影响 Expanded 双栏的分割线
  */
 @Composable
@@ -103,6 +103,7 @@ fun HomeScreen(
     bottomExtraPadding: Dp = 0.dp,
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     bookHinge: VerticalHinge? = null,
+    podcastPane: (@Composable (podcastId: String, bottomPadding: Dp) -> Unit)? = null,
 ) {
     // 列表状态在分支之前创建：折叠 / 展开、旋转在单栏和双栏之间切换时，滚动位置不丢
     val listState = rememberLazyListState()
@@ -116,7 +117,8 @@ fun HomeScreen(
             modifier = modifier,
             paneBottomPadding = bottomExtraPadding,
             paneMiniPlayer = paneMiniPlayer,
-            bookHinge = bookHinge
+            bookHinge = bookHinge,
+            podcastPane = podcastPane,
         )
     } else {
         HomeSingleColumn(
@@ -251,6 +253,7 @@ private fun HomeSingleColumn(
                                             onClick = { onEvent(HomeEvent.PodcastClicked(podcast.podcastId)) },
                                             modifier = Modifier.width(SubscriptionItemWidth),
                                             hasUpdate = podcast.hasUpdate,
+                                            artworkUrl = podcast.artworkUrl
                                         )
                                     }
                                 }
@@ -516,100 +519,4 @@ internal fun HomeRefreshBanner(message: UiMessage, modifier: Modifier = Modifier
         message = stringResource(message.textRes, *message.formatArgs.toTypedArray()),
         modifier = modifier,
     )
-}
-
-// ---- 预览：Compact 与 01-首页.png、14-首页-深色.png 对比；Medium 与 02-展开-竖向首页（Medium）.png、13-展开-竖向首页-深色.png 对比；
-// Expanded 与 03-首页-横向.png、25-首页-深色-横向.png 对比（宽 752 = 840 窗口 − 80 Rail − 8 外边距）----
-
-@Preview(name = "Home · Light", widthDp = 390, heightDp = 1400)
-@Composable
-private fun HomeScreenLightPreview() {
-    EchoPodTheme(darkTheme = false) {
-        HomeScreen(
-            state = sampleHomeUiState(),
-            layout = NavigationLayout.BottomBar,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-        )
-    }
-}
-
-@Preview(name = "Home · Dark", widthDp = 390, heightDp = 1400)
-@Composable
-private fun HomeScreenDarkPreview() {
-    EchoPodTheme(darkTheme = true) {
-        HomeScreen(
-            state = sampleHomeUiState(),
-            layout = NavigationLayout.BottomBar,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-        )
-    }
-}
-
-@Preview(name = "Home · Empty", widthDp = 390, heightDp = 700)
-@Composable
-private fun HomeScreenEmptyPreview() {
-    EchoPodTheme(darkTheme = false) {
-        HomeScreen(
-            state = HomeUiState(isLoading = false, today = sampleHomeUiState().today),
-            layout = NavigationLayout.BottomBar,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-        )
-    }
-}
-
-@Preview(name = "Home · Medium · Light", widthDp = 616, heightDp = 1100)
-@Composable
-private fun HomeScreenMediumLightPreview() {
-    EchoPodTheme(darkTheme = false) {
-        HomeScreen(
-            state = sampleHomeUiState(),
-            layout = NavigationLayout.MediumRail,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-            horizontalPadding = 24.dp,
-        )
-    }
-}
-
-@Preview(name = "Home · Medium · Dark", widthDp = 616, heightDp = 1100)
-@Composable
-private fun HomeScreenMediumDarkPreview() {
-    EchoPodTheme(darkTheme = true) {
-        HomeScreen(
-            state = sampleHomeUiState(),
-            layout = NavigationLayout.MediumRail,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-            horizontalPadding = 24.dp,
-        )
-    }
-}
-
-@Preview(name = "Home · Expanded · Light", widthDp = 752, heightDp = 688)
-@Composable
-private fun HomeScreenExpandedLightPreview() {
-    EchoPodTheme(darkTheme = false) {
-        HomeScreen(
-            state = sampleHomeUiState(),
-            layout = NavigationLayout.ExpandedRail,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-        )
-    }
-}
-
-@Preview(name = "Home · Expanded · Dark", widthDp = 752, heightDp = 688)
-@Composable
-private fun HomeScreenExpandedDarkPreview() {
-    EchoPodTheme(darkTheme = true) {
-        HomeScreen(
-            state = sampleHomeUiState(),
-            layout = NavigationLayout.ExpandedRail,
-            onEvent = {},
-            modifier = Modifier.background(EchoPodTheme.colors.background),
-        )
-    }
 }

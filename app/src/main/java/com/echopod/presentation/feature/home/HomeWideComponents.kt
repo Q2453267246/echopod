@@ -105,6 +105,7 @@ internal fun SubscriptionGrid(
                         onClick = { onPodcastClick(podcast.podcastId) },
                         modifier = Modifier.weight(1f),
                         hasUpdate = podcast.hasUpdate,
+                        artworkUrl = podcast.artworkUrl
                     )
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }

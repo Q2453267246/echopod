@@ -1,5 +1,7 @@
 package com.echopod.presentation.feature.home
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,11 +68,15 @@ private val PaneMiniPlayerMargin = 12.dp
 private const val ExpandedSubscriptionColumns = 4
 private const val ExpandedSubscriptionRows = 2
 
+/** 右栏在"最新更新"和节目详情之间切换：页面切换 300ms。 */
+private const val PaneSwitchMillis = 300
+
 /**
  * Expanded 首页：左栏（固定的页头与整宽搜索框，下面滚动的继续收听、我的订阅 4 × 2）+ 右栏详情栏（最新更新 + 迷你播放器）。
  *
  * 外壳的"纸面"已经避开系统栏并裁好圆角，这里不再加 inset 留白。
  * 左栏是页面底色（纸面的 `background`），右栏是 `card` 底，中间 1dp `outline` 分隔线。
+ * 点击左栏订阅时，通过 [podcastPane] 在右栏展示详情，关闭后回到最新更新。
  * 两栏各自滚动；[listState]、[paneState] 由 [HomeScreen] 在分支之前创建。
  *
  * 默认按设计稿 392 : 360 切分；书本模式（[bookHinge] 不为 null）时左栏右边缘对齐铰链，见 [twoPaneSplit]。
@@ -86,6 +92,7 @@ internal fun HomeTwoPane(
     paneBottomPadding: Dp = 0.dp,
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     bookHinge: VerticalHinge? = null,
+    podcastPane: (@Composable (podcastId: String, bottomPadding: Dp) -> Unit)? = null,
 ) {
     var containerLeft by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(
@@ -113,17 +120,60 @@ internal fun HomeTwoPane(
             if (split.gap > 0f) {
                 Spacer(Modifier.width(with(density) { split.gap.toDp() }))
             }
-            LatestEpisodesPane(
-                state = state,
-                paneState = paneState,
-                onEvent = onEvent,
-                bottomPadding = paneBottomPadding,
+            DetailPaneSurface(
                 miniPlayer = paneMiniPlayer,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-            )
+            ) {
+                val selected = state.selectedPodcastId.takeIf { podcastPane != null }
+                Crossfade(targetState = selected, animationSpec = tween(PaneSwitchMillis), label = "homePane") { podcastId ->
+                    if (podcastId != null && podcastPane != null) {
+                        podcastPane(podcastId, PaneMiniPlayerMargin + paneBottomPadding)
+                    } else {
+                        LatestEpisodesList(
+                            state = state,
+                            paneState = paneState,
+                            onEvent = onEvent,
+                            bottomPadding = paneBottomPadding,
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+/**
+ * 右栏的外壳：`card` 底、左侧 1dp `outline` 分隔线，底部 [miniPlayer] 悬浮在内容上。
+ * 内容是"最新更新"或节目详情，两者都要自己在底部留出迷你播放器的高度。
+ */
+@Composable
+private fun DetailPaneSurface(
+    miniPlayer: (@Composable (Modifier) -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = EchoPodTheme.colors
+    Box(
+        modifier
+            .background(colors.card)
+            .drawBehind {
+                val x = 0.5.dp.toPx()
+                drawLine(
+                    colors.outline,
+                    Offset(x, 0f),
+                    Offset(x, size.height),
+                    strokeWidth = 1.dp.toPx()
+                )
+            },
+    ) {
+        content()
+        miniPlayer?.invoke(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(PaneMiniPlayerMargin),
+        )
     }
 }
 
@@ -219,78 +269,54 @@ private fun HomeListPane(
     }
 }
 
-/**
- * 右栏：最新更新（标题右侧"3 集未听"）+ 单集列表（新单集圆点、描边播放键、行间分隔线）；
- * 底部 [miniPlayer] 悬浮在列表上，列表底部留出 [bottomPadding]。
- */
+/** 右栏"最新更新"：标题右侧"3 集未听"+ 单集列表（新单集圆点、描边播放键、行间分隔线），底部留出 [bottomPadding]。 */
 @Composable
-private fun LatestEpisodesPane(
+private fun LatestEpisodesList(
     state: HomeUiState,
     paneState: LazyListState,
     onEvent: (HomeEvent) -> Unit,
     bottomPadding: Dp,
-    miniPlayer: (@Composable (Modifier) -> Unit)?,
-    modifier: Modifier = Modifier,
 ) {
     val colors = EchoPodTheme.colors
-    Box(
-        modifier
-            .background(colors.card)
-            .drawBehind {
-                val x = 0.5.dp.toPx()
-                drawLine(
-                    colors.outline,
-                    Offset(x, 0f),
-                    Offset(x, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-            },
+    LazyColumn(
+        state = paneState,
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(HomeLatestPaneTag),
+        contentPadding = PaddingValues(
+            start = DetailPaneHorizontal,
+            top = DetailPaneTop,
+            end = DetailPaneHorizontal,
+            bottom = PaneMiniPlayerMargin + bottomPadding,
+        ),
     ) {
-        LazyColumn(
-            state = paneState,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag(HomeLatestPaneTag),
-            contentPadding = PaddingValues(
-                start = DetailPaneHorizontal,
-                top = DetailPaneTop,
-                end = DetailPaneHorizontal,
-                bottom = PaneMiniPlayerMargin + bottomPadding,
-            ),
-        ) {
-            if (state.latestEpisodes.isNotEmpty()) {
-                item(key = "latest-header") {
-                    SectionHeader(
-                        title = stringResource(R.string.home_section_latest),
-                        hint = state.newEpisodeCount.takeIf { it > 0 }
-                            ?.let { stringResource(R.string.home_new_episode_count, it) },
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
-                }
-            }
-            items(state.latestEpisodes, key = { it.episodeId }) { episode ->
-                Column {
-                    EpisodeListItem(
-                        state = episode.toItemState(showNewDot = true),
-                        onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        trailing = {
-                            EpisodePlayButton(onClick = { onEvent(HomeEvent.PlayEpisodeClicked(episode.episodeId)) })
-                        },
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(colors.divider),
-                    )
-                }
+        if (state.latestEpisodes.isNotEmpty()) {
+            item(key = "latest-header") {
+                SectionHeader(
+                    title = stringResource(R.string.home_section_latest),
+                    hint = state.newEpisodeCount.takeIf { it > 0 }
+                        ?.let { stringResource(R.string.home_new_episode_count, it) },
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
             }
         }
-        miniPlayer?.invoke(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(PaneMiniPlayerMargin),
-        )
+        items(state.latestEpisodes, key = { it.episodeId }) { episode ->
+            Column {
+                EpisodeListItem(
+                    state = episode.toItemState(showNewDot = true),
+                    onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    trailing = {
+                        EpisodePlayButton(onClick = { onEvent(HomeEvent.PlayEpisodeClicked(episode.episodeId)) })
+                    },
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.divider),
+                )
+            }
+        }
     }
 }

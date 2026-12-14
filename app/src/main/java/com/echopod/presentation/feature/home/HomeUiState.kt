@@ -15,6 +15,7 @@ import java.time.LocalDate
  * @param newEpisodeCount Expanded 详情栏标题右侧"N 集未听"：最新更新里 [HomeEpisode.isNew] 的数量。
  * @param continueListening 继续收听；null 时不显示这一区块。
  * @param isRefreshing 正在下拉刷新（显示刷新指示器）。
+ * @param selectedPodcastId Expanded 右栏选中的节目，null 时显示最新更新。
  * @param refreshMessage 刷新提示：全部失败（通常是断网）时为"网络不可用"，下次刷新开始时清除。
  */
 @Immutable
@@ -27,7 +28,8 @@ data class HomeUiState(
     val subscriptions: List<HomeSubscription> = emptyList(),
     val latestEpisodes: List<HomeEpisode> = emptyList(),
     val isRefreshing: Boolean = false,
-    val refreshMessage: UiMessage? = null
+    val refreshMessage: UiMessage? = null,
+    val selectedPodcastId: String? = null,
 ) {
     /** 加载完且没有任何订阅：显示导入引导。 */
     val isEmpty: Boolean get() = !isLoading && subscriptions.isEmpty()
@@ -39,6 +41,7 @@ data class HomeSubscription(
     val podcastId: String,
     val title: String,
     val hasUpdate: Boolean,
+    val artworkUrl: String? = null
 )
 
 /**
@@ -96,10 +99,16 @@ sealed interface HomeEvent {
     /** "我的订阅"右上角的"全部 N ›"：切到"订阅" Tab。 */
     data object AllSubscriptionsClicked : HomeEvent
 
-    // ---- 内容点击：目标页还不存在，HomeRoute 暂不处理 ----
+    // ---- 内容点击 ----
 
-    /** 点"我的订阅"里的某个节目：打开节目详情（第 4 周，设计稿 PodcastDetail.dc.html）。 */
+    /**
+     * 点"我的订阅"里的某个节目：Compact / Medium 由 HomeRoute 打开节目详情页；
+     * Expanded 由 [HomeViewModel] 记下选中的节目，右栏换成节目详情。
+     */
     data class PodcastClicked(val podcastId: String) : HomeEvent
+
+    /** Expanded 右栏节目详情的关闭按钮（或在详情里取消订阅后）：右栏回到"最新更新"。 */
+    data object PodcastPaneClosed : HomeEvent
 
     /**
      * 点"最新更新"里的某一集（Compact 列表行、Medium 卡片、Expanded 右栏行）：打开单集详情（第 6 周）。

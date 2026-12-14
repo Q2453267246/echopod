@@ -28,7 +28,7 @@ internal fun buildHomeUiState(
         updatedPodcastCount = subscriptions.count { it.hasNewEpisodes },
         newEpisodeCount = episodes.count { it.isNew },
         continueListening = continueListening?.toContinueListening(),
-        subscriptions = subscriptions.map { HomeSubscription(it.id, it.title, it.hasNewEpisodes) },
+        subscriptions = subscriptions.map { HomeSubscription(it.id, it.title, it.hasNewEpisodes,it.artworkUrl) },
         latestEpisodes = episodes,
     )
 }
