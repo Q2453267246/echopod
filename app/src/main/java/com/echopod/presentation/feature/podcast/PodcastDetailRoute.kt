@@ -1,0 +1,103 @@
+package com.echopod.presentation.feature.podcast
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.echopod.R
+import com.echopod.core.designsystem.theme.EchoPodTheme
+
+/** Compact / Medium 的独立节目详情页，导航和迷你播放器由外壳管理。 */
+@Composable
+fun PodcastDetailRoute(
+    viewModel: PodcastDetailViewModel,
+    onBack: () -> Unit,
+    horizontalPadding: Dp,
+    bottomExtraPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    PodcastDetailContent(
+        state = state,
+        onEvent = rememberHostEventHandler(state, viewModel, onBack),
+        modifier = modifier
+            .fillMaxSize()
+            .background(EchoPodTheme.colors.background),
+        style = PodcastDetailStyle.Page,
+        navigation = PodcastDetailNavigation.Back,
+        horizontalPadding = horizontalPadding,
+        bottomPadding = bottomExtraPadding,
+    )
+}
+
+/**
+ * 嵌在栏里的节目详情
+ *
+ * @param onClose 关闭按钮、取消订阅完成后：宿主回到列表 / "最新更新"。
+ */
+@Composable
+fun PodcastDetailPane(
+    viewModel: PodcastDetailViewModel,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    navigation: PodcastDetailNavigation = PodcastDetailNavigation.Close,
+    bottomPadding: Dp = 0.dp,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    PodcastDetailContent(
+        state = state,
+        onEvent = rememberHostEventHandler(state, viewModel, onClose),
+        modifier = modifier,
+        style = PodcastDetailStyle.Pane,
+        navigation = navigation,
+        horizontalPadding = 20.dp,
+        bottomPadding = bottomPadding,
+    )
+}
+
+/** 详情页和右栏共用事件处理。取消订阅写库完成后关闭，播放和单集详情在第 5–6 周接入。 */
+@Composable
+private fun rememberHostEventHandler(
+    state: PodcastDetailUiState,
+    viewModel: PodcastDetailViewModel,
+    onClose: () -> Unit,
+): (PodcastDetailEvent) -> Unit {
+    val context = LocalContext.current
+    val shareTitle = stringResource(R.string.podcast_share_title)
+    val currentOnClose by rememberUpdatedState(onClose)
+    val header by rememberUpdatedState(state.header)
+
+    LaunchedEffect(state.isClosed) {
+        if (state.isClosed) currentOnClose()
+    }
+    return { event ->
+        when (event) {
+            PodcastDetailEvent.BackClicked -> currentOnClose()
+            PodcastDetailEvent.ShareClicked -> header?.let { context.shareFeed(it, shareTitle) }
+            is PodcastDetailEvent.PlayLatestClicked,
+            is PodcastDetailEvent.EpisodeClicked,
+            is PodcastDetailEvent.PlayEpisodeClicked -> Unit
+            else -> viewModel.onEvent(event)
+        }
+    }
+}
+
+/** 系统分享面板：节目名 + RSS 地址（别人可以直接导入）。 */
+private fun Context.shareFeed(header: PodcastHeader, chooserTitle: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, header.title)
+        putExtra(Intent.EXTRA_TEXT, "${header.title}\n${header.feedUrl}")
+    }
+    startActivity(Intent.createChooser(send, chooserTitle))
+}

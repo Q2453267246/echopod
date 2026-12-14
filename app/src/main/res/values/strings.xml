@@ -113,4 +113,33 @@
     <string name="import_action_subscribing">正在订阅…</string>
     <string name="import_action_retry">重试</string>
 
+
+
+    <!-- 节目详情（第 4 周） -->
+    <string name="action_back">返回</string>
+    <string name="action_share">分享</string>
+    <string name="player_replay">重新播放</string>
+    <string name="podcast_episode_count">%1$d 集</string>
+    <string name="podcast_frequency_daily">每天更新</string>
+    <string name="podcast_frequency_weekly">每周更新</string>
+    <string name="podcast_frequency_biweekly">双周更新</string>
+    <string name="podcast_frequency_monthly">每月更新</string>
+    <string name="podcast_frequency_irregular">不定期更新</string>
+    <string name="podcast_description_expand">展开</string>
+    <string name="podcast_description_collapse">收起</string>
+    <string name="podcast_play_latest">播放最新一集</string>
+    <string name="podcast_filter_all">全部</string>
+    <string name="podcast_filter_unplayed">未播放</string>
+    <string name="podcast_episode_meta">%1$s · %2$s</string>
+    <string name="podcast_episode_played">已播放</string>
+    <string name="podcast_episodes_empty">还没有单集</string>
+    <string name="podcast_episodes_all_played">这个节目的单集都听完了</string>
+    <string name="podcast_share_title">分享节目</string>
+    <string name="podcast_not_found_title">找不到这个节目</string>
+    <string name="podcast_not_found_message">它可能已经取消订阅了。</string>
+    <string name="podcast_unsubscribe_title">取消订阅「%1$s」？</string>
+    <string name="podcast_unsubscribe_message">单集和收听进度会保留，重新订阅后可以接着听。</string>
+    <string name="podcast_unsubscribe_confirm">取消订阅</string>
+
+
 </resources>
