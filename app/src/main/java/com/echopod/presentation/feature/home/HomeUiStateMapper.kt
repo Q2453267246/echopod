@@ -4,9 +4,10 @@ import com.echopod.core.common.time.relativeTimeOf
 import com.echopod.core.common.time.roundedMinutes
 import com.echopod.core.designsystem.component.EpisodeStatus
 import com.echopod.domain.playback.model.PlaybackProgress
-import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.Podcast
+import com.echopod.presentation.feature.common.inProgressFraction
+import com.echopod.presentation.feature.common.remainingMs
 import java.time.Instant
 import java.time.ZoneId
 
@@ -81,14 +82,3 @@ internal fun episodeStatusOf(progress: PlaybackProgress?): EpisodeStatus = when 
     progress?.isCompleted == true -> EpisodeStatus.Played
     else -> EpisodeStatus.None
 }
-
-
-/** 正在听的进度 0f..1f：有进度、未听完、位置 > 0、时长已知；否则 null（不显示进度条）。 */
-internal fun Episode.inProgressFraction(): Float? {
-    val p = progress ?: return null
-    if (p.isCompleted || p.positionMs <= 0 || durationMs <= 0) return null
-    return (p.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
-}
-
-private fun Episode.remainingMs(): Long =
-    (durationMs - (progress?.positionMs ?: 0)).coerceAtLeast(0)
