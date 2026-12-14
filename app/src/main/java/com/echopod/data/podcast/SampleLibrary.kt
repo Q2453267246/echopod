@@ -72,6 +72,7 @@ class SampleLibrary(now: Instant) {
         episodeCount = episodeCount,
         lastUpdatedAt = lastUpdatedAt,
         hasNewEpisodes = hasNew,
+        unplayedCount = if (hasNew) 1 else 0,
     )
 
     /** [playedAt] 不为 null 时生成收听进度：停在 [playedTo]，[completed] 表示已听完。 */

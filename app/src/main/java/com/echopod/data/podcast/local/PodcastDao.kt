@@ -29,6 +29,16 @@ interface PodcastDao {
     )
     fun observeSubscribed(): Flow<List<PodcastWithEpisodeCount>>
 
+    /** 一个已订阅的节目，统计规则同 [observeSubscribed]；不存在或已取消订阅时发射 null。 */
+    @Query(
+        """
+        SELECT p.*, $EPISODE_COUNT, $UNPLAYED_COUNT
+        FROM podcasts p
+        WHERE p.id = :id AND p.isSubscribed = 1
+        """,
+    )
+    fun observeSubscribedById(id: String): Flow<PodcastWithEpisodeCount?>
+
     @Query("SELECT * FROM podcasts WHERE id = :id")
     suspend fun getById(id: String): PodcastEntity?
 
@@ -45,8 +55,13 @@ interface PodcastDao {
     @Query("UPDATE podcasts SET lastRefreshFailed = :failed WHERE id = :id")
     suspend fun setRefreshFailed(id: String, failed: Boolean)
 
+    /** 打开节目详情，记录查看时间（epoch 毫秒）,清除更新圆点 */
+    @Query("UPDATE podcasts SET lastViewedAt = :viewedAt, hasNewEpisodes = 0 WHERE id = :id")
+    suspend fun markViewed(id: String, viewedAt: Long)
+
     companion object {
-        const val EPISODE_COUNT = "(SELECT COUNT(*) FROM episodes e WHERE e.podcastId = p.id) AS episodeCount"
+        const val EPISODE_COUNT =
+            "(SELECT COUNT(*) FROM episodes e WHERE e.podcastId = p.id) AS episodeCount"
 
         /** 设计决定 1：发布时间晚于上次查看、并且没有听完。没有进度记录时 `pp.isCompleted` 为 NULL。 */
         const val UNPLAYED_COUNT = """(SELECT COUNT(*) FROM episodes e

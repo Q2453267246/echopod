@@ -37,9 +37,15 @@ class FakePodcastRepository(
     override fun observeSubscriptions(): Flow<List<Podcast>> =
         podcastState.map { list -> list.filter { it.isSubscribed } }
 
+    override fun observePodcast(podcastId: String): Flow<Podcast?> {
+        return podcastState.map { list -> list.find { it.id == podcastId && it.isSubscribed } }
+    }
+
     override suspend fun fetchFeed(feedUrl: String): DataResult<FeedPreview> {
-        val podcast = podcastState.value.find { it.feedUrl == feedUrl } ?: return DataResult.Failure(
-            DataError.NotAFeed)
+        val podcast =
+            podcastState.value.find { it.feedUrl == feedUrl } ?: return DataResult.Failure(
+                DataError.NotAFeed
+            )
         return DataResult.Success(
             FeedPreview(
                 podcast = podcast,
@@ -60,6 +66,20 @@ class FakePodcastRepository(
 
     /** 不联网：总是成功、没有新单集。需要失败或新单集的测试用自己的假仓库。 */
     override suspend fun refresh(podcastId: String): DataResult<Int> = DataResult.Success(0)
+    override suspend fun markViewed(podcastId: String, at: Instant) {
+        podcastState.update { list ->
+            list.map {
+                if (it.id == podcastId) it.copy(
+                    hasNewEpisodes = false,
+                    unplayedCount = 0
+                ) else it
+            }
+        }
+    }
+
+    override suspend fun unsubscribe(podcastId: String) {
+        podcastState.update { list -> list.map { if (it.id == podcastId) it.copy(isSubscribed = false) else it } }
+    }
 
     override fun observeLatestEpisodes(limit: Int): Flow<List<Episode>> =
         combine(podcastState, episodeState) { podcasts, episodes ->
@@ -77,4 +97,10 @@ class FakePodcastRepository(
                 .sortedByDescending { it.progress!!.lastPlayedAt }
                 .take(limit)
         }
+
+    override fun observeEpisodes(podcastId: String): Flow<List<Episode>> =
+        episodeState.map { episodes ->
+            episodes.filter { it.podcastId == podcastId }.sortedByDescending { it.publishedAt }
+        }
+
 }

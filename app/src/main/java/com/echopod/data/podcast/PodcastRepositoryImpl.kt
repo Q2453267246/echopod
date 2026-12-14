@@ -20,6 +20,7 @@ import com.echopod.domain.podcast.repository.PodcastRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,6 +39,10 @@ class PodcastRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun observePodcast(podcastId: String): Flow<Podcast?> {
+        return podcastDao.observeSubscribedById(podcastId).map { it?.toDomain() }
+    }
+
     override fun observeLatestEpisodes(limit: Int): Flow<List<Episode>> {
         return episodeDao.observeLatest(limit)
             .map { list -> list.map(EpisodeWithProgress::toDomain) }
@@ -46,6 +51,12 @@ class PodcastRepositoryImpl @Inject constructor(
     override fun observeRecentlyPlayed(limit: Int): Flow<List<Episode>> {
         return episodeDao.observeRecentlyPlayed(limit)
             .map { list -> list.map(EpisodeWithProgress::toDomain) }
+    }
+
+    override fun observeEpisodes(podcastId: String): Flow<List<Episode>> {
+        return episodeDao.observeByPodcast(podcastId).map { list ->
+            list.map(EpisodeWithProgress::toDomain)
+        }
     }
 
     override suspend fun fetchFeed(feedUrl: String): DataResult<FeedPreview> {
@@ -90,6 +101,14 @@ class PodcastRepositoryImpl @Inject constructor(
                 DataResult.Success(newCount)
             }
         }
+    }
+
+    override suspend fun markViewed(podcastId: String, at: Instant) {
+        podcastDao.markViewed(podcastId,at.toEpochMilli())
+    }
+
+    override suspend fun unsubscribe(podcastId: String) {
+        podcastDao.setSubscribed(podcastId,false)
     }
 
     /**

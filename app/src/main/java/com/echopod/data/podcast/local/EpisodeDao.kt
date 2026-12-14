@@ -45,6 +45,18 @@ interface EpisodeDao {
     @Query("SELECT id FROM episodes WHERE podcastId = :podcastId")
     suspend fun getIds(podcastId: String): List<String>
 
+    /** 某个节目的全部单集，按发布时间从新到旧；带收听进度。 */
+    @Query(
+        """
+        SELECT e.*, $PROGRESS_COLUMNS
+        FROM episodes e
+        LEFT JOIN playback_progress pp ON pp.episodeId = e.id
+        WHERE e.podcastId = :podcastId
+        ORDER BY e.publishedAt DESC
+        """,
+    )
+    fun observeByPodcast(podcastId: String): Flow<List<EpisodeWithProgress>>
+
     /** 插入或更新；不会删除旧行，所以已有的收听进度保留（见 [PodcastDao.upsert] 的说明）。 */
     @Upsert
     suspend fun upsertAll(episodes: List<EpisodeEntity>)
