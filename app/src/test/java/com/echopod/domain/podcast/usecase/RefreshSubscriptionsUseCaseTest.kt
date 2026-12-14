@@ -81,6 +81,10 @@ class RefreshSubscriptionsUseCaseTest {
         var maxInFlight = 0
         private var inFlight = 0
 
+        override fun observePodcast(podcastId: String): Flow<Podcast?> = error("不应该调用")
+        override suspend fun markViewed(podcastId: String, at: Instant) = error("不应该调用")
+        override suspend fun unsubscribe(podcastId: String) = error("不应该调用")
+
         override fun observeSubscriptions(): Flow<List<Podcast>> = flowOf(
             ids.map { Podcast(id = it, feedUrl = "https://example.com/$it.xml", title = it, author = "", lastUpdatedAt = Instant.EPOCH) },
         )

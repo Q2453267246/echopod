@@ -84,6 +84,20 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun observeByPodcast_thisPodcastOnly_newestFirst_withProgress_evenIfUnsubscribed() = runTest {
+        podcastDao.upsert(podcast("a", subscribed = false))
+        podcastDao.upsert(podcast("b", subscribed = true))
+        episodeDao.upsertAll(listOf(episode("a1", "a", 1), episode("a2", "a", 2), episode("b1", "b", 3)))
+        db.playbackProgressDao().upsert(progress("a1", lastPlayedAt = 10))
+
+        val episodes = episodeDao.observeByPodcast("a").first()
+
+        assertEquals(listOf("a2", "a1"), episodes.map { it.episode.id })
+        assertEquals(30_000L, episodes.last().progress?.positionMs)
+        assertNull(episodes.first().progress)
+    }
+
+    @Test
     fun deletePodcast_cascadesToEpisodesAndProgress() = runTest {
         podcastDao.upsert(podcast("a", subscribed = true))
         episodeDao.upsertAll(listOf(episode("a1", "a", 1)))

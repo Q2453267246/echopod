@@ -1,6 +1,8 @@
 package com.echopod.presentation.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -10,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,15 +25,21 @@ import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
+import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
+import com.echopod.domain.podcast.usecase.ObserveEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
+import com.echopod.domain.podcast.usecase.ObservePodcastUseCase
 import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
 import com.echopod.domain.podcast.usecase.PreviewFeedUseCase
 import com.echopod.domain.podcast.usecase.RefreshSubscriptionsUseCase
 import com.echopod.domain.podcast.usecase.SubscribeUseCase
+import com.echopod.domain.podcast.usecase.UnsubscribeUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
+import com.echopod.presentation.feature.home.HomeLatestPaneTag
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportViewModel
+import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 import com.echopod.testing.onNavItem
 import com.echopod.testing.str
@@ -53,15 +63,34 @@ class EchoPodAppTest {
     /** 列表索引：0 顶部 Spacer、1 标题，第 n 项位于索引 n + 1。 */
     private fun indexOfItem(n: Int) = n + 1
 
+    /** 首页和节目详情共用一个样本仓库：在详情里取消订阅，首页能看到变化。 */
+    private val podcastRepository = FakePodcastRepository()
+
     /** 首页 ViewModel：样本数据 + 系统时钟，同样不经过 Hilt。 */
     private fun createHomeViewModel(): HomeViewModel {
-        val repository = FakePodcastRepository()
+        val repository = podcastRepository
         return HomeViewModel(
             observeSubscriptions = ObserveSubscriptionsUseCase(repository),
             observeLatestEpisodes = ObserveLatestEpisodesUseCase(repository, repository),
             observeContinueListening = ObserveContinueListeningUseCase(repository, repository),
             refreshSubscriptions = RefreshSubscriptionsUseCase(repository),
             clock = Clock.systemDefaultZone(),
+            savedStateHandle = SavedStateHandle(),
+        )
+    }
+
+    /** 节目详情 ViewModel：同样不经过 Hilt，辅助注入的 podcastId 直接传给构造函数。 */
+    private fun createPodcastDetailViewModel(podcastId: String): PodcastDetailViewModel {
+        val repository = podcastRepository
+        val clock = Clock.systemDefaultZone()
+        return PodcastDetailViewModel(
+            podcastId = podcastId,
+            savedStateHandle = SavedStateHandle(),
+            observePodcast = ObservePodcastUseCase(repository),
+            observeEpisodes = ObserveEpisodesUseCase(repository),
+            markPodcastViewed = MarkPodcastViewedUseCase(repository, repository, clock),
+            unsubscribe = UnsubscribeUseCase(repository),
+            clock = clock,
         )
     }
 
@@ -95,6 +124,7 @@ class EchoPodAppTest {
                 viewModel = viewModel,
                 homeViewModel = { viewModel { createHomeViewModel() } },
                 importViewModel = { viewModel { createImportViewModel() } },
+                podcastDetailViewModel = { id -> viewModel(key = "podcast:$id") { createPodcastDetailViewModel(id) } },
             )
         }
     }
@@ -186,5 +216,71 @@ class EchoPodAppTest {
         // 订阅页还没有详情栏，外壳在 Expanded 不悬浮迷你播放器
         rule.onNavItem(subscriptions).performClick()
         rule.onNodeWithContentDescription(str(R.string.player_pause)).assertDoesNotExist()
+    }
+
+    @Test
+    fun compact_openPodcast_hidesBottomBar_backRestoresIt() {
+        setApp()
+
+        rule.onNodeWithText("代码与咖啡").performClick()
+
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+        rule.onNavItem(home).assertDoesNotExist()   // 二级页隐藏底部导航栏
+
+        rule.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+
+        rule.onNavItem(home).assertIsSelected()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertDoesNotExist()
+    }
+
+    @Test
+    fun compact_unsubscribe_cancelStays_confirmReturnsAndRemovesPodcast() {
+        setApp()
+        rule.onNodeWithText("代码与咖啡").performClick()
+        rule.onNodeWithText(str(R.string.action_subscribed)).performClick()
+        rule.onNodeWithText(str(R.string.action_cancel)).performClick()
+        rule.onNodeWithText(str(R.string.action_subscribed)).performClick()
+        rule.onNodeWithText(str(R.string.podcast_unsubscribe_confirm)).performClick()
+
+        rule.onNavItem(home).assertIsSelected()
+        rule.onNodeWithText("代码与咖啡").assertDoesNotExist()
+    }
+
+    @Test
+    fun medium_switchingTabsRestoresPodcast_reselectingHomeClosesIt() {
+        val shell = createViewModel()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(704.dp, 840.dp))) {
+                TestApp(shell, NavigationLayout.MediumRail)
+            }
+        }
+        rule.onNodeWithText("代码与咖啡").performClick()
+        rule.onNavItem(home).assertIsSelected()
+        rule.onNavItem(subscriptions).performClick()
+        rule.onNavItem(home).performClick()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+
+        rule.onNavItem(home).performClick()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertDoesNotExist()
+        rule.onNodeWithText("代码与咖啡").assertIsDisplayed()
+    }
+
+    @Test
+    fun expanded_openAndClosePodcast_swapsRightPaneAndKeepsMiniPlayer() {
+        val shell = createViewModel()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(880.dp, 760.dp))) {
+                TestApp(shell, NavigationLayout.ExpandedRail)
+            }
+        }
+        rule.onNodeWithTag(HomeLatestPaneTag).assertIsDisplayed()
+        rule.onNodeWithText("代码与咖啡").performClick()
+        rule.onNodeWithTag(HomeLatestPaneTag).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
+
+        rule.onNodeWithContentDescription(str(R.string.action_close)).performClick()
+        rule.onNodeWithTag(HomeLatestPaneTag).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertDoesNotExist()
     }
 }

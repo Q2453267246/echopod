@@ -208,6 +208,10 @@ class ImportViewModelTest {
             pending!!.complete(result)
         }
 
+        override fun observePodcast(podcastId: String): Flow<Podcast?> = emptyFlow()
+        override suspend fun markViewed(podcastId: String, at: Instant) = error("导入不打开详情")
+        override suspend fun unsubscribe(podcastId: String) = error("导入不取消订阅")
+
         override fun observeSubscriptions(): Flow<List<Podcast>> = emptyFlow()
 
         override suspend fun fetchFeed(feedUrl: String): DataResult<FeedPreview> {

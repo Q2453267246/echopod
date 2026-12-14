@@ -1,5 +1,6 @@
 package com.echopod.presentation.feature.home
 
+import androidx.lifecycle.SavedStateHandle
 import com.echopod.R
 import com.echopod.core.common.message.UiMessage
 import com.echopod.core.common.result.DataError
@@ -57,6 +58,7 @@ class HomeViewModelTest {
     private fun createViewModel(
         repo: FakePodcastRepository = FakePodcastRepository(SampleLibrary(now)),
         refreshRepo: PodcastRepository = repo,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ) =
         HomeViewModel(
             observeSubscriptions = ObserveSubscriptionsUseCase(repo),
@@ -64,6 +66,7 @@ class HomeViewModelTest {
             observeContinueListening = ObserveContinueListeningUseCase(repo, repo),
             refreshSubscriptions = RefreshSubscriptionsUseCase(refreshRepo),
             clock = clock,
+            savedStateHandle = savedStateHandle,
         )
 
     @Test
@@ -205,5 +208,23 @@ class HomeViewModelTest {
         viewModel.onEvent(HomeEvent.Refresh)
 
         assertNull(viewModel.uiState.value.refreshMessage)
+    }
+
+    @Test
+    fun podcastClicked_selectsPaneAndSurvivesRecreation_closeClears() = runTest {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(savedStateHandle = savedState)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        viewModel.onEvent(HomeEvent.PodcastClicked("night-radio"))
+        assertEquals("night-radio", viewModel.uiState.value.selectedPodcastId)
+
+        // 进程重建：同一个 SavedStateHandle 交给新的 ViewModel，右栏还是这个节目
+        val recreated = createViewModel(savedStateHandle = savedState)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { recreated.uiState.collect {} }
+        assertEquals("night-radio", recreated.uiState.value.selectedPodcastId)
+
+        recreated.onEvent(HomeEvent.PodcastPaneClosed)
+        assertNull(recreated.uiState.value.selectedPodcastId)
     }
 }

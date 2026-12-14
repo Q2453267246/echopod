@@ -4,10 +4,13 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.echopod.data.local.EchoPodDatabase
+import com.echopod.data.playback.local.PlaybackProgressEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -51,6 +54,33 @@ class PodcastDaoTest {
         podcastDao.upsert(podcast("a", subscribed = true))
 
         assertEquals(1, podcastDao.observeSubscribed().first().single().episodeCount)
+    }
+
+    @Test
+    fun observeSubscribedById_unsubscribedOrUnknown_emitsNull() = runTest {
+        podcastDao.upsert(podcast("a", subscribed = true))
+        assertEquals("a", podcastDao.observeSubscribedById("a").first()?.podcast?.id)
+
+        podcastDao.setSubscribed("a", subscribed = false)
+
+        assertNull(podcastDao.observeSubscribedById("a").first())
+        assertNull(podcastDao.observeSubscribedById("x").first())
+    }
+
+    @Test
+    fun markViewed_clearsDotAndUnplayedCount() = runTest {
+        podcastDao.upsert(podcast("a", subscribed = true).copy(hasNewEpisodes = true))
+        db.episodeDao().upsertAll(listOf(episode("a1", "a", 10), episode("a2", "a", 20), episode("a3", "a", 30)))
+        // 听完的不算未听
+        db.playbackProgressDao().upsert(PlaybackProgressEntity("a3", 60_000, isCompleted = true, lastPlayedAt = 1))
+        assertEquals(2, podcastDao.observeSubscribedById("a").first()!!.unplayedCount)
+
+        podcastDao.markViewed("a", viewedAt = 15)
+
+        val viewed = podcastDao.observeSubscribedById("a").first()!!
+        assertFalse(viewed.podcast.hasNewEpisodes)
+        assertEquals(15L, viewed.podcast.lastViewedAt)
+        assertEquals(1, viewed.unplayedCount)    // 只剩 15 之后发布、没听完的 a2
     }
 
     @Test

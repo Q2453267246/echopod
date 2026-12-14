@@ -59,7 +59,11 @@ class HomeScreenTest {
     private fun setHome(state: HomeUiState = sample) {
         rule.setContent {
             EchoPodTheme {
-                HomeScreen(state = state, layout = NavigationLayout.BottomBar, onEvent = { events += it })
+                HomeScreen(
+                    state = state,
+                    layout = NavigationLayout.BottomBar,
+                    onEvent = { events += it },
+                )
             }
         }
     }
@@ -246,7 +250,11 @@ class HomeScreenTest {
         var state by mutableStateOf(HomeUiState())
         rule.setContent {
             EchoPodTheme {
-                HomeScreen(state = state, layout = NavigationLayout.BottomBar, onEvent = { events += it })
+                HomeScreen(
+                    state = state,
+                    layout = NavigationLayout.BottomBar,
+                    onEvent = { events += it },
+                )
             }
         }
         rule.waitForIdle()
