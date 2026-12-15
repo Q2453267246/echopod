@@ -48,6 +48,7 @@ import com.echopod.core.designsystem.component.EpisodePlayButton
 import com.echopod.core.designsystem.component.SectionHeader
 import com.echopod.core.designsystem.component.WideCardSize
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.presentation.feature.common.NoSubscriptionsState
 
 /** UI 测试定位 Expanded 右栏（最新更新）用的标签。左栏沿用 [HomeListTag]。 */
 internal const val HomeLatestPaneTag = "home_latest_pane"
@@ -229,7 +230,7 @@ private fun HomeListPane(
             ) {
                 if (state.isEmpty) {
                     item(key = "empty") {
-                        HomeEmptyState(onImportClick = { onEvent(HomeEvent.ImportClicked) })
+                        NoSubscriptionsState(onImportClick = { onEvent(HomeEvent.ImportClicked) })
                     }
                 }
                 state.continueListening?.let { item ->

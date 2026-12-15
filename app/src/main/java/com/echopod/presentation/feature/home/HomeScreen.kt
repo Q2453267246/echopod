@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.echopod.R
@@ -61,6 +60,7 @@ import com.echopod.core.designsystem.component.InlineBanner
 import com.echopod.core.designsystem.component.PodcastGridItem
 import com.echopod.core.designsystem.component.SectionHeader
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.presentation.feature.common.NoSubscriptionsState
 import com.echopod.presentation.feature.common.durationText
 import com.echopod.presentation.feature.common.relativeTimeText
 
@@ -193,7 +193,7 @@ private fun HomeSingleColumn(
                 }
                 if (state.isEmpty) {
                     item(key = "empty") {
-                        HomeEmptyState(
+                        NoSubscriptionsState(
                             onImportClick = { onEvent(HomeEvent.ImportClicked) },
                             modifier = Modifier.padding(horizontal = horizontalPadding),
                         )
@@ -419,49 +419,6 @@ private fun SearchButton(onClick: () -> Unit) {
             contentDescription = stringResource(R.string.action_search),
             modifier = Modifier.size(22.dp),
             tint = colors.textPrimary,
-        )
-    }
-}
-
-/**
- * 没有订阅时的导入引导。设计稿没有这个状态，按 Quiet Paper 组合：
- * 订阅图标 48（`textSecondary`）+ 标题（`titleMedium`）+ 说明（`bodyMedium`）+ 墨色"导入播客"按钮。
- * Medium / Expanded 页头没有"导入"按钮，这里的按钮是首页唯一的导入入口（Rail 的 + 之外）。
- */
-@Composable
-internal fun HomeEmptyState(onImportClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = EchoPodTheme.colors
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 64.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_nav_subscriptions),
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = colors.textSecondary,
-        )
-        Text(
-            text = stringResource(R.string.home_empty_title),
-            modifier = Modifier.padding(top = 16.dp),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-        )
-        Text(
-            text = stringResource(R.string.home_empty_message),
-            modifier = Modifier.padding(top = 6.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-        EchoPodButton(
-            text = stringResource(R.string.action_import_podcast),
-            onClick = onImportClick,
-            modifier = Modifier.padding(top = 20.dp),
-            variant = ButtonVariant.Ink,
-            leadingIcon = R.drawable.ic_add,
         )
     }
 }
