@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +30,7 @@ import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportRoute
 import com.echopod.presentation.feature.importing.ImportViewModel
 import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
+import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
 import com.echopod.presentation.navigation.EchoPodNavHost
 import com.echopod.presentation.navigation.defaultPodcastDetailViewModel
@@ -57,6 +60,7 @@ fun EchoPodApp(
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
     importViewModel: @Composable () -> ImportViewModel = { hiltViewModel() },
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
+    subscriptionsViewModel: @Composable () -> SubscriptionsViewModel = { hiltViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val destinations = appState.topLevelDestinations
@@ -66,6 +70,8 @@ fun EchoPodApp(
     val selectedIndex = destinations.indexOf(appState.currentTopLevelDestination)
     // 两个导入入口（Compact 首页按钮、Rail FAB）发同一个事件
     val onImportClick = { viewModel.onEvent(MainShellEvent.ImportClicked) }
+    // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告
+    var subscriptionDetailVisible by rememberSaveable { mutableStateOf(false) }
 
     EchoPodAppShell(
         navigationLayout = appState.navigationLayout,
@@ -73,7 +79,7 @@ fun EchoPodApp(
         selectedIndex = selectedIndex,
         onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
         onImportClick = onImportClick,
-        showNavigationBar = appState.isTopLevelDestination,
+        showNavigationBar = appState.isTopLevelDestination  && !subscriptionDetailVisible,
         miniPlayer = { layout ->
             val style = miniPlayerStyleFor(layout)
             val nowPlaying = uiState.nowPlaying
@@ -117,6 +123,8 @@ fun EchoPodApp(
             hasMiniPlayer = uiState.nowPlaying != null,
             homeViewModel = homeViewModel,
             podcastDetailViewModel = podcastDetailViewModel,
+            subscriptionsViewModel = subscriptionsViewModel,
+            onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
             // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
             paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
                 { modifier ->

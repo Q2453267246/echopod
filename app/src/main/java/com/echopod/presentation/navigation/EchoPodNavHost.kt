@@ -19,7 +19,8 @@ import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.podcast.PodcastDetailRoute
 import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.feature.profile.ProfileScreen
-import com.echopod.presentation.feature.subscriptions.SubscriptionsScreen
+import com.echopod.presentation.feature.subscriptions.SubscriptionsRoute
+import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.shell.MiniPlayerStyle
 import com.echopod.presentation.shell.miniPlayerStyleFor
 
@@ -61,6 +62,8 @@ fun EchoPodNavHost(
     hasMiniPlayer: Boolean = false,
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
+    subscriptionsViewModel: @Composable () -> SubscriptionsViewModel = { hiltViewModel() },
+    onSubscriptionDetailVisibleChange: (Boolean) -> Unit = {},
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -122,7 +125,15 @@ fun EchoPodNavHost(
             DiscoverScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = bottomExtraPadding)
         }
         composable<SubscriptionsRoute> {
-            SubscriptionsScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = bottomExtraPadding)
+            SubscriptionsRoute(
+                viewModel = subscriptionsViewModel(),
+                layout = layout,
+                onImportClick = onImportClick,
+                onDetailVisibleChange = onSubscriptionDetailVisibleChange,
+                podcastDetailViewModel = podcastDetailViewModel,
+                horizontalPadding = horizontalPadding,
+                bottomExtraPadding = bottomExtraPadding,
+            )
         }
         composable<ProfileRoute> {
             ProfileScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = bottomExtraPadding)

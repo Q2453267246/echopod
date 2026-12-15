@@ -142,4 +142,14 @@
     <string name="podcast_unsubscribe_confirm">取消订阅</string>
 
 
+    <!-- 订阅页 -->
+    <string name="subscriptions_stats">%1$d 个节目 · %2$d 集未听</string>
+    <string name="subscriptions_filter_all">全部</string>
+    <string name="subscriptions_filter_updated">有更新</string>
+    <string name="subscriptions_sort">排序</string>
+    <string name="subscriptions_sort_recent">最近更新</string>
+    <string name="subscriptions_sort_name">名称</string>
+    <string name="subscriptions_refresh">刷新全部</string>
+    <string name="subscriptions_refresh_failed">刷新失败 · 显示缓存</string>
+
 </resources>
