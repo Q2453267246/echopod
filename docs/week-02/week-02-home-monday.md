@@ -98,7 +98,7 @@ app/src/
 | `ObserveSubscriptionsUseCase.kt` | `app/src/main/java/com/echopod/domain/podcast/usecase/ObserveSubscriptionsUseCase.kt` | `com.echopod.domain.podcast.usecase` | 新建 | Step 3 |
 | `ObserveLatestEpisodesUseCase.kt` | `app/src/main/java/com/echopod/domain/podcast/usecase/ObserveLatestEpisodesUseCase.kt` | `com.echopod.domain.podcast.usecase` | 新建 | Step 3 |
 | `ObserveContinueListeningUseCase.kt` | `app/src/main/java/com/echopod/domain/podcast/usecase/ObserveContinueListeningUseCase.kt` | `com.echopod.domain.podcast.usecase` | 新建 | Step 3 |
-| `SampleLibrary.kt` | `app/src/main/java/com/echopod/data/podcast/SampleLibrary.kt` | `com.echopod.data.podcast` | 新建 | Step 4 |
+| `**SampleLibrary.kt` | `app/src/main/java/com/echopod/data/podcast/SampleLibrary.kt` | `com.echopod.data.podcast` | 新建 | Step 4 |
 | `FakePodcastRepository.kt` | `app/src/main/java/com/echopod/data/podcast/FakePodcastRepository.kt` | `com.echopod.data.podcast` | 新建 | Step 4 |
 | `PodcastModule.kt` | `app/src/main/java/com/echopod/di/PodcastModule.kt` | `com.echopod.di` | 新建 | Step 5 |
 | `HomeUseCasesTest.kt` | `app/src/test/java/com/echopod/domain/podcast/usecase/HomeUseCasesTest.kt` | `com.echopod.domain.podcast.usecase` | 新建 | Step 6 |

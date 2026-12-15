@@ -13,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.adaptive.rememberBookModeHinge
+import com.echopod.core.designsystem.component.NavigationBarContainerHeight
 import com.echopod.presentation.feature.discover.DiscoverScreen
 import com.echopod.presentation.feature.home.HomeRoute
 import com.echopod.presentation.feature.home.HomeViewModel
@@ -51,6 +52,7 @@ val defaultPodcastDetailViewModel: @Composable (String) -> PodcastDetailViewMode
  *
  * @param onImportClick 首页标题栏"导入"按钮的点击（仅 Compact 显示），与 Rail FAB 发同一个事件。
  * @param hasMiniPlayer 当前是否显示悬浮迷你播放器；为 true 时列表底部额外留出播放器高度。
+ *   Compact 一级页面还会额外留出底部导航栏的高度（导航栏浮在内容上方）。
  * @param homeViewModel 获取首页 ViewModel 的工厂函数；默认在首页目的地内通过 `hiltViewModel()` 获取，UI 测试中可替换为手动构造的实例。
  * @param podcastDetailViewModel 获取节目详情 ViewModel，UI 测试可替换为手动构造的实例。
  * @param paneMiniPlayer Expanded 下放在页面详情栏底部的迷你播放器（外壳不悬浮）；没有在播时为 null。
@@ -77,6 +79,10 @@ fun EchoPodNavHost(
     // 迷你播放器占位高度与 MiniPlayerStyle 同源；Expanded 返回 null → 0dp
     val bottomExtraPadding =
         if (hasMiniPlayer) miniPlayerStyleFor(layout)?.reservedHeight ?: 0.dp else 0.dp
+    // Compact：外壳的底部导航栏浮在内容上方，显示它的一级页面在底部额外让出它的高度；
+    // 二级页（节目详情、订阅页单栏详情）导航栏已隐藏，只留迷你播放器
+    val topLevelBottomPadding = bottomExtraPadding +
+        if (layout == NavigationLayout.BottomBar) NavigationBarContainerHeight else 0.dp
     NavHost(
         navController = appState.navController,
         startDestination = HomeRoute,
@@ -100,7 +106,7 @@ fun EchoPodNavHost(
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {
                     MiniPlayerStyle.Pane.reservedHeight
                 } else {
-                    bottomExtraPadding
+                    topLevelBottomPadding
                 },
                 paneMiniPlayer = paneMiniPlayer,
                 bookHinge = bookHinge,
@@ -122,7 +128,7 @@ fun EchoPodNavHost(
         }
 
         composable<DiscoverRoute> {
-            DiscoverScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = bottomExtraPadding)
+            DiscoverScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = topLevelBottomPadding)
         }
         composable<SubscriptionsRoute> {
             SubscriptionsRoute(
@@ -132,11 +138,12 @@ fun EchoPodNavHost(
                 onDetailVisibleChange = onSubscriptionDetailVisibleChange,
                 podcastDetailViewModel = podcastDetailViewModel,
                 horizontalPadding = horizontalPadding,
-                bottomExtraPadding = bottomExtraPadding,
+                bottomExtraPadding = topLevelBottomPadding,
+                detailBottomExtraPadding = bottomExtraPadding,
             )
         }
         composable<ProfileRoute> {
-            ProfileScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = bottomExtraPadding)
+            ProfileScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = topLevelBottomPadding)
         }
     }
 }

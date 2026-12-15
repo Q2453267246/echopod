@@ -86,7 +86,7 @@ private val MediumSearchBarWidth = 240.dp
  * - [NavigationLayout.MediumRail]：页头常驻搜索框、无"导入"（Rail 有 +）、宽版继续收听卡片、订阅 5 列一行、最新更新两列卡片。
  * - [NavigationLayout.ExpandedRail]：双栏，见 [HomeTwoPane]。
  *
- * @param bottomExtraPadding 列表底部额外留白：Compact / Medium 是外壳悬浮迷你播放器的高度；
+ * @param bottomExtraPadding 列表底部额外留白：Compact 是迷你播放器 + 浮在内容上的底部导航栏的高度，Medium 是迷你播放器的高度；
  *   Expanded 是详情栏底部迷你播放器（[paneMiniPlayer]）的高度，只加在右栏。
  * @param paneMiniPlayer Expanded 详情栏底部的迷你播放器，由外壳提供（首页不依赖播放状态）；没有在播时为 null。
  *   Compact / Medium 不用：迷你播放器由外壳悬浮在内容区底部。

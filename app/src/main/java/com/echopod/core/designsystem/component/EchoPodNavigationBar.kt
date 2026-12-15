@@ -12,6 +12,13 @@ import com.echopod.R
 import com.echopod.core.designsystem.theme.EchoPodTheme
 
 /**
+ * 底部导航栏的容器高度（M3 NavigationBar 默认值），不含系统手势条 inset。
+ *
+ * 外壳把导航栏浮在内容上方，一级页面要在列表底部让出这段高度（手势条由页面自己的 inset 处理）。
+ */
+val NavigationBarContainerHeight = 80.dp
+
+/**
  * Compact（< 600dp）底部导航栏。
  *
  * 设计稿：PNG/01-手机/01-首页.png，HTML：Main.dc.html

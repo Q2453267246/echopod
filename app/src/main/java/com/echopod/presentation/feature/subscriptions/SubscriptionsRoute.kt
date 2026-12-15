@@ -21,6 +21,8 @@ import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
  * 这时通过 [onDetailVisibleChange] 让外壳隐藏底部栏；离开订阅页（切 Tab）时报告 false。
  *
  * @param podcastDetailViewModel 详情用的 ViewModel，和首页同一个工厂（参数是节目 id）。
+ * @param bottomExtraPadding 网格 / Medium 卡片的底部留白：迷你播放器 + Compact 底部导航栏。
+ * @param detailBottomExtraPadding Compact 单栏详情的底部留白：导航栏已隐藏，只有迷你播放器。
  */
 @Composable
 fun SubscriptionsRoute(
@@ -31,6 +33,7 @@ fun SubscriptionsRoute(
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel,
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
+    detailBottomExtraPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -56,7 +59,7 @@ fun SubscriptionsRoute(
                 viewModel = podcastDetailViewModel(podcastId),
                 onBack = { viewModel.onEvent(SubscriptionsEvent.DetailClosed) },
                 horizontalPadding = horizontalPadding,
-                bottomExtraPadding = bottomExtraPadding,
+                bottomExtraPadding = detailBottomExtraPadding,
             )
         },
         podcastPane = { podcastId, paneModifier ->

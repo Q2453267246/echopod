@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -42,7 +42,7 @@ internal const val TopLevelListTag = "top_level_list"
  *
  * Insets 说明：列表首尾各放一个 Spacer，高度分别为 windowInsetsTopHeight / windowInsetsBottomHeight。
  * 这两个修饰符会扣除外壳已经消费的 insets（见 EchoPodAppShell）：
- * - Compact：顶部留出状态栏；底部手势条已由导航栏处理 → 0；
+ * - Compact：顶部留出状态栏，底部留出手势条（导航栏浮在上方，它的高度由调用方加进 bottomExtraPadding）；
  * - Medium：顶部留出状态栏，底部留出手势条；
  * - Expanded：纸面已避开系统栏 → 都为 0。
  * 列表内容可以滚动到状态栏后面，符合 edge-to-edge。迷你播放器的留白在 Step 10 补充。

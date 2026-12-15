@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -51,6 +52,8 @@ class EchoPodAppShellTest {
     // 外部状态：测试中直接修改，外壳随之重组（模拟窗口宽度变化 / ViewModel 更新）
     private var layout by mutableStateOf(NavigationLayout.BottomBar)
     private var selectedIndex by mutableIntStateOf(0)
+    private var showNavigationBar by mutableStateOf(true)
+    private var contentHeight = 0
     private val clickedIndices = mutableListOf<Int>()
     private var contentCreations = 0
 
@@ -70,11 +73,12 @@ class EchoPodAppShellTest {
                         selectedIndex = index
                     },
                     onImportClick = {},
+                    showNavigationBar = showNavigationBar,
                     miniPlayer = miniPlayer,
                 ) {
                     // content 每被重新创建一次，remember 就会再执行一次
                     remember { contentCreations++ }
-                    Box(Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().onSizeChanged { contentHeight = it.height })
                 }
             }
         }
@@ -160,5 +164,23 @@ class EchoPodAppShellTest {
 
         switchTo(NavigationLayout.ExpandedRail)
         rule.onNodeWithContentDescription(pause).assertDoesNotExist()
+    }
+
+    @Test
+    fun bottomBar_hideAndShow_keepsContentHeight() {
+        setShell(NavigationLayout.BottomBar)
+        val heightWithBar = contentHeight
+
+        showNavigationBar = false
+        rule.waitForIdle()
+        labels.forEach { rule.onNavItem(it).assertDoesNotExist() }
+        // 导航栏浮在内容上方：隐藏时内容区不变高，页面不会跳
+        assertEquals(heightWithBar, contentHeight)
+
+        showNavigationBar = true
+        rule.waitForIdle()
+        labels.forEach { rule.onNavItem(it).assertIsDisplayed() }
+        assertEquals(heightWithBar, contentHeight)
+        assertEquals(1, contentCreations)
     }
 }
