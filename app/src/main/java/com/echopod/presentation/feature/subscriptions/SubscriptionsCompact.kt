@@ -57,8 +57,11 @@ internal fun SubscriptionsCompact(
                 slideInHorizontally(tween(DetailSlideMillis)) { it } togetherWith
                         slideOutHorizontally(tween(DetailSlideMillis)) { -it / 4 }
             } else {
-                slideInHorizontally(tween(DetailSlideMillis)) { -it / 4 } togetherWith
-                        slideOutHorizontally(tween(DetailSlideMillis)) { it }
+                // 返回：AnimatedContent 默认把新内容（网格）画在上层，没有背景的网格会叠在滑出的详情上。
+                // 和 NavHost 返回一样，让退出的详情留在上层，滑走后露出下面的网格
+                (slideInHorizontally(tween(DetailSlideMillis)) { -it / 4 } togetherWith
+                        slideOutHorizontally(tween(DetailSlideMillis)) { it })
+                    .apply { targetContentZIndex = -1f }
             }
         },
         label = "subscriptionsDetail",
