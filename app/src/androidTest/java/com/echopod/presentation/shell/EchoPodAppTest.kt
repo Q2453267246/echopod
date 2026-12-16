@@ -40,6 +40,7 @@ import com.echopod.presentation.feature.home.HomeLatestPaneTag
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportViewModel
 import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
+import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 import com.echopod.testing.onNavItem
 import com.echopod.testing.str
@@ -56,9 +57,10 @@ class EchoPodAppTest {
 
     private val home = str(R.string.nav_home)
     private val subscriptions = str(R.string.nav_subscriptions)
+    private val profile = str(R.string.nav_profile)
 
-    /** "订阅 · 第 n 项" */
-    private fun subscriptionItem(n: Int) = str(R.string.placeholder_item, subscriptions, n)
+    /** "我的 · 第 n 项"：订阅页第 4 周有了真实内容，切 Tab / 恢复状态的测试改用仍是占位列表的"我的"。 */
+    private fun profileItem(n: Int) = str(R.string.placeholder_item, profile, n)
 
     /** 列表索引：0 顶部 Spacer、1 标题，第 n 项位于索引 n + 1。 */
     private fun indexOfItem(n: Int) = n + 1
@@ -94,6 +96,14 @@ class EchoPodAppTest {
         )
     }
 
+    /** 订阅页 ViewModel：和首页同一个样本仓库。 */
+    private fun createSubscriptionsViewModel() = SubscriptionsViewModel(
+        observeSubscriptions = ObserveSubscriptionsUseCase(podcastRepository),
+        refreshSubscriptions = RefreshSubscriptionsUseCase(podcastRepository),
+        clock = Clock.systemDefaultZone(),
+        savedStateHandle = SavedStateHandle(),
+    )
+
     /** 导入 ViewModel：Fake 仓库，同样不经过 Hilt。 */
     private fun createImportViewModel(): ImportViewModel {
         val repository = FakePodcastRepository()
@@ -125,6 +135,7 @@ class EchoPodAppTest {
                 homeViewModel = { viewModel { createHomeViewModel() } },
                 importViewModel = { viewModel { createImportViewModel() } },
                 podcastDetailViewModel = { id -> viewModel(key = "podcast:$id") { createPodcastDetailViewModel(id) } },
+                subscriptionsViewModel = { viewModel { createSubscriptionsViewModel() } },
             )
         }
     }
@@ -138,15 +149,15 @@ class EchoPodAppTest {
     fun switchTabs_keepsScrollPosition() {
         setApp()
 
-        rule.onNavItem(subscriptions).performClick()
+        rule.onNavItem(profile).performClick()
         rule.onNodeWithTag(TopLevelListTag).performScrollToIndex(indexOfItem(30))
-        rule.onNodeWithText(subscriptionItem(30)).assertIsDisplayed()
+        rule.onNodeWithText(profileItem(30)).assertIsDisplayed()
 
         rule.onNavItem(home).performClick()
         rule.onNodeWithText(str(R.string.app_name)).assertIsDisplayed()   // 首页页头"EchoPod"
 
-        rule.onNavItem(subscriptions).performClick()
-        rule.onNodeWithText(subscriptionItem(30)).assertIsDisplayed()
+        rule.onNavItem(profile).performClick()
+        rule.onNodeWithText(profileItem(30)).assertIsDisplayed()
     }
 
     @Test
@@ -156,14 +167,14 @@ class EchoPodAppTest {
         val tester = StateRestorationTester(rule)
         tester.setContent { TestApp(viewModel, NavigationLayout.BottomBar) }
 
-        rule.onNavItem(subscriptions).performClick()
+        rule.onNavItem(profile).performClick()
         rule.onNodeWithTag(TopLevelListTag).performScrollToIndex(indexOfItem(30))
 
         // 保存 → 销毁组合 → 用保存的状态重新组合（等价于折叠 / 展开、旋转时的 Activity 重建）
         tester.emulateSavedInstanceStateRestore()
 
-        rule.onNavItem(subscriptions).assertIsSelected()
-        rule.onNodeWithText(subscriptionItem(30)).assertIsDisplayed()
+        rule.onNavItem(profile).assertIsSelected()
+        rule.onNodeWithText(profileItem(30)).assertIsDisplayed()
     }
 
     @Test
@@ -282,5 +293,23 @@ class EchoPodAppTest {
         rule.onNodeWithContentDescription(str(R.string.action_close)).performClick()
         rule.onNodeWithTag(HomeLatestPaneTag).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.podcast_play_latest)).assertDoesNotExist()
+    }
+
+    @Test
+    fun compact_subscriptionDetail_hidesBottomBar_backRestoresGrid() {
+        setApp()
+        rule.onNavItem(subscriptions).performClick()
+
+        rule.onNodeWithText("夜航电台").performClick()
+
+        // 订阅页内的单栏详情（不是 NavHost 二级页），同样隐藏底部栏
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+        rule.onNavItem(subscriptions).assertDoesNotExist()
+
+        rule.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+
+        rule.onNavItem(subscriptions).assertIsSelected()
+        // 样本里 3 个节目各有 1 集未听；打开过的夜航电台被标记为已查看，剩 2 集
+        rule.onNodeWithText(str(R.string.subscriptions_stats, 12, 2)).assertIsDisplayed()
     }
 }
