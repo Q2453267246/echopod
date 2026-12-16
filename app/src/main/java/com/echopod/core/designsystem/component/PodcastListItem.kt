@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.echopod.R
 import com.echopod.core.designsystem.theme.EchoPodTheme
@@ -94,4 +96,32 @@ fun PodcastListItem(
         }
     }
 
+}
+
+@Composable
+private fun PodcastListItemPreviewContent() {
+    Column(
+        Modifier
+            .background(EchoPodTheme.colors.background)
+            .width(300.dp)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        PodcastListItem("代码与咖啡", "3 集未听 · 2 小时前", selected = true, onClick = {})
+        PodcastListItem("夜航电台", "1 集未听 · 昨天", selected = false, onClick = {}, hasUpdate = true)
+        PodcastListItem("微观宇宙", "11月20日", selected = false, onClick = {})
+        PodcastListItem("写代码的猫", "刷新失败 · 显示缓存", selected = false, onClick = {}, refreshFailed = true)
+    }
+}
+
+@Preview(name = "PodcastListItem · Light")
+@Composable
+private fun PodcastListItemLightPreview() {
+    EchoPodTheme(darkTheme = false) { PodcastListItemPreviewContent() }
+}
+
+@Preview(name = "PodcastListItem · Dark")
+@Composable
+private fun PodcastListItemDarkPreview() {
+    EchoPodTheme(darkTheme = true) { PodcastListItemPreviewContent() }
 }
