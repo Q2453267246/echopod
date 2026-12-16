@@ -152,4 +152,7 @@
     <string name="subscriptions_refresh">刷新全部</string>
     <string name="subscriptions_refresh_failed">刷新失败 · 显示缓存</string>
 
+    <!-- 订阅页 Expanded 左栏 ："3 集未听 · 2 小时前" -->
+    <string name="subscriptions_list_subtitle">%1$d 集未听 · %2$s</string>
+
 </resources>

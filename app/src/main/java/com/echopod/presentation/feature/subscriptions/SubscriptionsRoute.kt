@@ -33,8 +33,8 @@ fun SubscriptionsRoute(
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel,
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
-    detailBottomExtraPadding: Dp,
     modifier: Modifier = Modifier,
+    paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -59,17 +59,20 @@ fun SubscriptionsRoute(
                 viewModel = podcastDetailViewModel(podcastId),
                 onBack = { viewModel.onEvent(SubscriptionsEvent.DetailClosed) },
                 horizontalPadding = horizontalPadding,
-                bottomExtraPadding = detailBottomExtraPadding,
+                bottomExtraPadding = bottomExtraPadding,
             )
         },
-        podcastPane = { podcastId, paneModifier ->
+        podcastPane = { podcastId, markViewed, bottomPadding, paneModifier ->
             PodcastDetailPane(
                 viewModel = podcastDetailViewModel(podcastId),
-                // 取消订阅完成：清掉选中，卡片自动换成列表第一个
+                // 取消订阅完成：清掉选中，卡片 / 右栏自动换成列表第一个
                 onClose = { viewModel.onEvent(SubscriptionsEvent.DetailClosed) },
                 modifier = paneModifier,
                 navigation = PodcastDetailNavigation.None,
+                bottomPadding = bottomPadding,
+                markViewed = markViewed,
             )
         },
+        paneMiniPlayer = paneMiniPlayer,
     )
 }

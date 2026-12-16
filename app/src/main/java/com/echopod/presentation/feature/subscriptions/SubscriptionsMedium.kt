@@ -69,7 +69,7 @@ internal fun SubscriptionsMedium(
     state: SubscriptionsUiState,
     stripState: LazyListState,
     onEvent: (SubscriptionsEvent) -> Unit,
-    podcastPane: @Composable (String, Modifier) -> Unit,
+    podcastPane: @Composable (String, Boolean,Dp,Modifier) -> Unit,
     modifier: Modifier,
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
@@ -117,7 +117,7 @@ internal fun SubscriptionsMedium(
                 .clip(RoundedCornerShape(CardRadius))
                 .background(EchoPodTheme.colors.card),
         ) {
-            if (paneId != null) podcastPane(paneId, Modifier.fillMaxSize())
+            if (paneId != null) podcastPane(paneId, paneId == state.selectedPodcastId, 0.dp, Modifier.fillMaxSize())
         }
     }
 }

@@ -41,10 +41,16 @@ internal const val SubscriptionsGridTag = "subscriptions_grid"
 internal const val SubscriptionsStripTag = "subscriptions_strip"
 
 /**
- * 订阅 —— 一级页面（占位）。
+ * 订阅页（无状态）：按导航形态分成 Compact 网格、Medium 横排封面 + 内嵌详情、Expanded 双栏（周四）。
  *
- * 当前只用于验证导航外壳的切换与状态保留；
- * 真实内容实现时，按 MVVM 增加 SubscriptionsViewModel + SubscriptionsUiState，本函数改为接收 state 与事件回调。
+ * 详情不在这里创建 ViewModel，由调用方通过两个插槽提供（和首页的 `podcastPane` 一样），
+ * UI 测试可以换成简单的文本。
+ *
+ * @param podcastPage Compact 选中节目时的单栏详情（整页，带返回键）。
+ * @param podcastPane Medium 卡片、Expanded 右栏里的详情（没有返回 / 关闭按钮）。`markViewed` 为 false 表示
+ *   用户没有点选、只是默认显示列表第一个，不标记"已查看"；`bottomPadding` 是 Expanded 给迷你播放器留的高度。
+ * @param bottomExtraPadding Compact / Medium：外壳悬浮迷你播放器的高度；Expanded：右栏底部 Pane 迷你播放器的高度。
+ * @param paneMiniPlayer Expanded 右栏底部的迷你播放器（外壳提供，和首页同一个插槽）；没有在播时为 null。
  */
 @Composable
 fun SubscriptionsScreen(
@@ -55,23 +61,26 @@ fun SubscriptionsScreen(
     horizontalPadding: Dp = 16.dp,
     bottomExtraPadding: Dp = 0.dp,
     podcastPage: @Composable (podcastId: String) -> Unit = {},
-    podcastPane: @Composable (podcastId: String, modifier: Modifier) -> Unit = { _, _ -> },
+    podcastPane: @Composable (podcastId: String, markViewed: Boolean, bottomPadding: Dp, modifier: Modifier) -> Unit =
+        { _, _, _, _ -> },
+    paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    // 滚动状态在分支之前创建：Compact 进详情再返回、折叠 / 展开切换形态时位置不丢
+    // 滚动状态在分支之前创建：Compact 进详情再返回、折叠 / 展开切换形态时位置不丢。
+    // 三种形态各自的列表不同（网格、横排、竖排），各自一个状态；同一形态来回切换时位置还在
     val gridState = rememberLazyGridState()
     val stripState = rememberLazyListState()
-    if (layout == NavigationLayout.BottomBar) {
-        SubscriptionsCompact(
+    val listState = rememberLazyListState()
+    when (layout) {
+        NavigationLayout.BottomBar -> SubscriptionsCompact(
             state = state,
+            gridState = gridState,
             onEvent = onEvent,
+            podcastPage = podcastPage,
             modifier = modifier,
             horizontalPadding = horizontalPadding,
             bottomExtraPadding = bottomExtraPadding,
-            podcastPage = podcastPage,
-            gridState = gridState
         )
-    } else {
-        SubscriptionsMedium(
+        NavigationLayout.MediumRail -> SubscriptionsMedium(
             state = state,
             stripState = stripState,
             onEvent = onEvent,
@@ -80,31 +89,39 @@ fun SubscriptionsScreen(
             horizontalPadding = horizontalPadding,
             bottomExtraPadding = bottomExtraPadding,
         )
+        NavigationLayout.ExpandedRail -> SubscriptionsExpanded(
+            state = state,
+            listState = listState,
+            onEvent = onEvent,
+            podcastPane = podcastPane,
+            modifier = modifier,
+            paneBottomPadding = bottomExtraPadding,
+            paneMiniPlayer = paneMiniPlayer,
+        )
     }
 }
 
+/**
+ * 页头："订阅" + "12 个节目 · 7 集未听"，右侧排序、刷新两个 48dp 图标按钮（Subscriptions.dc.html）。
+ * Medium 设计稿右侧是搜索 + 排序；订阅内搜索不在本周范围，换成刷新（Medium 不做下拉刷新）。
+ */
 @Composable
 internal fun SubscriptionsHeader(
     state: SubscriptionsUiState,
     onEvent: (SubscriptionsEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-
     val colors = EchoPodTheme.colors
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.nav_subscriptions),
                 style = MaterialTheme.typography.headlineMedium,
-                color = colors.textPrimary
+                color = colors.textPrimary,
             )
             if (!state.isLoading) {
                 Text(
-                    text = stringResource(
-                        R.string.subscriptions_stats,
-                        state.podcastCount,
-                        state.unplayedCount
-                    ),
+                    text = stringResource(R.string.subscriptions_stats, state.podcastCount, state.unplayedCount),
                     modifier = Modifier.padding(top = 2.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
@@ -113,13 +130,8 @@ internal fun SubscriptionsHeader(
         }
         if (!state.isEmpty) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                SortButton(
-                    sort = state.sort,
-                    onSelect = { onEvent(SubscriptionsEvent.SortSelected(it)) })
-                IconButton(
-                    onClick = { onEvent(SubscriptionsEvent.Refresh) },
-                    enabled = !state.isRefreshing
-                ) {
+                SortButton(sort = state.sort, onSelect = { onEvent(SubscriptionsEvent.SortSelected(it)) })
+                IconButton(onClick = { onEvent(SubscriptionsEvent.Refresh) }, enabled = !state.isRefreshing) {
                     Icon(
                         painter = painterResource(R.drawable.ic_refresh),
                         contentDescription = stringResource(R.string.subscriptions_refresh),
@@ -131,18 +143,14 @@ internal fun SubscriptionsHeader(
     }
 }
 
+/**
+ * 排序按钮 + 下拉菜单。菜单颜色全部从令牌传入：`card` 底、`textPrimary` 文字、选中项右侧 `brand` 对勾。
+ * 菜单是否展开用 `rememberSaveable`：只是界面上的临时状态，不进 ViewModel。
+ */
 @Composable
-fun SortButton(
-    sort: SubscriptionSort,
-    onSelect: (SubscriptionSort) -> Unit,
-    modifier: Modifier = Modifier
-) {
-
+private fun SortButton(sort: SubscriptionSort, onSelect: (SubscriptionSort) -> Unit) {
     val colors = EchoPodTheme.colors
-    var expanded by rememberSaveable {
-        mutableStateOf(false)
-    }
-
+    var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
@@ -155,35 +163,21 @@ fun SortButton(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = RoundedCornerShape(16.dp),
-            containerColor = colors.card
+            containerColor = colors.card,
         ) {
             SubscriptionSort.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(option.labelRes()),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    },
+                    text = { Text(stringResource(option.labelRes()), style = MaterialTheme.typography.bodyLarge) },
                     onClick = {
                         expanded = false
                         onSelect(option)
                     },
                     trailingIcon = if (option == sort) {
-                        {
-                            Icon(
-                                painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(20.dp)) }
                     } else {
                         null
                     },
-                    colors = MenuDefaults.itemColors(
-                        textColor = colors.textPrimary,
-                        trailingIconColor = colors.brand
-                    ),
+                    colors = MenuDefaults.itemColors(textColor = colors.textPrimary, trailingIconColor = colors.brand),
                 )
             }
         }

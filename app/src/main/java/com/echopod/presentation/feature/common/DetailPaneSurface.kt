@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.echopod.core.designsystem.theme.EchoPodTheme
 
-private val PaneMiniPlayerMargin = 12.dp
+internal val PaneMiniPlayerMargin = 12.dp
 
 /**
  * 右栏的外壳：`card` 底、左侧 1dp `outline` 分隔线，底部 [miniPlayer] 悬浮在内容上。

@@ -138,8 +138,13 @@ fun EchoPodNavHost(
                 onDetailVisibleChange = onSubscriptionDetailVisibleChange,
                 podcastDetailViewModel = podcastDetailViewModel,
                 horizontalPadding = horizontalPadding,
-                bottomExtraPadding = topLevelBottomPadding,
-                detailBottomExtraPadding = bottomExtraPadding,
+                // 和首页一样：Expanded 的迷你播放器停靠在右栏底部，右栏留出它的高度
+                bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {
+                    MiniPlayerStyle.Pane.reservedHeight
+                } else {
+                    bottomExtraPadding
+                },
+                paneMiniPlayer = paneMiniPlayer,
             )
         }
         composable<ProfileRoute> {
