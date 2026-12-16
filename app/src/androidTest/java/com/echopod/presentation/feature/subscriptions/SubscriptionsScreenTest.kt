@@ -64,7 +64,7 @@ class SubscriptionsScreenTest {
                     layout = layout,
                     onEvent = { events += it },
                     podcastPage = { id -> Text("page:$id") },
-                    podcastPane = { id, modifier -> Text("pane:$id", modifier) },
+                    podcastPane = { id, _, _, modifier -> Text("pane:$id", modifier) },
                 )
             }
         }

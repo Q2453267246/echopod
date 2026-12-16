@@ -40,6 +40,7 @@ import com.echopod.presentation.feature.home.HomeLatestPaneTag
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportViewModel
 import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
+import com.echopod.presentation.feature.subscriptions.SubscriptionsDetailPaneTag
 import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 import com.echopod.testing.onNavItem
@@ -217,15 +218,21 @@ class EchoPodAppTest {
     }
 
     @Test
-    fun expanded_miniPlayerOnlyInHomePane() {
+    fun expanded_paneMiniPlayer_inHomeAndSubscriptionsDetailPane() {
         setApp(NavigationLayout.ExpandedRail)
 
         // 首页右栏底部：Pane 样式，没有快退 / 快进
         rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
         rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertDoesNotExist()
 
-        // 订阅页还没有详情栏，外壳在 Expanded 不悬浮迷你播放器
+        // 订阅页有了详情栏（第 4 周周四），迷你播放器同样停靠在右栏底部
         rule.onNavItem(subscriptions).performClick()
+        rule.onNodeWithTag(SubscriptionsDetailPaneTag).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertDoesNotExist()
+
+        // 还没有详情栏的页面：外壳在 Expanded 不悬浮迷你播放器
+        rule.onNavItem(profile).performClick()
         rule.onNodeWithContentDescription(str(R.string.player_pause)).assertDoesNotExist()
     }
 

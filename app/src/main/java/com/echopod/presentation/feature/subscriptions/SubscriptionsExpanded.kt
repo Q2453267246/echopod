@@ -74,7 +74,7 @@ internal fun SubscriptionsExpanded(
         value = navigator.scaffoldValue,
         modifier = modifier.fillMaxSize(),
         listPane = {
-            AnimatedPane() {
+            AnimatedPane(Modifier.preferredWidth(ListPaneWidth)) {
                 SubscriptionListPane(
                     state = state,
                     listState = listState,
@@ -83,10 +83,12 @@ internal fun SubscriptionsExpanded(
             }
         },
         detailPane = {
-            AnimatedPane() {
+            AnimatedPane {
                 DetailPaneSurface(
                     miniPlayer = paneMiniPlayer,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag(SubscriptionsDetailPaneTag),
                 ) {
                     Crossfade(
                         targetState = state.paneSelectedPodcastId,

@@ -73,6 +73,7 @@ class PodcastDetailViewModelTest {
         assertTrue(viewModel.uiState.value.isLoading)
         assertFalse(viewModel.uiState.value.isNotFound)
         collect(viewModel)
+        viewModel.markViewed()   // 宿主打开详情时调用
 
         val state = viewModel.uiState.value
         val header = state.header!!
@@ -155,11 +156,28 @@ class PodcastDetailViewModelTest {
         )
         val viewModel = createViewModel(savedStateHandle = savedState)
         collect(viewModel)
+        viewModel.markViewed()   // 重建后宿主会再调一次
 
         val state = viewModel.uiState.value
         assertEquals(EpisodeFilter.Unplayed, state.filter)
         assertTrue(state.episodes.first().isNew)
         // 新单集 id 已经在 SavedStateHandle 里，说明之前标记过，这次不再标记
         assertTrue(repo.observePodcast("coffee-code").first()!!.hasNewEpisodes)
+    }
+
+    @Test
+    fun notMarkedViewed_untilHostAsks() = runTest {
+        val viewModel = createViewModel()
+        collect(viewModel)
+
+        // 订阅页默认显示的第一个节目：只创建、不标记，首页圆点还在，详情里也没有"新"圆点
+        assertTrue(repo.observePodcast("coffee-code").first()!!.hasNewEpisodes)
+        assertFalse(viewModel.uiState.value.episodes.first().isNew)
+
+        viewModel.markViewed()
+        viewModel.markViewed()   // 第二次直接返回
+
+        assertFalse(repo.observePodcast("coffee-code").first()!!.hasNewEpisodes)
+        assertTrue(viewModel.uiState.value.episodes.first().isNew)
     }
 }
