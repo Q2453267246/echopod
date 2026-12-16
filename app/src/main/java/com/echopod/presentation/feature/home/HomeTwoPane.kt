@@ -26,10 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -48,6 +45,7 @@ import com.echopod.core.designsystem.component.EpisodePlayButton
 import com.echopod.core.designsystem.component.SectionHeader
 import com.echopod.core.designsystem.component.WideCardSize
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.presentation.feature.common.DetailPaneSurface
 import com.echopod.presentation.feature.common.NoSubscriptionsState
 
 /** UI 测试定位 Expanded 右栏（最新更新）用的标签。左栏沿用 [HomeListTag]。 */
@@ -145,38 +143,7 @@ internal fun HomeTwoPane(
     }
 }
 
-/**
- * 右栏的外壳：`card` 底、左侧 1dp `outline` 分隔线，底部 [miniPlayer] 悬浮在内容上。
- * 内容是"最新更新"或节目详情，两者都要自己在底部留出迷你播放器的高度。
- */
-@Composable
-private fun DetailPaneSurface(
-    miniPlayer: (@Composable (Modifier) -> Unit)?,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val colors = EchoPodTheme.colors
-    Box(
-        modifier
-            .background(colors.card)
-            .drawBehind {
-                val x = 0.5.dp.toPx()
-                drawLine(
-                    colors.outline,
-                    Offset(x, 0f),
-                    Offset(x, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-            },
-    ) {
-        content()
-        miniPlayer?.invoke(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(PaneMiniPlayerMargin),
-        )
-    }
-}
+
 
 /**
  * 左栏。标题和整宽搜索框是 Scaffold 的 topBar，固定在顶部；下面的区块在 `LazyColumn` 里滚动。
