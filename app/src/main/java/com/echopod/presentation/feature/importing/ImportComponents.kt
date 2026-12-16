@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -100,7 +99,7 @@ internal fun ImportSegmentedControl(
             ) {
                 Text(
                     text = stringResource(segment.labelRes),
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = EchoPodTheme.typography.bodyMedium.copy(
                         fontSize = 14.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     ),
@@ -138,11 +137,11 @@ internal fun ImportUrlField(
 ) {
     val colors = EchoPodTheme.colors
     val label = stringResource(R.string.import_rss_label)
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = colors.textPrimary)
+    val textStyle = EchoPodTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = colors.textPrimary)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = EchoPodTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = colors.textBody,
         )
         Row(
@@ -197,7 +196,7 @@ internal fun ImportUrlField(
             ) {
                 Text(
                     text = stringResource(R.string.import_paste),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    style = EchoPodTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.textPrimary,
                 )
             }
@@ -216,7 +215,7 @@ internal fun ImportLoadingRow(modifier: Modifier = Modifier) {
             trackColor = colors.container,
             strokeWidth = 2.dp,
         )
-        Text(stringResource(R.string.import_loading), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+        Text(stringResource(R.string.import_loading), style = EchoPodTheme.typography.bodyMedium, color = colors.textSecondary)
     }
 }
 
@@ -247,7 +246,7 @@ private fun CheckRow(text: String) {
                 modifier = Modifier.size(14.dp),
             )
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+        Text(text, style = EchoPodTheme.typography.bodyMedium, color = colors.textPrimary)
     }
 }
 
@@ -282,7 +281,7 @@ internal fun ImportPreviewCardView(card: ImportPreviewCard, size: PreviewCardSiz
             Column(Modifier.weight(1f)) {
                 Text(
                     text = card.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = size.titleSize.sp, fontWeight = FontWeight.Bold),
+                    style = EchoPodTheme.typography.titleMedium.copy(fontSize = size.titleSize.sp, fontWeight = FontWeight.Bold),
                     color = colors.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -295,7 +294,7 @@ internal fun ImportPreviewCardView(card: ImportPreviewCard, size: PreviewCardSiz
                 if (subtitle.isNotEmpty()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = size.subtitleSize.sp),
+                        style = EchoPodTheme.typography.bodyMedium.copy(fontSize = size.subtitleSize.sp),
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -338,7 +337,7 @@ private fun PreviewBadge(isAlreadySubscribed: Boolean, height: Dp, modifier: Mod
     ) {
         Text(
             text = stringResource(if (isAlreadySubscribed) R.string.import_card_badge_subscribed else R.string.import_card_badge_valid),
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+            style = EchoPodTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
             color = content,
         )
     }
@@ -350,13 +349,13 @@ private fun Stat(value: String, label: String, size: PreviewCardSize, modifier: 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = size.statValueSize.sp, fontWeight = FontWeight.Bold).tabularNumbers(),
+            style = EchoPodTheme.typography.titleMedium.copy(fontSize = size.statValueSize.sp, fontWeight = FontWeight.Bold).tabularNumbers(),
             color = colors.textPrimary,
             maxLines = 1,
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = size.statLabelSize.sp),
+            style = EchoPodTheme.typography.labelSmall.copy(fontSize = size.statLabelSize.sp),
             color = colors.textSecondary,
             maxLines = 1,
         )

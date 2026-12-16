@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -88,7 +87,7 @@ fun ContinueListeningCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = state.source,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = EchoPodTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -96,7 +95,7 @@ fun ContinueListeningCard(
                 Text(
                     text = state.title,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = EchoPodTheme.typography.titleMedium,
                     color = colors.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -104,7 +103,7 @@ fun ContinueListeningCard(
                 Text(
                     text = state.remaining,
                     modifier = Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = EchoPodTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.brand,
                 )
             }
@@ -116,7 +115,7 @@ fun ContinueListeningCard(
             EchoPodProgressBar(progress = state.progress, modifier = Modifier.weight(1f))
             Text(
                 text = state.time,
-                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                style = EchoPodTheme.typography.bodySmall.tabularNumbers(),
                 color = colors.textSecondary,
             )
             PlayToggleButton(isPlaying = state.isPlaying, onClick = onTogglePlay, size = 48.dp, iconSize = 20.dp)
@@ -179,7 +178,7 @@ fun ContinueListeningWideCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = state.source,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = EchoPodTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -187,7 +186,7 @@ fun ContinueListeningWideCard(
                 Text(
                     text = state.title,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = if (size == WideCardSize.Regular) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                    style = if (size == WideCardSize.Regular) EchoPodTheme.typography.titleLarge else EchoPodTheme.typography.titleMedium,
                     color = colors.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -200,7 +199,7 @@ fun ContinueListeningWideCard(
                     EchoPodProgressBar(progress = state.progress, modifier = Modifier.weight(1f))
                     Text(
                         text = state.remaining,
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = EchoPodTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                         color = colors.brand,
                     )
                 }

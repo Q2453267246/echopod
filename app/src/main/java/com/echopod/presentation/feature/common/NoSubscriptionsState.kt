@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,13 +42,13 @@ internal fun NoSubscriptionsState(onImportClick: () -> Unit, modifier: Modifier 
         Text(
             text = stringResource(R.string.home_empty_title),
             modifier = Modifier.padding(top = 16.dp),
-            style = MaterialTheme.typography.titleMedium,
+            style = EchoPodTheme.typography.titleMedium,
             color = colors.textPrimary,
         )
         Text(
             text = stringResource(R.string.home_empty_message),
             modifier = Modifier.padding(top = 6.dp),
-            style = MaterialTheme.typography.bodyMedium,
+            style = EchoPodTheme.typography.bodyMedium,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
         )

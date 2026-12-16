@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -158,7 +157,7 @@ private fun StripItem(item: SubscriptionItem, selected: Boolean, onClick: () -> 
         }
         Text(
             text = item.title,
-            style = MaterialTheme.typography.bodySmall.copy(
+            style = EchoPodTheme.typography.bodySmall.copy(
                 fontSize = 12.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             ),

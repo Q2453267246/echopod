@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -96,7 +95,7 @@ private fun FilterChip(item: FilterChipItem, selected: Boolean, onClick: () -> U
     ) {
         Text(
             text = if (item.count == null) item.label else "${item.label} ${item.count}",
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style = EchoPodTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             color = content,
         )
     }

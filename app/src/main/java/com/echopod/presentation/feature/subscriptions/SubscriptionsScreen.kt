@@ -15,7 +15,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,14 +115,14 @@ internal fun SubscriptionsHeader(
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.nav_subscriptions),
-                style = MaterialTheme.typography.headlineMedium,
+                style = EchoPodTheme.typography.headlineMedium,
                 color = colors.textPrimary,
             )
             if (!state.isLoading) {
                 Text(
                     text = stringResource(R.string.subscriptions_stats, state.podcastCount, state.unplayedCount),
                     modifier = Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = EchoPodTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
             }
@@ -167,7 +166,7 @@ private fun SortButton(sort: SubscriptionSort, onSelect: (SubscriptionSort) -> U
         ) {
             SubscriptionSort.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes()), style = MaterialTheme.typography.bodyLarge) },
+                    text = { Text(stringResource(option.labelRes()), style = EchoPodTheme.typography.bodyLarge) },
                     onClick = {
                         expanded = false
                         onSelect(option)

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,7 +40,7 @@ fun SectionHeader(
         Text(
             text = title,
             modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge,
+            style = EchoPodTheme.typography.titleLarge,
             color = colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -50,7 +49,7 @@ fun SectionHeader(
             actionLabel != null && onAction != null -> SectionAction(actionLabel, onAction)
             hint != null -> Text(
                 text = hint,
-                style = MaterialTheme.typography.bodySmall,
+                style = EchoPodTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }
@@ -69,7 +68,7 @@ private fun SectionAction(label: String, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = EchoPodTheme.typography.bodyMedium,
             color = colors.textSecondary,
         )
         Icon(

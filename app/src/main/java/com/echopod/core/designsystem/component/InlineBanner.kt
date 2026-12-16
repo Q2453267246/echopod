@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,7 +42,7 @@ fun InlineBanner(
     onAction: (() -> Unit)? = null,
 ) {
     val colors = EchoPodTheme.colors
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(lineHeight = BannerLineHeight)
+    val textStyle = EchoPodTheme.typography.bodyMedium.copy(lineHeight = BannerLineHeight)
     Row(
         modifier = modifier
             .fillMaxWidth()

@@ -17,7 +17,6 @@ import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -113,7 +112,7 @@ fun EpisodeListItem(
         Column(Modifier.weight(1f)) {
             Text(
                 text = state.title,
-                style = MaterialTheme.typography.bodyLarge.copy(
+                style = EchoPodTheme.typography.bodyLarge.copy(
                     fontWeight = if (played) FontWeight.Medium else FontWeight.SemiBold,
                     lineHeight = TitleLineHeight,
                 ),
@@ -134,7 +133,7 @@ fun EpisodeListItem(
                 EpisodeStatusLabel(state.status)
                 Text(
                     text = state.meta,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = EchoPodTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -157,7 +156,7 @@ fun EpisodeListItem(
 @Composable
 private fun EpisodeStatusLabel(status: EpisodeStatus) {
     val colors = EchoPodTheme.colors
-    val emphasized = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+    val emphasized = EchoPodTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
     when (status) {
         EpisodeStatus.None, EpisodeStatus.Played -> Unit
         EpisodeStatus.Playing -> Text(
@@ -190,7 +189,7 @@ private fun EpisodeStatusLabel(status: EpisodeStatus) {
             DownloadRing(progress = status.progress)
             Text(
                 text = stringResource(R.string.episode_status_downloading),
-                style = MaterialTheme.typography.bodySmall,
+                style = EchoPodTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,7 +75,7 @@ fun PodcastListItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = EchoPodTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (selected) colors.onBrandContainer else colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -84,7 +83,7 @@ fun PodcastListItem(
             Text(
                 text = subtitle,
                 modifier = Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
+                style = EchoPodTheme.typography.bodySmall,
                 color = when {
                     refreshFailed -> colors.warning
                     selected -> colors.onBrandContainer

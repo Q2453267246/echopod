@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -128,8 +127,8 @@ private fun ButtonVariant.colors(colors: EchoPodColors): Pair<Color, Color> = wh
 /** Large 15 SemiBold（labelLarge）；Small 13 SemiBold。 */
 @Composable
 private fun ButtonSize.textStyle() = when (this) {
-    ButtonSize.Large -> MaterialTheme.typography.labelLarge
-    ButtonSize.Small -> MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+    ButtonSize.Large -> EchoPodTheme.typography.labelLarge
+    ButtonSize.Small -> EchoPodTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
 }
 
 // ---- 预览：与 01-设计语言-QuietPaper.png"按钮与筛选"对比 ----

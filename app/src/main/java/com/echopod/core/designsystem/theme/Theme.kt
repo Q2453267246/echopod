@@ -30,11 +30,16 @@ fun EchoPodTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) EchoPodDarkColors else EchoPodLightColors
+    val typography = DefaultEchoPodTypography
     val materialColors = remember(colors) { colors.toMaterialColorScheme() }
-    CompositionLocalProvider(LocalEchoPodColors provides colors) {
+    val materialTypography = remember(typography) { typography.toMaterialTypography() }
+    CompositionLocalProvider(
+        LocalEchoPodColors provides colors,
+        LocalEchoPodTypography provides typography,
+    ) {
         MaterialTheme(
             colorScheme = materialColors,
-            typography = EchoPodTypography,
+            typography = materialTypography,
             shapes = EchoPodShapes,
         ) {
             // Must be provided inside MaterialTheme, which sets LocalIndication to ripple().
@@ -57,10 +62,15 @@ private object NoIndication : IndicationNodeFactory {
     override fun hashCode(): Int = System.identityHashCode(this)
 }
 
-/** Access point for Quiet Paper tokens: `EchoPodTheme.colors.brand`. */
+/** Access point for Quiet Paper tokens: `EchoPodTheme.colors.brand`, `EchoPodTheme.typography.bodyMedium`. */
 object EchoPodTheme {
     val colors: EchoPodColors
         @Composable
         @ReadOnlyComposable
         get() = LocalEchoPodColors.current
+
+    val typography: EchoPodTypography
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalEchoPodTypography.current
 }

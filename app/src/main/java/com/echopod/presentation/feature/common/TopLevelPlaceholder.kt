@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -75,7 +74,7 @@ fun TopLevelPlaceholder(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = EchoPodTheme.typography.headlineMedium,
                     color = EchoPodTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
@@ -85,7 +84,7 @@ fun TopLevelPlaceholder(
         items(count = PlaceholderItemCount, key = { it }) { index ->
             Text(
                 text = stringResource(R.string.placeholder_item, title, index + 1),
-                style = MaterialTheme.typography.bodyLarge,
+                style = EchoPodTheme.typography.bodyLarge,
                 color = EchoPodTheme.colors.textSecondary,
                 modifier = Modifier
                     .fillMaxWidth()

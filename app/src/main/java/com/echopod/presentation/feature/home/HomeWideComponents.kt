@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -69,7 +68,7 @@ internal fun HomeSearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
         )
         Text(
             text = stringResource(R.string.home_search_hint),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
+            style = EchoPodTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
             color = colors.textSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -140,7 +139,7 @@ internal fun LatestEpisodeCard(
         Column(Modifier.weight(1f)) {
             Text(
                 text = episode.title,
-                style = MaterialTheme.typography.titleSmall.copy(
+                style = EchoPodTheme.typography.titleSmall.copy(
                     fontWeight = if (played) FontWeight.Medium else FontWeight.SemiBold,
                 ),
                 color = if (played) colors.textSecondary else colors.textPrimary,
@@ -155,7 +154,7 @@ internal fun LatestEpisodeCard(
                         ?: durationText(episode.durationMinutes),
                 ),
                 modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
+                style = EchoPodTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

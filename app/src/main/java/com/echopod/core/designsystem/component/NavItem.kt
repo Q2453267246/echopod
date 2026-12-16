@@ -3,7 +3,6 @@ package com.echopod.core.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -11,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.echopod.core.designsystem.theme.EchoPodTheme
 
 /**
  * 导航项的纯 UI 数据。
@@ -53,7 +53,7 @@ internal fun NavItemIcon(item: NavItem) {
 internal fun NavItemLabel(item: NavItem, selected: Boolean) {
     Text(
         text = item.label,
-        style = MaterialTheme.typography.labelMedium.copy(
+        style = EchoPodTheme.typography.labelMedium.copy(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         ),
         maxLines = 1,

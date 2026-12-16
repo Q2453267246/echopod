@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -126,14 +125,14 @@ fun MiniPlayer(
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = nowPlaying.episodeTitle,
-                        style = MaterialTheme.typography.titleSmall,   // 14 / 600
+                        style = EchoPodTheme.typography.titleSmall,   // 14 / 600
                         color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,    // 12 / 400
+                        style = EchoPodTheme.typography.bodySmall,    // 12 / 400
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

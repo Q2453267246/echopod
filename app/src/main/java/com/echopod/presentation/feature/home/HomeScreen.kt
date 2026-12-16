@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -383,7 +382,7 @@ internal fun HomeTitle(state: HomeUiState, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
+            style = EchoPodTheme.typography.headlineMedium,
             color = colors.textPrimary,
         )
         state.today?.let { today ->
@@ -395,7 +394,7 @@ internal fun HomeTitle(state: HomeUiState, modifier: Modifier = Modifier) {
                     date
                 },
                 modifier = Modifier.padding(top = 2.dp),
-                style = MaterialTheme.typography.bodyMedium,
+                style = EchoPodTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
         }

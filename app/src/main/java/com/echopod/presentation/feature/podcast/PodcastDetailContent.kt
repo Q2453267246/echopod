@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -238,7 +237,7 @@ fun PageHeader(
             Column(modifier = Modifier.padding(bottom = 4.dp)) {
                 Text(
                     text = header.title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = EchoPodTheme.typography.headlineSmall,
                     color = colors.textPrimary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -247,7 +246,7 @@ fun PageHeader(
                     Text(
                         text = header.author,
                         modifier = Modifier.padding(top = 6.dp),
-                        style = MaterialTheme.typography.bodyLarge.copy(
+                        style = EchoPodTheme.typography.bodyLarge.copy(
                             fontSize = 14.sp,
                             lineHeight = 20.sp
                         ),
@@ -263,7 +262,7 @@ fun PageHeader(
                         frequencyText(header.updateFrequency)
                     ).joinToString(" · "),
                     modifier = Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = EchoPodTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }
@@ -296,7 +295,7 @@ private fun PaneHeader(
         Column(Modifier.weight(1f)) {
             Text(
                 text = header.title,
-                style = MaterialTheme.typography.headlineSmall,
+                style = EchoPodTheme.typography.headlineSmall,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -308,7 +307,7 @@ private fun PaneHeader(
                     stringResource(R.string.podcast_episode_count, header.episodeCount),
                 ).joinToString(" · "),
                 modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
+                style = EchoPodTheme.typography.bodyMedium,
                 color = colors.textBody,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -317,7 +316,7 @@ private fun PaneHeader(
                 Text(
                     text = header.description,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = EchoPodTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -342,7 +341,7 @@ private fun ExpandableDescription(text: String, expanded: Boolean, onToggle: () 
     Column {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge.copy(
+            style = EchoPodTheme.typography.bodyLarge.copy(
                 fontSize = 14.sp,
                 lineHeight = DescriptionLineHeight
             ),
@@ -357,7 +356,7 @@ private fun ExpandableDescription(text: String, expanded: Boolean, onToggle: () 
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .clickable(role = Role.Button, onClick = onToggle),
-                style = MaterialTheme.typography.titleSmall,
+                style = EchoPodTheme.typography.titleSmall,
                 color = colors.brand,
             )
         }
@@ -440,7 +439,7 @@ private fun EmptyEpisodes(filter: EpisodeFilter) {
             },
         ),
         modifier = Modifier.padding(vertical = 24.dp),
-        style = MaterialTheme.typography.bodyMedium,
+        style = EchoPodTheme.typography.bodyMedium,
         color = EchoPodTheme.colors.textSecondary,
     )
 }
@@ -484,9 +483,9 @@ internal fun PodcastEpisodeRow(
                     Text(
                         text = episodeMetaText(item),
                         style = if (inProgress) {
-                            MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
+                            EchoPodTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                         } else {
-                            MaterialTheme.typography.bodySmall
+                            EchoPodTheme.typography.bodySmall
                         },
                         color = if (inProgress) colors.brand else colors.textSecondary,
                         maxLines = 1,
@@ -495,7 +494,7 @@ internal fun PodcastEpisodeRow(
                 Text(
                     text = item.title,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyLarge.copy(
+                    style = EchoPodTheme.typography.bodyLarge.copy(
                         fontWeight = if (item.isPlayed) FontWeight.Medium else FontWeight.SemiBold,
                         lineHeight = EpisodeTitleLineHeight,
                     ),
@@ -578,13 +577,13 @@ private fun PodcastNotFound(showBack: Boolean, onBack: () -> Unit, modifier: Mod
     ) {
         Text(
             text = stringResource(R.string.podcast_not_found_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = EchoPodTheme.typography.titleMedium,
             color = colors.textPrimary,
         )
         Text(
             text = stringResource(R.string.podcast_not_found_message),
             modifier = Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.bodyMedium,
+            style = EchoPodTheme.typography.bodyMedium,
             color = colors.textSecondary,
         )
         if (showBack) {
