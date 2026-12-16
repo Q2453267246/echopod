@@ -71,6 +71,7 @@ internal fun SubscriptionsCompact(
         } else {
             SubscriptionsGrid(state, gridState, onEvent, horizontalPadding, bottomExtraPadding)
         }
+
     }
 }
 
