@@ -13,6 +13,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,8 @@ class PodcastDetailViewModel @AssistedInject constructor(
 
     private val filter = savedStateHandle.getStateFlow(KEY_FILTER, EpisodeFilter.All)
     private val descriptionExpanded = savedStateHandle.getStateFlow(KEY_DESCRIPTION_EXPANDED, false)
-    private val newEpisodeIds = savedStateHandle.getStateFlow<ArrayList<String>?>(KEY_NEW_EPISODE_IDS, null)
+    private val newEpisodeIds =
+        savedStateHandle.getStateFlow<ArrayList<String>?>(KEY_NEW_EPISODE_IDS, null)
 
     private val transient = MutableStateFlow(Transient())
 
@@ -74,12 +76,11 @@ class PodcastDetailViewModel @AssistedInject constructor(
             initialValue = PodcastDetailUiState(),
         )
 
-
-    init {
-        if (newEpisodeIds.value == null) {
-            viewModelScope.launch {
-                savedStateHandle[KEY_NEW_EPISODE_IDS] = ArrayList(markPodcastViewed(podcastId))
-            }
+    private var markViewedJob: Job? = null
+    fun markViewed() {
+        if (newEpisodeIds.value != null || markViewedJob != null) return
+        markViewedJob = viewModelScope.launch {
+            savedStateHandle[KEY_NEW_EPISODE_IDS] = ArrayList(markPodcastViewed(podcastId))
         }
     }
 
@@ -88,6 +89,7 @@ class PodcastDetailViewModel @AssistedInject constructor(
             is PodcastDetailEvent.FilterSelected -> savedStateHandle[KEY_FILTER] = event.filter
             PodcastDetailEvent.DescriptionToggled ->
                 savedStateHandle[KEY_DESCRIPTION_EXPANDED] = !descriptionExpanded.value
+
             PodcastDetailEvent.SubscribedClicked -> transient.update { it.copy(isDialogVisible = true) }
             PodcastDetailEvent.UnsubscribeDismissed -> transient.update { it.copy(isDialogVisible = false) }
             PodcastDetailEvent.UnsubscribeConfirmed -> confirmUnsubscribe()

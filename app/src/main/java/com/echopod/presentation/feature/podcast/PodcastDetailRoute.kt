@@ -27,6 +27,9 @@ fun PodcastDetailRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.markViewed()
+    }
     PodcastDetailContent(
         state = state,
         onEvent = rememberHostEventHandler(state, viewModel, onBack),
@@ -44,6 +47,8 @@ fun PodcastDetailRoute(
  * 嵌在栏里的节目详情
  *
  * @param onClose 关闭按钮、取消订阅完成后：宿主回到列表 / "最新更新"。
+ * @param markViewed 是否标记"已查看"。订阅页 Medium / Expanded 没有点选、只是默认显示第一个节目时传 false；
+ *   之后用户点了它，参数变成 true 再标记。
  */
 @Composable
 fun PodcastDetailPane(
@@ -52,8 +57,12 @@ fun PodcastDetailPane(
     modifier: Modifier = Modifier,
     navigation: PodcastDetailNavigation = PodcastDetailNavigation.Close,
     bottomPadding: Dp = 0.dp,
+    markViewed: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, markViewed) {
+        if (markViewed) viewModel.markViewed()
+    }
     PodcastDetailContent(
         state = state,
         onEvent = rememberHostEventHandler(state, viewModel, onClose),
