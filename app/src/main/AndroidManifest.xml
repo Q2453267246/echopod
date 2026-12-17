@@ -4,6 +4,12 @@
     <!-- 下载 RSS 和封面 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 后台播放：媒体会话服务在播放时进入前台（Android 14 起前台服务必须声明类型和对应权限） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Android 13 起显示媒体通知要运行时权限；拒绝也能播放，只是通知栏没有控制按钮 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".EchoPodApplication"
         android:icon="@drawable/ic_echopod"
@@ -18,5 +24,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- exported：系统界面、蓝牙、Android Auto 等其他进程要通过 MediaController 连接 -->
+        <service
+            android:name=".data.playback.service.PlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
