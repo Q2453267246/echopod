@@ -12,7 +12,7 @@ class NotificationPermissionAskedUseCase @Inject constructor(
     operator fun invoke(): Flow<Boolean> =
         settings.settings.map { it.notificationPermissionAsked }.distinctUntilChanged()
 
-    suspend fun markedAsked() = settings.update {
+    suspend fun markAsked() = settings.update {
         it.copy(
             notificationPermissionAsked = true
         )

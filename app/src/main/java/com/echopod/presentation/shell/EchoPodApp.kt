@@ -70,6 +70,14 @@ fun EchoPodApp(
     val selectedIndex = destinations.indexOf(appState.currentTopLevelDestination)
     // 两个导入入口（Compact 首页按钮、Rail FAB）发同一个事件
     val onImportClick = { viewModel.onEvent(MainShellEvent.ImportClicked) }
+    val requestNotificationPermission =
+        rememberNotificationPermissionRequester(alreadyAsked = uiState.notificationPermissionAsked) {
+            viewModel.onEvent(MainShellEvent.NotificationPermissionAsked)
+        }
+    val onPlayEpisode = { episodeId: String ->
+        requestNotificationPermission()
+        viewModel.onEvent(MainShellEvent.PlayEpisode(episodeId))
+    }
     // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告
     var subscriptionDetailVisible by rememberSaveable { mutableStateOf(false) }
 
@@ -79,7 +87,7 @@ fun EchoPodApp(
         selectedIndex = selectedIndex,
         onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
         onImportClick = onImportClick,
-        showNavigationBar = appState.isTopLevelDestination  && !subscriptionDetailVisible,
+        showNavigationBar = appState.isTopLevelDestination && !subscriptionDetailVisible,
         miniPlayer = { layout ->
             val style = miniPlayerStyleFor(layout)
             val nowPlaying = uiState.nowPlaying
@@ -124,6 +132,7 @@ fun EchoPodApp(
             homeViewModel = homeViewModel,
             podcastDetailViewModel = podcastDetailViewModel,
             subscriptionsViewModel = subscriptionsViewModel,
+            onPlayEpisode = onPlayEpisode,
             onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
             // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
             paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->

@@ -4,13 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
+import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -28,15 +29,18 @@ class MainShellViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     observeNowPlaying: ObserveNowPlayingUseCase,
     private val togglePlayback: TogglePlaybackUseCase,
-    private val seekPlayback: SeekPlaybackUseCase
+    private val seekPlayback: SeekPlaybackUseCase,
+    private val playEpisode: PlayEpisodeUseCase,
+    private val notificationPermissionAsked: NotificationPermissionAskedUseCase
 ) : ViewModel() {
 
     val uiState: StateFlow<MainShellUiState> =
         combine(
             savedStateHandle.getStateFlow(KEY_IMPORT_VISIBLE, false),
-            observeNowPlaying()
-        ) { isImportVisible, nowPlaying ->
-            MainShellUiState(isImportSheetVisible = isImportVisible, nowPlaying = nowPlaying)
+            observeNowPlaying(),
+            notificationPermissionAsked()
+        ) { isImportVisible, nowPlaying, permissionAsked ->
+            MainShellUiState(isImportSheetVisible = isImportVisible, nowPlaying = nowPlaying,notificationPermissionAsked = permissionAsked)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
@@ -51,6 +55,9 @@ class MainShellViewModel @Inject constructor(
             MainShellEvent.TogglePlayback -> viewModelScope.launch { togglePlayback() }
             MainShellEvent.SeekBack -> viewModelScope.launch { seekPlayback(-15) }
             MainShellEvent.SeekForward -> viewModelScope.launch { seekPlayback(30) }
+            is MainShellEvent.PlayEpisode -> viewModelScope.launch { playEpisode(event.episodeId) }
+            MainShellEvent.NotificationPermissionAsked ->
+                viewModelScope.launch { notificationPermissionAsked.markAsked() }
         }
     }
 

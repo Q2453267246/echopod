@@ -11,11 +11,13 @@ import com.echopod.domain.playback.model.NowPlaying
  *
  * @property isImportSheetVisible 导入弹窗是否显示（保存在 SavedStateHandle，折叠/展开、进程回收后仍在）。
  * @property nowPlaying 正在播放的单集；null 表示没有播放内容，不显示迷你播放器。
+ * @property notificationPermissionAsked 是否已经问过通知权限（存在设置里），问过就不再弹。
  */
 @Immutable
 data class MainShellUiState(
     val isImportSheetVisible: Boolean = false,
     val nowPlaying: NowPlaying? = null,
+    val notificationPermissionAsked: Boolean = false
 )
 
 /** 外壳可接收的用户事件，统一通过 [MainShellViewModel.onEvent] 分发。 */
@@ -34,4 +36,13 @@ sealed interface MainShellEvent {
 
     /** 迷你播放器：快进 30 秒。 */
     data object SeekForward : MainShellEvent
+
+    /**
+    * 播放某一集：节目详情、首页、订阅页里所有播放入口都汇到外壳（见 EchoPodApp 的 onPlayEpisode）。
+    * 正在播的就是这一集时为播放 / 暂停切换。
+    */
+    data class PlayEpisode(val episodeId: String) : MainShellEvent
+
+    /** 通知权限对话框已经弹过（不管结果），记下来以后不再弹。 */
+    data object NotificationPermissionAsked: MainShellEvent
 }

@@ -56,6 +56,7 @@ val defaultPodcastDetailViewModel: @Composable (String) -> PodcastDetailViewMode
  * @param homeViewModel 获取首页 ViewModel 的工厂函数；默认在首页目的地内通过 `hiltViewModel()` 获取，UI 测试中可替换为手动构造的实例。
  * @param podcastDetailViewModel 获取节目详情 ViewModel，UI 测试可替换为手动构造的实例。
  * @param paneMiniPlayer Expanded 下放在页面详情栏底部的迷你播放器（外壳不悬浮）；没有在播时为 null。
+ * @param onPlayEpisode 各页面的播放入口，由外壳统一处理（通知权限 + PlayEpisodeUseCase）。
  */
 @Composable
 fun EchoPodNavHost(
@@ -65,6 +66,7 @@ fun EchoPodNavHost(
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
     subscriptionsViewModel: @Composable () -> SubscriptionsViewModel = { hiltViewModel() },
+    onPlayEpisode: (String) -> Unit = {},
     onSubscriptionDetailVisibleChange: (Boolean) -> Unit = {},
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -82,7 +84,7 @@ fun EchoPodNavHost(
     // Compact：外壳的底部导航栏浮在内容上方，显示它的一级页面在底部额外让出它的高度；
     // 二级页（节目详情、订阅页单栏详情）导航栏已隐藏，只留迷你播放器
     val topLevelBottomPadding = bottomExtraPadding +
-        if (layout == NavigationLayout.BottomBar) NavigationBarContainerHeight else 0.dp
+            if (layout == NavigationLayout.BottomBar) NavigationBarContainerHeight else 0.dp
     NavHost(
         navController = appState.navController,
         startDestination = HomeRoute,
@@ -99,6 +101,7 @@ fun EchoPodNavHost(
                 onImportClick = onImportClick,
                 onOpenSubscriptions = { appState.navigateToTopLevel(TopLevelDestination.SUBSCRIPTIONS) },
                 onOpenDiscover = { appState.navigateToTopLevel(TopLevelDestination.DISCOVER) },
+                onPlayEpisode = onPlayEpisode,
                 horizontalPadding = horizontalPadding,
                 onOpenPodcast = appState::navigateToPodcast,
                 podcastDetailViewModel = podcastDetailViewModel,
@@ -114,13 +117,24 @@ fun EchoPodNavHost(
         }
 
         composable<PodcastRoute>(
-            enterTransition = { slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(PageSlideMillis)) },
-            popExitTransition = { slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(PageSlideMillis)) },
+            enterTransition = {
+                slideIntoContainer(
+                    AnimatedContentTransitionScope.SlideDirection.Start,
+                    tween(PageSlideMillis)
+                )
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    AnimatedContentTransitionScope.SlideDirection.End,
+                    tween(PageSlideMillis)
+                )
+            },
         ) { entry ->
             val podcastId = entry.toRoute<PodcastRoute>().podcastId
             PodcastDetailRoute(
                 viewModel = podcastDetailViewModel(podcastId),
                 onBack = { appState.popBackStackFrom(entry) },
+                onPlayEpisode = onPlayEpisode,
                 horizontalPadding = horizontalPadding,
                 // Expanded 没有悬浮迷你播放器（它在首页右栏里），不需要留白
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail) 0.dp else bottomExtraPadding,
@@ -128,7 +142,10 @@ fun EchoPodNavHost(
         }
 
         composable<DiscoverRoute> {
-            DiscoverScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = topLevelBottomPadding)
+            DiscoverScreen(
+                horizontalPadding = horizontalPadding,
+                bottomExtraPadding = topLevelBottomPadding
+            )
         }
         composable<SubscriptionsRoute> {
             SubscriptionsRoute(
@@ -137,6 +154,7 @@ fun EchoPodNavHost(
                 onImportClick = onImportClick,
                 onDetailVisibleChange = onSubscriptionDetailVisibleChange,
                 podcastDetailViewModel = podcastDetailViewModel,
+                onPlayEpisode = onPlayEpisode,
                 horizontalPadding = horizontalPadding,
                 // 和首页一样：Expanded 的迷你播放器停靠在右栏底部，右栏留出它的高度
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {
@@ -148,7 +166,10 @@ fun EchoPodNavHost(
             )
         }
         composable<ProfileRoute> {
-            ProfileScreen(horizontalPadding = horizontalPadding, bottomExtraPadding = topLevelBottomPadding)
+            ProfileScreen(
+                horizontalPadding = horizontalPadding,
+                bottomExtraPadding = topLevelBottomPadding
+            )
         }
     }
 }
