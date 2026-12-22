@@ -4,7 +4,6 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import java.net.URI
 
 
 private const val EXTRA_PODCAST_ID = "com.echopod.podcastId"
@@ -33,8 +32,8 @@ internal fun MediaItem.toPlayerMedia(): PlayerMedia {
     return PlayerMedia(
         episodeId = mediaId,
         podcastId = extras?.getString(EXTRA_PODCAST_ID).orEmpty(),
-        title = mediaMetadata.title.toString(),
-        podcastTitle = mediaMetadata.artist.toString(),
+        title = mediaMetadata.title?.toString().orEmpty(),
+        podcastTitle = mediaMetadata.artist?.toString().orEmpty(),
         artworkUrl = mediaMetadata.artworkUri?.toString(),
         audioUrl = localConfiguration?.uri?.toString().orEmpty(),
         durationMs = extras?.getLong(EXTRA_DURATION_MS) ?: 0L

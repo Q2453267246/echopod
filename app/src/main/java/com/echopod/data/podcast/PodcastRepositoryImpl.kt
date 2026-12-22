@@ -60,7 +60,7 @@ class PodcastRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getEpisodes(episodeId: String): EpisodeWithPodcast? {
+    override suspend fun getEpisode(episodeId: String): EpisodeWithPodcast? {
         val episode = episodeDao.getWithProgress(episodeId) ?: return null
         val podcast = podcastDao.getById(episode.episode.podcastId) ?: return null
         return EpisodeWithPodcast(episode.toDomain(), podcast.toDomain())

@@ -17,5 +17,5 @@ interface EpisodeRepository {
     /**
      * 一集（带收听进度）和它所属的节目，播放前取一次；不存在时为 null。
      */
-    suspend fun getEpisodes(episodeId:String): EpisodeWithPodcast?
+    suspend fun getEpisode(episodeId:String): EpisodeWithPodcast?
 }

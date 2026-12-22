@@ -2,52 +2,63 @@ package com.echopod.data.playback
 
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.repository.PlaybackRepository
+import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.math.roundToInt
 
-@Singleton
-class FakePlaybackRepository @Inject constructor() : PlaybackRepository {
+/**
+ * 内存里的播放状态，不出声。第 5 周起 App 用 [Media3PlaybackRepository]，这个类只给单测和外壳 UI 测试用
+ * （测试宿主不经过 Hilt，也不连接播放服务）。
+ *
+ * @param initial 初始的正在播放；默认是设计稿里的"夜航电台"，传 null 表示什么都没播。
+ */
+class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : PlaybackRepository {
 
-    private val _nowPlaying = MutableStateFlow<NowPlaying?>(
-        NowPlaying(
-            episodeTitle = "在深夜写代码的人，都在想些什么",
-            podcastTitle = "夜航电台",
-            speed = 1.2f,
-            progress = 17f / 40f,
-            remainingMinutes = 23,
-            isPlaying = true,
-        )
-    )
+    private val _nowPlaying = MutableStateFlow(initial)
 
     override val nowPlaying: Flow<NowPlaying?> = _nowPlaying.asStateFlow()
 
+    override suspend fun play(item: EpisodeWithPodcast, startPositionMs: Long) {
+        _nowPlaying.value = NowPlaying(
+            episodeId = item.episode.id,
+            podcastId = item.podcast.id,
+            episodeTitle = item.episode.title,
+            podcastTitle = item.podcast.title,
+            artworkUrl = item.podcast.artworkUrl,
+            positionMs = startPositionMs,
+            durationMs = item.episode.durationMs,
+            speed = _nowPlaying.value?.speed ?: 1f,
+            isPlaying = true,
+        )
+    }
+
     override suspend fun togglePlayPause() {
-        _nowPlaying.update { current ->
-            current?.copy(isPlaying = !current.isPlaying)
-        }
+        _nowPlaying.update { it?.copy(isPlaying = !it.isPlaying) }
+    }
+
+    private fun seekTo(positionMs: Long) {
+        _nowPlaying.update { it?.copy(positionMs = positionMs.coerceIn(0, it.durationMs)) }
     }
 
     override suspend fun seekBy(seconds: Int) {
-        _nowPlaying.update { current ->
-            current ?: return@update null
-            val newProgress = (current.progress + seconds.toFloat() / FAKE_DURATION_SECONDS)
-                .coerceIn(0f, 1f)
-            val newRemainingMinutes = ((1f - newProgress) * FAKE_DURATION_SECONDS / 60f)
-                .roundToInt()
-                .coerceAtLeast(0)
-            current.copy(
-                progress = newProgress,
-                remainingMinutes = newRemainingMinutes,
-            )
-        }
+        val current = _nowPlaying.value ?: return
+        seekTo(current.positionMs + seconds * 1_000L)
     }
 
-    private companion object {
-        const val FAKE_DURATION_SECONDS = 40 * 60
+    companion object {
+        /** 设计稿 01-首页 的迷你播放器：40 分钟的一集听到第 17 分钟，1.2 倍速。 */
+        val SampleNowPlaying = NowPlaying(
+            episodeId = "sample-night-87",
+            podcastId = "sample-night",
+            episodeTitle = "在深夜写代码的人，都在想些什么",
+            podcastTitle = "夜航电台",
+            artworkUrl = null,
+            positionMs = 17 * 60_000L,
+            durationMs = 40 * 60_000L,
+            speed = 1.2f,
+            isPlaying = true,
+        )
     }
 }

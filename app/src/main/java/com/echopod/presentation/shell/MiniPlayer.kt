@@ -121,7 +121,11 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(style.spacing),
             ) {
-                PodcastCover(title = nowPlaying.podcastTitle, modifier = Modifier.size(style.coverSize))
+                PodcastCover(
+                    title = nowPlaying.podcastTitle,
+                    artworkUrl = nowPlaying.artworkUrl,
+                    modifier = Modifier.size(style.coverSize)
+                )
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = nowPlaying.episodeTitle,
@@ -234,11 +238,14 @@ private fun SkipButton(
 // ---- 预览：与 01-首页.png / 14-首页-深色.png / 02-首页-竖向.png 对比 ----
 
 private val PreviewNowPlaying = NowPlaying(
+    episodeId = "preview",
+    podcastId = "preview",
     episodeTitle = "在深夜写代码的人，都在想些什么",
     podcastTitle = "夜航电台",
     speed = 1.2f,
-    progress = 0.62f,
-    remainingMinutes = 23,
+    artworkUrl = null,
+    positionMs = 38 * 60_000L,
+    durationMs = 61 * 60_000L,
     isPlaying = true,
 )
 

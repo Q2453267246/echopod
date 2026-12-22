@@ -104,7 +104,7 @@ class FakePodcastRepository(
             episodes.filter { it.podcastId == podcastId }.sortedByDescending { it.publishedAt }
         }
 
-    override suspend fun getEpisodes(episodeId: String): EpisodeWithPodcast? {
+    override suspend fun getEpisode(episodeId: String): EpisodeWithPodcast? {
         val episode = episodeState.value.find { it.id == episodeId } ?: return null
         val podcast = podcastState.value.find { it.id == episode.podcastId } ?: return null
         return EpisodeWithPodcast(episode = episode, podcast = podcast)

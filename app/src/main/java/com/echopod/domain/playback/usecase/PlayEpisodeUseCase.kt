@@ -14,7 +14,7 @@ class PlayEpisodeUseCase @Inject constructor(
             playback.togglePlayPause()
             return true
         }
-        val item = episodes.getEpisodes(episodeId)?: return false
+        val item = episodes.getEpisode(episodeId)?: return false
         val progress = item.episode.progress
         val start = if (progress == null || progress.isCompleted) 0L else progress.positionMs
         playback.play(item,start)
