@@ -28,10 +28,13 @@ fun SemanticsNodeInteractionsProvider.onNavItem(label: String): SemanticsNodeInt
 
 /** 与设计稿一致的示例播放数据，组件测试与外壳测试共用。 */
 val SampleNowPlaying = NowPlaying(
+    episodeId = "sample-night-87",
+    podcastId = "sample-night",
     episodeTitle = "在深夜写代码的人，都在想些什么",
     podcastTitle = "夜航电台",
+    artworkUrl = null,
+    positionMs = 23 * 60_000L,
+    durationMs = 46 * 60_000L,
     speed = 1.2f,
-    progress = 0.5f,
-    remainingMinutes = 23,
     isPlaying = true,
 )

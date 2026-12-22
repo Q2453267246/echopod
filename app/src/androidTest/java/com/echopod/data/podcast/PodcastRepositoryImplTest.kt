@@ -156,6 +156,21 @@ class PodcastRepositoryImplTest {
         Assert.assertEquals(2, repository.observeSubscriptions().first().single().episodeCount)
     }
 
+    @Test
+    fun getEpisode_returnsEpisodeWithProgressAndPodcast_orNull() = runTest {
+        val preview = repository.fetchFeed(FEED_URL).success()
+        repository.subscribe(preview)
+        val episodeId = preview.episodes.first().id
+        db.playbackProgressDao().upsert(PlaybackProgressEntity(episodeId, 60_000, false, 1))
+
+        val item = repository.getEpisode(episodeId)!!
+
+        Assert.assertEquals(episodeId, item.episode.id)
+        Assert.assertEquals(60_000L, item.episode.progress?.positionMs)
+        Assert.assertEquals("城市漫游者", item.podcast.title)
+        Assert.assertNull(repository.getEpisode("missing"))
+    }
+
     private fun DataResult<FeedPreview>.success(): FeedPreview = (this as DataResult.Success).data
 
     private class FakeFeedRemoteDataSource : FeedRemoteDataSource {

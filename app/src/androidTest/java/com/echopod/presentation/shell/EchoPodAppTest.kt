@@ -22,7 +22,9 @@ import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
@@ -35,6 +37,7 @@ import com.echopod.domain.podcast.usecase.PreviewFeedUseCase
 import com.echopod.domain.podcast.usecase.RefreshSubscriptionsUseCase
 import com.echopod.domain.podcast.usecase.SubscribeUseCase
 import com.echopod.domain.podcast.usecase.UnsubscribeUseCase
+import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
 import com.echopod.presentation.feature.home.HomeLatestPaneTag
 import com.echopod.presentation.feature.home.HomeViewModel
@@ -68,6 +71,7 @@ class EchoPodAppTest {
 
     /** 首页和节目详情共用一个样本仓库：在详情里取消订阅，首页能看到变化。 */
     private val podcastRepository = FakePodcastRepository()
+    private val playbackRepository = FakePlaybackRepository()
 
     /** 首页 ViewModel：样本数据 + 系统时钟，同样不经过 Hilt。 */
     private fun createHomeViewModel(): HomeViewModel {
@@ -118,12 +122,15 @@ class EchoPodAppTest {
 
     /** 不经过 Hilt，手动组装 Fake 仓库 → UseCase → ViewModel。 */
     private fun createViewModel(): MainShellViewModel {
-        val repository = FakePlaybackRepository()
+        val repository = playbackRepository
+        val settings = FakeSettingsRepository()
         return MainShellViewModel(
             savedStateHandle = SavedStateHandle(),
             observeNowPlaying = ObserveNowPlayingUseCase(repository),
             togglePlayback = TogglePlaybackUseCase(repository),
             seekPlayback = SeekPlaybackUseCase(repository),
+            playEpisode = PlayEpisodeUseCase(podcastRepository, repository),
+            notificationPermissionAsked = NotificationPermissionAskedUseCase(settings),
         )
     }
 

@@ -1,58 +1,100 @@
 package com.echopod.domain.playback.usecase
 
 import com.echopod.data.playback.FakePlaybackRepository
+import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.domain.playback.model.PlaybackProgress
+import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.Podcast
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Before
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
-/** 播放相关 UseCase 的单测：直接用 Fake 仓库，不需要 Hilt。 */
+/** 播放相关 UseCase 的单测：Fake 播放仓库 + Fake 节目仓库，不需要 Hilt。 */
 class PlaybackUseCasesTest {
 
-    private lateinit var repository: FakePlaybackRepository
+    private val podcast = Podcast(
+        id = "p1", feedUrl = "https://example.com/feed.xml", title = "夜航电台", author = "阿哲",
+        artworkUrl = "https://example.com/cover.jpg", lastUpdatedAt = T0,
+    )
 
-    @Before
-    fun setUp() {
-        repository = FakePlaybackRepository()
-    }
+    private fun episode(id: String, progress: PlaybackProgress? = null) = Episode(
+        id = id, podcastId = "p1", title = "第 $id 期", publishedAt = T0, durationMs = 40 * MINUTE,
+        audioUrl = "https://example.com/$id.mp3", progress = progress,
+    )
+
+    private val episodes = FakePodcastRepository(
+        podcasts = listOf(podcast),
+        episodes = listOf(
+            episode("new"),
+            episode("half", PlaybackProgress("half", 17 * MINUTE, isCompleted = false, lastPlayedAt = T0)),
+            episode("done", PlaybackProgress("done", 39 * MINUTE, isCompleted = true, lastPlayedAt = T0)),
+        ),
+    )
+    private val playback = FakePlaybackRepository(initial = null)
+    private val playEpisode = PlayEpisodeUseCase(episodes, playback)
 
     @Test
     fun observeNowPlaying_emitsRepositoryValue() = runTest {
-        val nowPlaying = ObserveNowPlayingUseCase(repository)().first()
+        val nowPlaying = ObserveNowPlayingUseCase(FakePlaybackRepository())().first()!!
 
-        assertNotNull(nowPlaying)
-        assertEquals("夜航电台", nowPlaying!!.podcastTitle)
+        assertEquals("夜航电台", nowPlaying.podcastTitle)
+        assertEquals(17f / 40f, nowPlaying.progress, 1e-4f)
+        assertEquals(23, nowPlaying.remainingMinutes)
     }
 
     @Test
-    fun togglePlayback_flipsIsPlaying() = runTest {
-        val before = repository.nowPlaying.first()!!.isPlaying
+    fun toggleAndSeek_updateNowPlaying_seekClampsToDuration() = runTest {
+        val repository = FakePlaybackRepository()
 
         TogglePlaybackUseCase(repository)()
+        assertFalse(repository.nowPlaying.first()!!.isPlaying)
 
-        assertEquals(!before, repository.nowPlaying.first()!!.isPlaying)
-    }
-
-    @Test
-    fun seekPlayback_forwardIncreasesProgressAndClampsToOne() = runTest {
-        val seek = SeekPlaybackUseCase(repository)
-        val before = repository.nowPlaying.first()!!.progress
-
-        seek(30)
-        assertEquals(before + 30f / (40 * 60), repository.nowPlaying.first()!!.progress, 1e-4f)
-
-        seek(10 * 60 * 60) // 远超时长，进度应被限制在 1
-        val end = repository.nowPlaying.first()!!
-        assertEquals(1f, end.progress, 0f)
-        assertEquals(0, end.remainingMinutes)
-    }
-
-    @Test
-    fun seekPlayback_backwardClampsToZero() = runTest {
+        SeekPlaybackUseCase(repository)(10 * 60 * 60)
+        assertEquals(1f, repository.nowPlaying.first()!!.progress, 0f)
         SeekPlaybackUseCase(repository)(-10 * 60 * 60)
+        assertEquals(0L, repository.nowPlaying.first()!!.positionMs)
+    }
 
-        assertEquals(0f, repository.nowPlaying.first()!!.progress, 0f)
+    @Test
+    fun playEpisode_resumesFromSavedPosition_orStartsOverWhenCompleted() = runTest {
+        assertTrue(playEpisode("half"))
+        assertEquals(17 * MINUTE, playback.nowPlaying.first()!!.positionMs)
+
+        playEpisode("done")
+        assertEquals(0L, playback.nowPlaying.first()!!.positionMs)
+
+        playEpisode("new")
+        val nowPlaying = playback.nowPlaying.first()!!
+        assertEquals("new", nowPlaying.episodeId)
+        assertEquals(0L, nowPlaying.positionMs)
+        assertEquals("https://example.com/cover.jpg", nowPlaying.artworkUrl)
+    }
+
+    @Test
+    fun playEpisode_sameEpisode_togglesWithoutReloading() = runTest {
+        playEpisode("half")
+        SeekPlaybackUseCase(playback)(60)           // 播放器位置已经离开存档位置
+
+        playEpisode("half")
+
+        val nowPlaying = playback.nowPlaying.first()!!
+        assertFalse(nowPlaying.isPlaying)
+        assertEquals(18 * MINUTE, nowPlaying.positionMs)   // 没有跳回 17 分
+    }
+
+    @Test
+    fun playEpisode_unknownEpisode_doesNothing() = runTest {
+        assertFalse(playEpisode("missing"))
+        assertNull(playback.nowPlaying.first())
+    }
+
+    private companion object {
+        const val MINUTE = 60_000L
+        val T0: Instant = Instant.parse("2026-12-28T00:00:00Z")
     }
 }

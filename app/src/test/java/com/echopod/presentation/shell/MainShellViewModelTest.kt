@@ -2,9 +2,14 @@ package com.echopod.presentation.shell
 
 import androidx.lifecycle.SavedStateHandle
 import com.echopod.data.playback.FakePlaybackRepository
+import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.data.podcast.SampleLibrary
+import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
+import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -29,6 +34,9 @@ import org.junit.Test
 class MainShellViewModelTest {
 
     private lateinit var repository: FakePlaybackRepository
+    private val library = SampleLibrary(java.time.Instant.parse("2026-12-28T00:00:00Z"))
+    private val settings = FakeSettingsRepository()
+    private val podcasts = FakePodcastRepository(library)
 
     @Before
     fun setUp() {
@@ -47,6 +55,8 @@ class MainShellViewModelTest {
             observeNowPlaying = ObserveNowPlayingUseCase(repository),
             togglePlayback = TogglePlaybackUseCase(repository),
             seekPlayback = SeekPlaybackUseCase(repository),
+            playEpisode = PlayEpisodeUseCase(podcasts, repository),
+            notificationPermissionAsked = NotificationPermissionAskedUseCase(settings),
         )
 
     @Test
@@ -102,5 +112,31 @@ class MainShellViewModelTest {
         viewModel.onEvent(MainShellEvent.SeekForward)
         assertTrue(viewModel.uiState.value.nowPlaying!!.progress > afterBack)
 
+    }
+
+    @Test
+    fun playEpisode_replacesNowPlaying() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val episode = library.episodes.first()
+
+        viewModel.onEvent(MainShellEvent.PlayEpisode(episode.id))
+
+        val nowPlaying = viewModel.uiState.value.nowPlaying!!
+        assertEquals(episode.id, nowPlaying.episodeId)
+        assertEquals(episode.title, nowPlaying.episodeTitle)
+        assertTrue(nowPlaying.isPlaying)
+    }
+
+    @Test
+    fun notificationPermissionAsked_isReadFromSettings_andPersisted() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        assertFalse(viewModel.uiState.value.notificationPermissionAsked)
+
+        viewModel.onEvent(MainShellEvent.NotificationPermissionAsked)
+
+        assertTrue(viewModel.uiState.value.notificationPermissionAsked)
+        assertTrue(settings.settings.first().notificationPermissionAsked)
     }
 }
