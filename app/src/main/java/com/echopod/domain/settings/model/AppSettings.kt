@@ -16,6 +16,7 @@ data class AppSettings(
     val wifiOnlyDownload: Boolean = true,
     val refreshIntervalHours: Int = 6,
     val autoDownloadNew: Boolean = false,
+    val notificationPermissionAsked: Boolean = false
 )
 
 enum class ThemeMode { System, Light, Dark }

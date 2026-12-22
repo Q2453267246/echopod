@@ -44,6 +44,7 @@ class SettingsRepositoryImpl @Inject constructor(
             wifiOnlyDownload = this[Keys.wifiOnlyDownload] ?: defaults.wifiOnlyDownload,
             refreshIntervalHours = this[Keys.refreshIntervalHours] ?: defaults.refreshIntervalHours,
             autoDownloadNew = this[Keys.autoDownloadNew] ?: defaults.autoDownloadNew,
+            notificationPermissionAsked = this[Keys.notificationPermissionAsked] ?: defaults.notificationPermissionAsked,
         )
     }
 
@@ -58,6 +59,7 @@ class SettingsRepositoryImpl @Inject constructor(
         this[Keys.wifiOnlyDownload] = settings.wifiOnlyDownload
         this[Keys.refreshIntervalHours] = settings.refreshIntervalHours
         this[Keys.autoDownloadNew] = settings.autoDownloadNew
+        this[Keys.notificationPermissionAsked] = settings.notificationPermissionAsked
     }
 
     /** 键名一旦发布就不能改（改了等于丢掉用户的设置）。 */
@@ -72,5 +74,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val wifiOnlyDownload = booleanPreferencesKey("wifi_only_download")
         val refreshIntervalHours = intPreferencesKey("refresh_interval_hours")
         val autoDownloadNew = booleanPreferencesKey("auto_download_new")
+
+        val notificationPermissionAsked = booleanPreferencesKey("notification_permission_asked")
     }
 }
