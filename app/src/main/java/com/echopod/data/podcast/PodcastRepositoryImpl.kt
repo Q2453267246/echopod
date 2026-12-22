@@ -13,6 +13,7 @@ import com.echopod.data.podcast.local.toEntity
 import com.echopod.data.podcast.remote.FeedRemoteDataSource
 import com.echopod.data.podcast.remote.toParsedFeed
 import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.FeedPreview
 import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.repository.EpisodeRepository
@@ -59,6 +60,12 @@ class PodcastRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getEpisodes(episodeId: String): EpisodeWithPodcast? {
+        val episode = episodeDao.getWithProgress(episodeId) ?: return null
+        val podcast = podcastDao.getById(episode.episode.podcastId) ?: return null
+        return EpisodeWithPodcast(episode.toDomain(), podcast.toDomain())
+    }
+
     override suspend fun fetchFeed(feedUrl: String): DataResult<FeedPreview> {
         return when (val result = remote.fetch(feedUrl)) {
             is DataResult.Failure -> result
@@ -77,16 +84,20 @@ class PodcastRepositoryImpl @Inject constructor(
     }
 
     override suspend fun subscribe(preview: FeedPreview) {
-        upsertFeed(preview.podcast.copy(isSubscribed = true).toEntity(lastViewedAt = clock.millis()), preview.episodes)
+        upsertFeed(
+            preview.podcast.copy(isSubscribed = true).toEntity(lastViewedAt = clock.millis()),
+            preview.episodes
+        )
     }
 
     override suspend fun refresh(podcastId: String): DataResult<Int> {
         val existing = podcastDao.getById(podcastId) ?: return DataResult.Success(0)
-        return when(val result = remote.fetch(existing.feedUrl)) {
+        return when (val result = remote.fetch(existing.feedUrl)) {
             is DataResult.Failure -> {
-                podcastDao.setRefreshFailed(podcastId,true)
+                podcastDao.setRefreshFailed(podcastId, true)
                 result
             }
+
             is DataResult.Success -> {
                 val parsed = result.data.toParsedFeed(existing.feedUrl)
                 val knownIds = episodeDao.getIds(podcastId).toHashSet()
@@ -97,18 +108,18 @@ class PodcastRepositoryImpl @Inject constructor(
                     lastViewedAt = existing.lastViewedAt,
                     lastRefreshFailed = false,
                 )
-                upsertFeed(podcast,parsed.episodes)
+                upsertFeed(podcast, parsed.episodes)
                 DataResult.Success(newCount)
             }
         }
     }
 
     override suspend fun markViewed(podcastId: String, at: Instant) {
-        podcastDao.markViewed(podcastId,at.toEpochMilli())
+        podcastDao.markViewed(podcastId, at.toEpochMilli())
     }
 
     override suspend fun unsubscribe(podcastId: String) {
-        podcastDao.setSubscribed(podcastId,false)
+        podcastDao.setSubscribed(podcastId, false)
     }
 
     /**

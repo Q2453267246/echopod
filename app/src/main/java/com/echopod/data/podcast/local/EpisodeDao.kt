@@ -57,6 +57,11 @@ interface EpisodeDao {
     )
     fun observeByPodcast(podcastId: String): Flow<List<EpisodeWithProgress>>
 
+    @Query(
+        "SELECT e.*,$PROGRESS_COLUMNS FROM episodes e LEFT JOIN playback_progress pp ON pp.episodeId == e.id WHERE e.id = :episodeId"
+    )
+    suspend fun getWithProgress(episodeId: String): EpisodeWithProgress
+
     /** 插入或更新；不会删除旧行，所以已有的收听进度保留（见 [PodcastDao.upsert] 的说明）。 */
     @Upsert
     suspend fun upsertAll(episodes: List<EpisodeEntity>)

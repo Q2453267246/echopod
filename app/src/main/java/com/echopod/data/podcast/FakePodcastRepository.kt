@@ -3,6 +3,7 @@ package com.echopod.data.podcast
 import com.echopod.core.common.result.DataError
 import com.echopod.core.common.result.DataResult
 import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.FeedPreview
 import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.repository.EpisodeRepository
@@ -102,5 +103,11 @@ class FakePodcastRepository(
         episodeState.map { episodes ->
             episodes.filter { it.podcastId == podcastId }.sortedByDescending { it.publishedAt }
         }
+
+    override suspend fun getEpisodes(episodeId: String): EpisodeWithPodcast? {
+        val episode = episodeState.value.find { it.id == episodeId } ?: return null
+        val podcast = podcastState.value.find { it.id == episode.podcastId } ?: return null
+        return EpisodeWithPodcast(episode = episode, podcast = podcast)
+    }
 
 }
