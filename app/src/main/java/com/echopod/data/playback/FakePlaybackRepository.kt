@@ -31,6 +31,7 @@ class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : Playback
             durationMs = item.episode.durationMs,
             speed = _nowPlaying.value?.speed ?: 1f,
             isPlaying = true,
+            episodeNumber = item.episode.number,
         )
     }
 

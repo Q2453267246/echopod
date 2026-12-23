@@ -30,6 +30,7 @@ interface PlayerController {
  * [episodeId] 是 `mediaId`，标题、节目名、封面写进 `MediaMetadata`，通知栏和锁屏也读它们。
  *
  * @param durationMs RSS 里的时长，播放器读到真实时长之前先用它；未知时为 0。
+ * @param episodeNumber 第几期；RSS 没给时为 null。
  */
 data class PlayerMedia(
     val episodeId: String,
@@ -39,6 +40,7 @@ data class PlayerMedia(
     val artworkUrl: String?,
     val audioUrl: String,
     val durationMs: Long,
+    val episodeNumber: Int? = null,
 )
 
 /**

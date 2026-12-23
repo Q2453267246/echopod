@@ -33,7 +33,7 @@ class Media3PlaybackRepositoryTest {
     private val item = EpisodeWithPodcast(
         episode = Episode(
             id = "e1", podcastId = "p1", title = "在深夜写代码的人", publishedAt = Instant.EPOCH,
-            durationMs = 40 * MINUTE, audioUrl = "https://example.com/e1.mp3",
+            durationMs = 40 * MINUTE, audioUrl = "https://example.com/e1.mp3", number = 87,
         ),
         podcast = Podcast(
             id = "p1", feedUrl = "https://example.com/feed.xml", title = "夜航电台", author = "阿哲",
@@ -71,6 +71,7 @@ class Media3PlaybackRepositoryTest {
         val nowPlaying = repository.nowPlaying.first()!!
         assertEquals("e1", nowPlaying.episodeId)
         assertEquals("夜航电台", nowPlaying.podcastTitle)
+        assertEquals(87, nowPlaying.episodeNumber)
         assertEquals("https://example.com/cover.jpg", nowPlaying.artworkUrl)
         assertEquals(17f / 40f, nowPlaying.progress, 1e-4f)
         assertEquals(23, nowPlaying.remainingMinutes)

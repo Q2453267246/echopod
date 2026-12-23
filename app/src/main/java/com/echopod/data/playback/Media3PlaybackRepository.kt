@@ -100,6 +100,7 @@ internal fun EpisodeWithPodcast.toPlayerMedia(): PlayerMedia = PlayerMedia(
     artworkUrl = podcast.artworkUrl,
     audioUrl = episode.audioUrl,
     durationMs = episode.durationMs,
+    episodeNumber = episode.number,
 )
 
 internal fun PlayerState.toNowPlaying(): NowPlaying? {
@@ -114,5 +115,6 @@ internal fun PlayerState.toNowPlaying(): NowPlaying? {
         durationMs = durationMs,
         speed = speed,
         isPlaying = playWhenReady && !isEnded,
+        episodeNumber = media.episodeNumber,
     )
 }

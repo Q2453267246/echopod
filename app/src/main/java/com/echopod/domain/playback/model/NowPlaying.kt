@@ -16,6 +16,7 @@ import kotlin.math.ceil
  * @param durationMs 时长（毫秒）。播放器还没读到时用 RSS 里的时长；都没有时为 0。
  * @param speed 播放速度，1.0 为原速。
  * @param isPlaying 是否处于"播放"状态：缓冲中也算（按钮显示暂停），暂停和播完不算。
+ * @param episodeNumber 第几期；RSS 没给时为 null。
  */
 data class NowPlaying(
     val episodeId: String,
@@ -27,6 +28,7 @@ data class NowPlaying(
     val durationMs: Long,
     val speed: Float,
     val isPlaying: Boolean,
+    val episodeNumber: Int? = null,
 ) {
     /** 进度 0f..1f；时长未知时为 0。 */
     val progress: Float

@@ -52,7 +52,7 @@ class HomeViewModel @Inject constructor(
     /** 刷新状态单独放：它不来自数据库，和三个数据流合并后一起进 [uiState]。 */
     private val refresh = MutableStateFlow(RefreshState())
 
-    /** 除卡片实时位置以外的整页内容：数据库、刷新状态、"在播哪一集"变化时才重算。 */
+    /** 除"继续收听"跟随播放器以外的整页内容：数据库、刷新状态、"在播哪一集"变化时才重算。 */
     private val content: Flow<HomeUiState> =
         combine(
             observeSubscriptions(),
@@ -65,9 +65,9 @@ class HomeViewModel @Inject constructor(
                 .copy(isRefreshing = refresh.isRefreshing, refreshMessage = refresh.message, selectedPodcastId = selectedPodcastId)
         }
 
-    /** 播放中每秒更新一次，但每次只换"继续收听"卡片（见 [withLivePosition]）。 */
+    /** 播放中每秒更新一次，但每次只换"继续收听"卡片（见 [withNowPlaying]）。 */
     val uiState: StateFlow<HomeUiState> =
-        combine(content, nowPlaying) { state, nowPlaying -> state.withLivePosition(nowPlaying) }
+        combine(content, nowPlaying) { state, nowPlaying -> state.withNowPlaying(nowPlaying) }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),

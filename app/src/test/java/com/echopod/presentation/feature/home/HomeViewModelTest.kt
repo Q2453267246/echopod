@@ -117,22 +117,31 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun nowPlaying_marksLatestEpisodePlaying_andContinueCardPlaying() = runTest {
+    fun nowPlaying_marksLatestEpisodePlaying_andContinueCardSwitchesAtOnce() = runTest {
         val repo = FakePodcastRepository(SampleLibrary(now))
         val playback = FakePlaybackRepository(initial = null)
         val viewModel = createViewModel(repo = repo, playback = playback)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
-        val listening = viewModel.uiState.value.latestEpisodes.first { it.title == "细胞里的快递系统" }
+        val item = repo.getEpisode(
+            viewModel.uiState.value.latestEpisodes.first { it.title.startsWith("第 88 期") }.episodeId
+        )!!
+        assertNull(item.episode.progress)                         // 没听过：数据库里没有它的进度
 
-        playback.play(repo.getEpisode(listening.episodeId)!!, 0)
-        var state = viewModel.uiState.value
-        assertEquals(EpisodeStatus.Playing, state.latestEpisodes.first { it.episodeId == listening.episodeId }.status)
-        assertFalse(state.continueListening!!.isPlaying)          // 卡片是另一集
+        playback.play(item, 0)                                    // 只载入，没有写库
 
-        playback.play(repo.getEpisode(state.continueListening!!.episodeId)!!, 0)
-        state = viewModel.uiState.value
-        assertTrue(state.continueListening!!.isPlaying)
+        val state = viewModel.uiState.value
+        assertEquals(EpisodeStatus.Playing, state.latestEpisodes.first { it.episodeId == item.episode.id }.status)
+        val card = state.continueListening!!
+        assertEquals(item.episode.id, card.episodeId)
+        assertEquals(item.episode.title, card.title)
+        assertEquals(item.podcast.title, card.podcastTitle)
+        assertEquals(item.episode.number, card.episodeNumber)
+        assertEquals(0L, card.positionMs)
+        assertEquals(0f, card.progress, 0f)
+        assertTrue(card.isPlaying)
+
         playback.togglePlayPause()
+        assertEquals(item.episode.id, viewModel.uiState.value.continueListening!!.episodeId)
         assertFalse(viewModel.uiState.value.continueListening!!.isPlaying)
     }
 
@@ -160,15 +169,35 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun continueCard_otherEpisodePlaying_keepsSavedProgress() = runTest {
+    fun continueCard_playerEpisodeFinished_showsSavedOneAgain() = runTest {
         val repo = FakePodcastRepository(SampleLibrary(now))
         val playback = FakePlaybackRepository(initial = null)
         val viewModel = createViewModel(repo = repo, playback = playback)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         val saved = viewModel.uiState.value.continueListening!!
         val other = viewModel.uiState.value.latestEpisodes.first { it.episodeId != saved.episodeId }
+        val item = repo.getEpisode(other.episodeId)!!
 
-        playback.play(repo.getEpisode(other.episodeId)!!, 5_000)
+        playback.play(item, item.episode.durationMs - 1_000)      // 快播完，还在播：卡片不换走
+        assertEquals(other.episodeId, viewModel.uiState.value.continueListening!!.episodeId)
+
+        playback.togglePlayPause()                                // 听完并停下：回到没听完的那一集
+        assertEquals(saved, viewModel.uiState.value.continueListening)
+    }
+
+    @Test
+    fun continueCard_playerPodcastUnsubscribed_showsSavedOne() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        val playback = FakePlaybackRepository(initial = null)
+        val viewModel = createViewModel(repo = repo, playback = playback)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val saved = viewModel.uiState.value.continueListening!!
+        val item = viewModel.uiState.value.latestEpisodes
+            .map { repo.getEpisode(it.episodeId)!! }
+            .first { it.podcast.title != saved.podcastTitle }
+        playback.play(item, 0)
+
+        repo.unsubscribe(item.podcast.id)
 
         assertEquals(saved, viewModel.uiState.value.continueListening)
     }

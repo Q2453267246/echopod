@@ -32,7 +32,7 @@ internal fun buildHomeUiState(
         today = now.atZone(zone).toLocalDate(),
         updatedPodcastCount = subscriptions.count { it.hasNewEpisodes },
         newEpisodeCount = episodes.count { it.isNew },
-        continueListening = continueListening?.toContinueListening(isPlaying = playing?.isPlaying == true && playing.episodeId == continueListening.episode.id),
+        continueListening = continueListening?.toContinueListening(),
         subscriptions = subscriptions.map {
             HomeSubscription(
                 it.id,
@@ -46,25 +46,32 @@ internal fun buildHomeUiState(
 }
 
 /**
- * "继续收听"卡片就是播放器里这一集时，时间、进度条、剩余分钟换成播放器的实时位置（播放中每秒更新）。
+ * "继续收听"卡片跟随播放器：播放器里有单集时就显示它，和底部的迷你播放器同时切换，位置播放中每秒更新。
  *
- * 数据库里的进度约 10 秒才写一次，只够恢复用，直接拿来显示会 10 秒跳一次。
- * 卡片是别的单集、或播放器里没有内容时原样返回，继续显示数据库里的进度。
+ * 不等数据库：新单集要等真正出声才写进度，之后约 10 秒写一次，只看数据库的话卡片会晚切换、10 秒跳一次。
+ * 下面几种情况原样返回，继续显示数据库里最近没听完的一集：
+ * - 播放器里没有内容；
+ * - 这一集已经听完，也没有在播（和写库的"听完"规则一致）；
+ * - 所属节目不在订阅里（和 `ObserveContinueListeningUseCase` 一致）。
  *
  * 只换 [HomeUiState.continueListening]，其余字段还是原来的对象，列表不用重算。
  */
-internal fun HomeUiState.withLivePosition(nowPlaying: NowPlaying?): HomeUiState {
-    val card = continueListening ?: return this
-    if (nowPlaying?.episodeId != card.episodeId) return this
-    // 播放器和 RSS 都没给出时长时 nowPlaying.durationMs 为 0，沿用卡片原来的
-    val durationMs = if (nowPlaying.durationMs > 0) nowPlaying.durationMs else card.durationMs
-    val positionMs = nowPlaying.positionMs
+internal fun HomeUiState.withNowPlaying(nowPlaying: NowPlaying?): HomeUiState {
+    if (nowPlaying == null || subscriptions.none { it.podcastId == nowPlaying.podcastId }) return this
+    val finished = !nowPlaying.isPlaying &&
+        PlaybackProgress.isCompleted(nowPlaying.positionMs, nowPlaying.durationMs)
+    if (finished) return this
     return copy(
-        continueListening = card.copy(
-            progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            remainingMinutes = roundedMinutes(durationMs - positionMs)
+        continueListening = HomeContinueListening(
+            episodeId = nowPlaying.episodeId,
+            podcastTitle = nowPlaying.podcastTitle,
+            episodeNumber = nowPlaying.episodeNumber,
+            title = nowPlaying.episodeTitle,
+            progress = nowPlaying.progress,
+            positionMs = nowPlaying.positionMs,
+            durationMs = nowPlaying.durationMs,
+            remainingMinutes = roundedMinutes(nowPlaying.durationMs - nowPlaying.positionMs),
+            isPlaying = nowPlaying.isPlaying,
         )
     )
 }
@@ -98,7 +105,8 @@ private fun EpisodeWithPodcast.isNewEpisode(): Boolean =
             episode.progress == null &&
             !episode.publishedAt.isBefore(podcast.lastUpdatedAt)
 
-private fun EpisodeWithPodcast.toContinueListening(isPlaying: Boolean): HomeContinueListening {
+/** 数据库里的"继续收听"，播放器里没有这一集时才显示，所以总是没在播；在播的见 [withNowPlaying]。 */
+private fun EpisodeWithPodcast.toContinueListening(): HomeContinueListening {
     val position = episode.progress?.positionMs ?: 0
     return HomeContinueListening(
         episodeId = episode.id,
@@ -109,7 +117,6 @@ private fun EpisodeWithPodcast.toContinueListening(isPlaying: Boolean): HomeCont
         positionMs = position,
         durationMs = episode.durationMs,
         remainingMinutes = roundedMinutes(episode.remainingMs()),
-        isPlaying = isPlaying
     )
 }
 

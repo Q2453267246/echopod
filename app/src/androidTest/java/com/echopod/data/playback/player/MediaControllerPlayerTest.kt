@@ -36,6 +36,7 @@ class MediaControllerPlayerTest {
         artworkUrl = null,
         audioUrl = Uri.fromFile(writeSilentWav(File(context.cacheDir, "player-test.wav"), seconds = 5)).toString(),
         durationMs = 0,
+        episodeNumber = 87,
     )
 
     /** 断开并清空服务：服务在测试进程里只有一个，留着单集会影响后面的测试。 */
@@ -52,6 +53,7 @@ class MediaControllerPlayerTest {
         val playing = withTimeout(10_000) { player.state.first { it.isPlaying } }
         assertEquals("e1", playing.media?.episodeId)
         assertEquals("p1", playing.media?.podcastId)      // extras 经过会话传回来了
+        assertEquals(87, playing.media?.episodeNumber)
         assertEquals("测试电台", playing.media?.podcastTitle)
         assertEquals(5_000L, playing.durationMs)            // 播放器读到的真实时长，而不是 RSS 的 0
     }
