@@ -15,4 +15,14 @@ data class PlaybackProgress(
     val positionMs: Long,
     val isCompleted: Boolean,
     val lastPlayedAt: Instant,
-)
+) {
+    companion object {
+        /**
+         * 95% 记为听完
+         */
+        const val COMPLETED_RATIO = 0.95f
+        fun isCompleted(positionMs: Long, durationMs: Long): Boolean {
+            return durationMs > 0 && positionMs >= durationMs * COMPLETED_RATIO
+        }
+    }
+}

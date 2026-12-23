@@ -64,12 +64,29 @@ class MediaControllerPlayer @Inject constructor(
      * @param startPositionMs 相对于单集开头的起始位置，单位为毫秒。
      * @param playWhenReady 为 true 时请求就绪后自动播放，为 false 时保持暂停。
      */
-    override suspend fun setMedia(media: PlayerMedia, startPositionMs: Long, playWhenReady: Boolean) =
+    override suspend fun setMedia(
+        media: PlayerMedia,
+        startPositionMs: Long,
+        playWhenReady: Boolean
+    ) =
         withController {
             setMediaItem(media.toMediaItem(), startPositionMs)
             prepare()
             this.playWhenReady = playWhenReady
         }
+
+    override suspend fun loadIfEmpty(
+        media: PlayerMedia,
+        startPositionMs: Long
+    ): Boolean =
+        withContext(Dispatchers.Main.immediate) {
+            val controller = controller()
+            if (controller.currentMediaItem != null) return@withContext false
+            controller.setMediaItem(media.toMediaItem(), startPositionMs)
+            publish(controller)
+            true
+        }
+
 
     /** 请求播放当前单集。播放器处于 [Player.STATE_IDLE] 时先调用 prepare() 准备音频。 */
     override suspend fun play() = withController {
@@ -158,7 +175,8 @@ class MediaControllerPlayer @Inject constructor(
             PlayerState(
                 media = media,
                 positionMs = player.currentPosition.coerceAtLeast(0),
-                durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: media.durationMs,
+                durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+                    ?: media.durationMs,
                 speed = player.playbackParameters.speed,
                 playWhenReady = player.playWhenReady,
                 isPlaying = player.isPlaying,

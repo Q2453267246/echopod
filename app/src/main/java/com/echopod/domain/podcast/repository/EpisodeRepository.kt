@@ -1,5 +1,6 @@
 package com.echopod.domain.podcast.repository
 
+import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import kotlinx.coroutines.flow.Flow
@@ -18,4 +19,9 @@ interface EpisodeRepository {
      * 一集（带收听进度）和它所属的节目，播放前取一次；不存在时为 null。
      */
     suspend fun getEpisode(episodeId:String): EpisodeWithPodcast?
+
+    /**
+     * 写入或覆写一集的收听进度
+     */
+    suspend fun saveProgress(progress: PlaybackProgress)
 }

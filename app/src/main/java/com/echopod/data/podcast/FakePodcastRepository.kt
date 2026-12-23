@@ -2,6 +2,7 @@ package com.echopod.data.podcast
 
 import com.echopod.core.common.result.DataError
 import com.echopod.core.common.result.DataResult
+import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.FeedPreview
@@ -108,6 +109,12 @@ class FakePodcastRepository(
         val episode = episodeState.value.find { it.id == episodeId } ?: return null
         val podcast = podcastState.value.find { it.id == episode.podcastId } ?: return null
         return EpisodeWithPodcast(episode = episode, podcast = podcast)
+    }
+
+    override suspend fun saveProgress(progress: PlaybackProgress) {
+        episodeState.update { list ->
+            list.map { if (it.id == progress.episodeId) it.copy(progress = progress) else it }
+        }
     }
 
 }

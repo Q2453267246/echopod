@@ -74,3 +74,12 @@ fun PlaybackProgressEntity.toDomain(): PlaybackProgress = PlaybackProgress(
     isCompleted = isCompleted,
     lastPlayedAt = Instant.ofEpochMilli(lastPlayedAt),
 )
+
+fun PlaybackProgress.toEntity(): PlaybackProgressEntity {
+    return PlaybackProgressEntity(
+        episodeId = episodeId,
+        positionMs = positionMs,
+        isCompleted = isCompleted,
+        lastPlayedAt = lastPlayedAt.toEpochMilli(),
+    )
+}

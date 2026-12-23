@@ -8,6 +8,12 @@ interface PlaybackRepository {
     val nowPlaying: Flow<NowPlaying?>
     /** 换成[item]，并且从[startPositionMs]开始播放 */
     suspend fun play(item: EpisodeWithPodcast, startPositionMs: Long)
+
+    /**
+     * 冷启动的时候，将[item]载入到播放器,停留在[startPositionMs],不自动播放
+     */
+    suspend fun restore(item: EpisodeWithPodcast,startPositionMs:Long)
     suspend fun togglePlayPause()
     suspend fun seekBy(seconds: Int)
+
 }

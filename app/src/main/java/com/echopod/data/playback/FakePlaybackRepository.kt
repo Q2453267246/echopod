@@ -34,6 +34,15 @@ class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : Playback
         )
     }
 
+    override suspend fun restore(
+        item: EpisodeWithPodcast,
+        startPositionMs: Long
+    ) {
+        if (_nowPlaying.value != null) return
+        play(item, startPositionMs)
+        _nowPlaying.update { it?.copy(isPlaying = false) }
+    }
+
     override suspend fun togglePlayPause() {
         _nowPlaying.update { it?.copy(isPlaying = !it.isPlaying) }
     }

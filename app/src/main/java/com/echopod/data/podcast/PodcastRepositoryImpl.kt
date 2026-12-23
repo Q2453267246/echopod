@@ -3,6 +3,7 @@ package com.echopod.data.podcast
 import androidx.room.withTransaction
 import com.echopod.core.common.result.DataResult
 import com.echopod.data.local.EchoPodDatabase
+import com.echopod.data.playback.local.PlaybackProgressDao
 import com.echopod.data.podcast.local.EpisodeDao
 import com.echopod.data.podcast.local.EpisodeWithProgress
 import com.echopod.data.podcast.local.PodcastDao
@@ -12,6 +13,7 @@ import com.echopod.data.podcast.local.toDomain
 import com.echopod.data.podcast.local.toEntity
 import com.echopod.data.podcast.remote.FeedRemoteDataSource
 import com.echopod.data.podcast.remote.toParsedFeed
+import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.FeedPreview
@@ -30,6 +32,7 @@ class PodcastRepositoryImpl @Inject constructor(
     private val dataBase: EchoPodDatabase,
     private val podcastDao: PodcastDao,
     private val episodeDao: EpisodeDao,
+    private val progressDao: PlaybackProgressDao,
     private val remote: FeedRemoteDataSource,
     private val clock: Clock
 ) : PodcastRepository, EpisodeRepository {
@@ -64,6 +67,10 @@ class PodcastRepositoryImpl @Inject constructor(
         val episode = episodeDao.getWithProgress(episodeId) ?: return null
         val podcast = podcastDao.getById(episode.episode.podcastId) ?: return null
         return EpisodeWithPodcast(episode.toDomain(), podcast.toDomain())
+    }
+
+    override suspend fun saveProgress(progress: PlaybackProgress) {
+        progressDao.upsert(progress.toEntity())
     }
 
     override suspend fun fetchFeed(feedUrl: String): DataResult<FeedPreview> {

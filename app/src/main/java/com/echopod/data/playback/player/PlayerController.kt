@@ -11,6 +11,11 @@ interface PlayerController {
     /** 换成 [media]，定位到 [startPositionMs]；[playWhenReady] 为 true 时缓冲好就开始播放。 */
     suspend fun setMedia(media: PlayerMedia,startPositionMs:Long,playWhenReady: Boolean)
 
+    /**
+     * 播放器里没有内容时载入 [media]、停在 [startPositionMs]，不播放、不缓冲（第一次 [play] 时才 prepare）。
+     * 已有内容，直接返回 false
+     */
+    suspend fun loadIfEmpty(media: PlayerMedia,startPositionMs: Long) : Boolean
     suspend fun play()
 
     suspend fun pause()

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
+import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
@@ -22,6 +23,8 @@ import javax.inject.Inject
  * - 导入弹窗是否显示：存在 [SavedStateHandle]，Activity 重建、进程回收后都能恢复；
  * - 正在播放：来自 domain 层的 [ObserveNowPlayingUseCase]，与弹窗状态 combine 成一个 [MainShellUiState]。
  *
+ * 创建是恢复上次听的单集
+ *
  * 单测不需要 Hilt，直接手动构造：`MainShellViewModel(SavedStateHandle(), ...)`。
  */
 @HiltViewModel
@@ -31,8 +34,13 @@ class MainShellViewModel @Inject constructor(
     private val togglePlayback: TogglePlaybackUseCase,
     private val seekPlayback: SeekPlaybackUseCase,
     private val playEpisode: PlayEpisodeUseCase,
-    private val notificationPermissionAsked: NotificationPermissionAskedUseCase
+    private val notificationPermissionAsked: NotificationPermissionAskedUseCase,
+    restoreLastPlayed: RestoreLastPlayedUseCase
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch { restoreLastPlayed() }
+    }
 
     val uiState: StateFlow<MainShellUiState> =
         combine(

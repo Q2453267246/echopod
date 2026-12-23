@@ -8,8 +8,6 @@ import com.echopod.data.podcast.local.EpisodeEntity
 /**
  * 表 `playback_progress`：一期单集的收听进度，没听过的单集没有这一行。删除单集时级联删除进度。
  *
- * 本周只读（首页"继续收听"、已听完变灰）；第 4–5 周 Media3 播放时写入。
- *
  * @param lastPlayedAt 最近一次收听的时间，epoch 毫秒。
  */
 @Entity(
