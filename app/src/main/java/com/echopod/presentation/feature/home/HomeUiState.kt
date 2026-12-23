@@ -76,6 +76,7 @@ data class HomeContinueListening(
     val positionMs: Long,
     val durationMs: Long,
     val remainingMinutes: Int,
+    val isPlaying: Boolean = false
 )
 
 /** 首页的用户操作。导航类事件由 [HomeRoute] 转给外层，ViewModel 暂时不需要处理事件。 */

@@ -11,6 +11,9 @@ import com.echopod.presentation.feature.common.remainingMs
 import java.time.Instant
 import java.time.ZoneId
 
+/** 正在播放的是哪一集、是否在播。 */
+internal data class PlayingEpisode(val episodeId: String, val isPlaying: Boolean)
+
 /**
  * domain 模型 → 首页界面状态。纯函数，[now] 与 [zone] 由调用方传入，方便单测固定时间。
  */
@@ -20,20 +23,32 @@ internal fun buildHomeUiState(
     continueListening: EpisodeWithPodcast?,
     now: Instant,
     zone: ZoneId,
+    playing: PlayingEpisode? = null
 ): HomeUiState {
-    val episodes = latestEpisodes.map { it.toHomeEpisode(now, zone) }
+    val episodes = latestEpisodes.map { it.toHomeEpisode(now, zone, playing) }
     return HomeUiState(
         isLoading = false,
         today = now.atZone(zone).toLocalDate(),
         updatedPodcastCount = subscriptions.count { it.hasNewEpisodes },
         newEpisodeCount = episodes.count { it.isNew },
-        continueListening = continueListening?.toContinueListening(),
-        subscriptions = subscriptions.map { HomeSubscription(it.id, it.title, it.hasNewEpisodes,it.artworkUrl) },
+        continueListening = continueListening?.toContinueListening(isPlaying = playing?.isPlaying == true && playing.episodeId == continueListening.episode.id),
+        subscriptions = subscriptions.map {
+            HomeSubscription(
+                it.id,
+                it.title,
+                it.hasNewEpisodes,
+                it.artworkUrl
+            )
+        },
         latestEpisodes = episodes,
     )
 }
 
-private fun EpisodeWithPodcast.toHomeEpisode(now: Instant, zone: ZoneId): HomeEpisode {
+private fun EpisodeWithPodcast.toHomeEpisode(
+    now: Instant,
+    zone: ZoneId,
+    playing: PlayingEpisode?
+): HomeEpisode {
     val inProgress = episode.inProgressFraction()
     return HomeEpisode(
         episodeId = episode.id,
@@ -43,7 +58,7 @@ private fun EpisodeWithPodcast.toHomeEpisode(now: Instant, zone: ZoneId): HomeEp
         durationMinutes = roundedMinutes(episode.durationMs),
         remainingMinutes = inProgress?.let { roundedMinutes(episode.remainingMs()) },
         listenProgress = inProgress,
-        status = episodeStatusOf(episode.progress),
+        status = episodeStatusOf(episode.progress, isPlaying = playing?.episodeId == episode.id),
         isNew = isNewEpisode(),
     )
 }
@@ -58,7 +73,7 @@ private fun EpisodeWithPodcast.isNewEpisode(): Boolean =
             episode.progress == null &&
             !episode.publishedAt.isBefore(podcast.lastUpdatedAt)
 
-private fun EpisodeWithPodcast.toContinueListening(): HomeContinueListening {
+private fun EpisodeWithPodcast.toContinueListening(isPlaying: Boolean): HomeContinueListening {
     val position = episode.progress?.positionMs ?: 0
     return HomeContinueListening(
         episodeId = episode.id,
@@ -69,6 +84,7 @@ private fun EpisodeWithPodcast.toContinueListening(): HomeContinueListening {
         positionMs = position,
         durationMs = episode.durationMs,
         remainingMinutes = roundedMinutes(episode.remainingMs()),
+        isPlaying = isPlaying
     )
 }
 
@@ -78,7 +94,9 @@ private fun EpisodeWithPodcast.toContinueListening(): HomeContinueListening {
  * 现在只有收听进度这一个数据来源，所以只会得到 [EpisodeStatus.Played] 或 [EpisodeStatus.None]；
  * 阶段 4（播放中）、阶段 11（下载）再按优先级在这里加分支。
  */
-internal fun episodeStatusOf(progress: PlaybackProgress?): EpisodeStatus = when {
-    progress?.isCompleted == true -> EpisodeStatus.Played
-    else -> EpisodeStatus.None
-}
+internal fun episodeStatusOf(progress: PlaybackProgress?, isPlaying: Boolean): EpisodeStatus =
+    when {
+        isPlaying -> EpisodeStatus.Playing
+        progress?.isCompleted == true -> EpisodeStatus.Played
+        else -> EpisodeStatus.None
+    }

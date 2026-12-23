@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.echopod.R
 import com.echopod.core.common.message.UiMessage
+import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,8 +37,13 @@ class HomeViewModel @Inject constructor(
     observeContinueListening: ObserveContinueListeningUseCase,
     private val refreshSubscriptions: RefreshSubscriptionsUseCase,
     private val clock: Clock,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    observeNowPlaying: ObserveNowPlayingUseCase
 ) : ViewModel() {
+
+    private val playing = observeNowPlaying().map { it?.let { nowPlaying ->
+        PlayingEpisode(nowPlaying.episodeId,nowPlaying.isPlaying)
+    } }.distinctUntilChanged()
 
     /** 刷新状态单独放：它不来自数据库，和三个数据流合并后一起进 [uiState]。 */
     private val refresh = MutableStateFlow(RefreshState())
@@ -45,10 +53,10 @@ class HomeViewModel @Inject constructor(
             observeSubscriptions(),
             observeLatestEpisodes(),
             observeContinueListening(),
-            refresh,
+            combine(refresh,playing,::Pair),
             savedStateHandle.getStateFlow<String?>(KEY_SELECTED_PODCAST, null)
-        ) { subscriptions, latest, continueListening, refresh,selectedPodcastId ->
-            buildHomeUiState(subscriptions, latest, continueListening, clock.instant(), clock.zone)
+        ) { subscriptions, latest, continueListening, (refresh,playing),selectedPodcastId ->
+            buildHomeUiState(subscriptions, latest, continueListening, clock.instant(), clock.zone,playing)
                 .copy(isRefreshing = refresh.isRefreshing, refreshMessage = refresh.message, selectedPodcastId = selectedPodcastId)
         }.stateIn(
             scope = viewModelScope,

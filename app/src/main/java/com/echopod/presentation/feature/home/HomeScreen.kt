@@ -447,7 +447,7 @@ internal fun HomeContinueListening.toCardState(shortRemaining: Boolean = false) 
             formatMinutesSeconds(positionMs),
             formatMinutesSeconds(durationMs)
         ),
-        isPlaying = false, // 阶段 4 接入真实播放后，由"当前播放的是不是这一集"决定
+        isPlaying = isPlaying, // 阶段 4 接入真实播放后，由"当前播放的是不是这一集"决定
     )
 
 /** @param showNewDot 只有 Expanded 详情栏显示新单集圆点（Compact 设计稿没有）。 */
