@@ -2,12 +2,14 @@ package com.echopod.data.playback.player
 
 import android.content.ComponentName
 import android.content.Context
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.echopod.data.playback.service.PLAYBACK_LOG_TAG
 import com.echopod.data.playback.service.PlaybackService
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -142,6 +144,7 @@ class MediaControllerPlayer @Inject constructor(
         val future = MediaController.Builder(context, token)
             .setListener(object : MediaController.Listener {
                 override fun onDisconnected(controller: MediaController) {
+                    Log.w(PLAYBACK_LOG_TAG, "与播放服务的连接断开")
                     controllerFuture = null
                     positionJob?.cancel()
                     _state.value = PlayerState()
@@ -150,7 +153,10 @@ class MediaControllerPlayer @Inject constructor(
             .buildAsync()
         future.addListener(
             {
-                val controller = runCatching { future.get() }.getOrNull() ?: return@addListener
+                val controller = runCatching { future.get() }
+                    .onFailure { Log.e(PLAYBACK_LOG_TAG, "播放失败：连不上播放服务", it) }
+                    .getOrNull() ?: return@addListener
+                Log.i(PLAYBACK_LOG_TAG, "已连接播放服务")
                 controller.addListener(playerListener)
                 publish(controller)
             },

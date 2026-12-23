@@ -35,6 +35,7 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .build()
+        player.addListener(PlaybackLogger(player))
         mediaSession = MediaSession.Builder(this, player)
             .apply { sessionActivity()?.let(::setSessionActivity) }
             .build()
