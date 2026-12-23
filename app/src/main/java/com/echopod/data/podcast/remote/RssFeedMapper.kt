@@ -1,6 +1,7 @@
 package com.echopod.data.podcast.remote
 
 import com.echopod.data.podcast.remote.rss.RssFeed
+import com.echopod.data.podcast.withHttps
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
 import java.security.MessageDigest
@@ -18,12 +19,13 @@ fun RssFeed.toParsedFeed(feedUrl: String): ParsedFeed {
     val episodes = items.mapNotNull { item ->
         val audioUrl = item.enclosureUrl ?: return@mapNotNull null
         Episode(
+            // 用 feed 里的原始地址算 id：改成 https 后再算，没有 guid 的旧单集 id 会变，进度就对不上了
             id = FeedIds.episodeId(podcastId, item.guid ?: audioUrl),
             podcastId = podcastId,
             title = item.title,
             publishedAt = item.publishedAt ?: Instant.EPOCH,
             durationMs = item.durationMs,
-            audioUrl = audioUrl,
+            audioUrl = audioUrl.withHttps(),
             summary = item.summary,
             number = item.number,
             sizeBytes = item.enclosureLength,
@@ -37,7 +39,7 @@ fun RssFeed.toParsedFeed(feedUrl: String): ParsedFeed {
         title = title.ifEmpty { feedUrl },
         author = author,
         description = description,
-        artworkUrl = artworkUrl,
+        artworkUrl = artworkUrl?.withHttps(),
         category = category,
         episodeCount = episodes.size,
         lastUpdatedAt = episodes.firstOrNull()?.publishedAt ?: Instant.EPOCH,

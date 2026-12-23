@@ -57,4 +57,23 @@ class RssFeedMapperTest {
             assertFalse(isSubscribed)
         }
     }
+
+    @Test
+    fun httpAddresses_becomeHttps_withoutChangingEpisodeId() {
+        val feedUrl = "https://oldthings.example.com/feed.xml"
+        val feed = parse("edge_cases.xml")
+        val item = feed.items.first { it.enclosureUrl != null }
+            .copy(guid = null, enclosureUrl = "http://cdn.example.com/1.mp3")
+
+        val parsed = feed.copy(artworkUrl = "http://cdn.example.com/cover.jpg", items = listOf(item))
+            .toParsedFeed(feedUrl)
+
+        assertEquals("https://cdn.example.com/cover.jpg", parsed.podcast.artworkUrl)
+        assertEquals("https://cdn.example.com/1.mp3", parsed.episodes.single().audioUrl)
+        // 没有 guid 时 id 由原始地址算出，和升级前存下的单集是同一个
+        assertEquals(
+            FeedIds.episodeId(FeedIds.podcastId(feedUrl), "http://cdn.example.com/1.mp3"),
+            parsed.episodes.single().id,
+        )
+    }
 }

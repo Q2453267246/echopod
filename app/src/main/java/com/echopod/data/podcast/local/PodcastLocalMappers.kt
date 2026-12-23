@@ -1,6 +1,7 @@
 package com.echopod.data.podcast.local
 
 import com.echopod.data.playback.local.PlaybackProgressEntity
+import com.echopod.data.podcast.withHttps
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
@@ -8,13 +9,14 @@ import java.time.Instant
 
 fun PodcastWithEpisodeCount.toDomain(): Podcast = podcast.toDomain(episodeCount, unplayedCount)
 
+/** 封面地址读出时改成 https，数据库里已有的旧地址不用刷新也能用。 */
 fun PodcastEntity.toDomain(episodeCount: Int = 0, unplayedCount: Int = 0): Podcast = Podcast(
     id = id,
     feedUrl = feedUrl,
     title = title,
     author = author,
     description = description,
-    artworkUrl = artworkUrl,
+    artworkUrl = artworkUrl?.withHttps(),
     category = category,
     episodeCount = episodeCount,
     lastUpdatedAt = Instant.ofEpochMilli(lastUpdatedAt),
@@ -42,13 +44,14 @@ fun Podcast.toEntity(lastViewedAt: Long = 0): PodcastEntity = PodcastEntity(
 
 fun EpisodeWithProgress.toDomain(): Episode = episode.toDomain(progress?.toDomain())
 
+/** 音频地址读出时改成 https，数据库里已有的旧地址不用刷新也能播放。 */
 fun EpisodeEntity.toDomain(progress: PlaybackProgress? = null): Episode = Episode(
     id = id,
     podcastId = podcastId,
     title = title,
     publishedAt = Instant.ofEpochMilli(publishedAt),
     durationMs = durationMs,
-    audioUrl = audioUrl,
+    audioUrl = audioUrl.withHttps(),
     summary = summary,
     number = number,
     sizeBytes = sizeBytes,
