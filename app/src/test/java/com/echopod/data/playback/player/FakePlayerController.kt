@@ -26,6 +26,13 @@ class FakePlayerController : PlayerController {
         )
     }
 
+    override suspend fun loadIfEmpty(media: PlayerMedia, startPositionMs: Long): Boolean {
+        if (state.value.media != null) return false
+        calls += "load:${media.episodeId}@$startPositionMs"
+        state.value = PlayerState(media = media, positionMs = startPositionMs, durationMs = media.durationMs)
+        return true
+    }
+
     override suspend fun play() {
         calls += "play"
         state.update { it.copy(playWhenReady = true, isPlaying = true, isEnded = false) }

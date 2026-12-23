@@ -41,7 +41,7 @@ class DebugSeederTest {
         assets = context.assets
         seedFiles = assets.list(DebugSeeder.SEED_DIR).orEmpty().sorted()
         db = Room.inMemoryDatabaseBuilder(context, EchoPodDatabase::class.java).build()
-        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), NoNetwork, clock)
+        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), db.playbackProgressDao(), NoNetwork, clock)
         seeder = DebugSeeder(
             parser = RssParser(),
             repository = repository,
@@ -102,7 +102,7 @@ class DebugSeederTest {
 
         val trimmed = seeder.trimLatest()
         // 刷新用另一个仓库实例：同一个数据库，但 feed 从 assets 读（debug 构建里由 SeedFeedInterceptor 做同样的事）
-        val refresher = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), AssetFeeds(assets), clock)
+        val refresher = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), db.playbackProgressDao(), AssetFeeds(assets), clock)
         val newCounts = before.keys.map { (refresher.refresh(it) as DataResult.Success).data }
 
         val after = repository.observeSubscriptions().first()

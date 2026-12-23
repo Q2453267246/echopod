@@ -25,6 +25,7 @@ import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
+import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
@@ -83,6 +84,7 @@ class EchoPodAppTest {
             refreshSubscriptions = RefreshSubscriptionsUseCase(repository),
             clock = Clock.systemDefaultZone(),
             savedStateHandle = SavedStateHandle(),
+            observeNowPlaying = ObserveNowPlayingUseCase(playbackRepository),
         )
     }
 
@@ -131,6 +133,10 @@ class EchoPodAppTest {
             seekPlayback = SeekPlaybackUseCase(repository),
             playEpisode = PlayEpisodeUseCase(podcastRepository, repository),
             notificationPermissionAsked = NotificationPermissionAskedUseCase(settings),
+            restoreLastPlayed = RestoreLastPlayedUseCase(
+                ObserveContinueListeningUseCase(podcastRepository, podcastRepository),
+                repository,
+            ),
         )
     }
 

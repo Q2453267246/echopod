@@ -7,8 +7,10 @@ import com.echopod.data.podcast.SampleLibrary
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
+import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
+import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,6 +59,7 @@ class MainShellViewModelTest {
             seekPlayback = SeekPlaybackUseCase(repository),
             playEpisode = PlayEpisodeUseCase(podcasts, repository),
             notificationPermissionAsked = NotificationPermissionAskedUseCase(settings),
+            restoreLastPlayed = RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(podcasts, podcasts), repository),
         )
 
     @Test
@@ -138,5 +141,18 @@ class MainShellViewModelTest {
 
         assertTrue(viewModel.uiState.value.notificationPermissionAsked)
         assertTrue(settings.settings.first().notificationPermissionAsked)
+    }
+
+    @Test
+    fun created_restoresContinueListeningEpisode_pausedAtSavedPosition() = runTest {
+        repository = FakePlaybackRepository(initial = null)
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        val restored = viewModel.uiState.value.nowPlaying!!
+        val expected = ObserveContinueListeningUseCase(podcasts, podcasts)().first()!!
+        assertEquals(expected.episode.id, restored.episodeId)
+        assertEquals(expected.episode.progress!!.positionMs, restored.positionMs)
+        assertFalse(restored.isPlaying)
     }
 }

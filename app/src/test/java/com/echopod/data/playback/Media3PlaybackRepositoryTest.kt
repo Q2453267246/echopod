@@ -1,23 +1,31 @@
 package com.echopod.data.playback
 
 import com.echopod.data.playback.player.FakePlayerController
+import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.Podcast
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 
 /**
- * 播放仓库的翻译规则：播放器状态 → NowPlaying，domain 操作 → 播放器调用。
- * 播放器用内存里的假实现。
+ * 播放仓库的翻译规则：播放器状态 → NowPlaying，domain 操作 → 播放器调用；以及进度写库（周二）。
+ * 播放器用内存里的假实现，写库用 Fake 节目仓库。
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class Media3PlaybackRepositoryTest {
 
     private val player = FakePlayerController()
@@ -33,7 +41,15 @@ class Media3PlaybackRepositoryTest {
         ),
     )
 
-    private fun repository() = Media3PlaybackRepository(player)
+    private val episodes = FakePodcastRepository(listOf(item.podcast), listOf(item.episode))
+
+    /** 进度收集跑在 [TestScope.backgroundScope]，Unconfined：播放器状态一变就同步写库。 */
+    private fun TestScope.repository() = Media3PlaybackRepository(
+        player = player,
+        episodes = episodes,
+        clock = Clock.fixed(T1, ZoneOffset.UTC),
+        scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+    )
 
     @Test
     fun emptyPlayer_nowPlayingIsNull_andControlsDoNothing() = runTest {
@@ -92,7 +108,38 @@ class Media3PlaybackRepositoryTest {
         assertEquals(40 * MINUTE, repository.nowPlaying.first()!!.positionMs)
     }
 
+    @Test
+    fun playing_writesProgress_pausingWritesImmediately() = runTest {
+        val repository = repository()
+        repository.play(item, startPositionMs = 0)
+        player.state.update { it.copy(positionMs = 10_000) }        // 播了 10 秒
+
+        assertEquals(10_000L, savedProgress()?.positionMs)
+
+        player.state.update { it.copy(positionMs = 14_000) }
+        repository.togglePlayPause()                                  // 暂停：不到 10 秒也马上写
+        assertEquals(14_000L, savedProgress()?.positionMs)
+        assertEquals(T1, savedProgress()?.lastPlayedAt)
+    }
+
+    @Test
+    fun restore_loadsPausedOnlyWhenPlayerEmpty_andDoesNotWriteProgress() = runTest {
+        val repository = repository()
+
+        repository.restore(item, startPositionMs = 17 * MINUTE)
+        val restored = repository.nowPlaying.first()!!
+        assertEquals(17 * MINUTE, restored.positionMs)
+        assertFalse(restored.isPlaying)
+        assertNull(savedProgress())                                   // 没播过，不写
+
+        repository.restore(item.copy(episode = item.episode.copy(id = "other")), 0)
+        assertEquals("e1", repository.nowPlaying.first()!!.episodeId) // 已经有内容，不替换
+    }
+
+    private suspend fun savedProgress() = episodes.getEpisode("e1")?.episode?.progress
+
     private companion object {
         const val MINUTE = 60_000L
+        val T1: Instant = Instant.parse("2026-12-29T08:00:00Z")
     }
 }

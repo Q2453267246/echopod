@@ -39,7 +39,7 @@ class PodcastRepositoryImplTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         db = Room.inMemoryDatabaseBuilder(context, com.echopod.data.local.EchoPodDatabase::class.java).build()
         remote = FakeFeedRemoteDataSource()
-        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), remote, Clock.fixed(NOW, ZoneOffset.UTC))
+        repository = PodcastRepositoryImpl(db, db.podcastDao(), db.episodeDao(), db.playbackProgressDao(), remote, Clock.fixed(NOW, ZoneOffset.UTC))
     }
 
     @After

@@ -5,6 +5,7 @@ import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
+import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -91,6 +92,23 @@ class PlaybackUseCasesTest {
     fun playEpisode_unknownEpisode_doesNothing() = runTest {
         assertFalse(playEpisode("missing"))
         assertNull(playback.nowPlaying.first())
+    }
+
+    @Test
+    fun restoreLastPlayed_loadsContinueListeningEpisodePaused_orNothing() = runTest {
+        val continueListening = ObserveContinueListeningUseCase(episodes, episodes)
+
+        RestoreLastPlayedUseCase(continueListening, playback)()
+
+        val restored = playback.nowPlaying.first()!!
+        assertEquals("half", restored.episodeId)            // 最近收听、没听完的那一集
+        assertEquals(17 * MINUTE, restored.positionMs)
+        assertFalse(restored.isPlaying)
+
+        val empty = FakePlaybackRepository(initial = null)
+        val nothing = FakePodcastRepository(podcasts = listOf(podcast), episodes = listOf(episode("new")))
+        RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(nothing, nothing), empty)()
+        assertNull(empty.nowPlaying.first())
     }
 
     private companion object {

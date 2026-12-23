@@ -7,8 +7,11 @@ import com.echopod.core.common.result.DataError
 import com.echopod.core.common.result.DataResult
 import com.echopod.core.common.time.RelativeTime
 import com.echopod.core.designsystem.component.EpisodeStatus
+import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
+import com.echopod.domain.playback.repository.PlaybackRepository
+import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.podcast.repository.PodcastRepository
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
@@ -59,6 +62,7 @@ class HomeViewModelTest {
         repo: FakePodcastRepository = FakePodcastRepository(SampleLibrary(now)),
         refreshRepo: PodcastRepository = repo,
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
+        playback: PlaybackRepository = FakePlaybackRepository(initial = null),
     ) =
         HomeViewModel(
             observeSubscriptions = ObserveSubscriptionsUseCase(repo),
@@ -67,6 +71,7 @@ class HomeViewModelTest {
             refreshSubscriptions = RefreshSubscriptionsUseCase(refreshRepo),
             clock = clock,
             savedStateHandle = savedStateHandle,
+            observeNowPlaying = ObserveNowPlayingUseCase(playback),
         )
 
     @Test
@@ -108,6 +113,26 @@ class HomeViewModelTest {
         assertEquals(87, card.episodeNumber)
         assertEquals(23, card.remainingMinutes)                 // "剩余 23 分钟"
         assertEquals(0.625f, card.progress, 0.001f)             // 38:12 / 61:05
+    }
+
+    @Test
+    fun nowPlaying_marksLatestEpisodePlaying_andContinueCardPlaying() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        val playback = FakePlaybackRepository(initial = null)
+        val viewModel = createViewModel(repo = repo, playback = playback)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val listening = viewModel.uiState.value.latestEpisodes.first { it.title == "细胞里的快递系统" }
+
+        playback.play(repo.getEpisode(listening.episodeId)!!, 0)
+        var state = viewModel.uiState.value
+        assertEquals(EpisodeStatus.Playing, state.latestEpisodes.first { it.episodeId == listening.episodeId }.status)
+        assertFalse(state.continueListening!!.isPlaying)          // 卡片是另一集
+
+        playback.play(repo.getEpisode(state.continueListening!!.episodeId)!!, 0)
+        state = viewModel.uiState.value
+        assertTrue(state.continueListening!!.isPlaying)
+        playback.togglePlayPause()
+        assertFalse(viewModel.uiState.value.continueListening!!.isPlaying)
     }
 
     @Test
