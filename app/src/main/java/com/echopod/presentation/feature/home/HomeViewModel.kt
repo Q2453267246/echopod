@@ -11,6 +11,7 @@ import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveSubscriptionsUseCase
 import com.echopod.domain.podcast.usecase.RefreshSubscriptionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,14 +42,18 @@ class HomeViewModel @Inject constructor(
     observeNowPlaying: ObserveNowPlayingUseCase
 ) : ViewModel() {
 
-    private val playing = observeNowPlaying().map { it?.let { nowPlaying ->
+    private val nowPlaying = observeNowPlaying()
+
+    /** 列表只关心"哪一集、在不在播"，去掉每秒都变的位置，整页不用每秒重算。 */
+    private val playing = nowPlaying.map { it?.let { nowPlaying ->
         PlayingEpisode(nowPlaying.episodeId,nowPlaying.isPlaying)
     } }.distinctUntilChanged()
 
     /** 刷新状态单独放：它不来自数据库，和三个数据流合并后一起进 [uiState]。 */
     private val refresh = MutableStateFlow(RefreshState())
 
-    val uiState: StateFlow<HomeUiState> =
+    /** 除卡片实时位置以外的整页内容：数据库、刷新状态、"在播哪一集"变化时才重算。 */
+    private val content: Flow<HomeUiState> =
         combine(
             observeSubscriptions(),
             observeLatestEpisodes(),
@@ -58,11 +63,16 @@ class HomeViewModel @Inject constructor(
         ) { subscriptions, latest, continueListening, (refresh,playing),selectedPodcastId ->
             buildHomeUiState(subscriptions, latest, continueListening, clock.instant(), clock.zone,playing)
                 .copy(isRefreshing = refresh.isRefreshing, refreshMessage = refresh.message, selectedPodcastId = selectedPodcastId)
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            initialValue = HomeUiState(),
-        )
+        }
+
+    /** 播放中每秒更新一次，但每次只换"继续收听"卡片（见 [withLivePosition]）。 */
+    val uiState: StateFlow<HomeUiState> =
+        combine(content, nowPlaying) { state, nowPlaying -> state.withLivePosition(nowPlaying) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = HomeUiState(),
+            )
 
     /** 首页 ViewModel 只处理刷新和 Expanded 右栏的选中；其余事件由 HomeRoute 转给外层。 */
     fun onEvent(event: HomeEvent) {

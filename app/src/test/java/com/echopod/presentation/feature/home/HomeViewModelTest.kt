@@ -29,6 +29,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -133,6 +134,43 @@ class HomeViewModelTest {
         assertTrue(state.continueListening!!.isPlaying)
         playback.togglePlayPause()
         assertFalse(viewModel.uiState.value.continueListening!!.isPlaying)
+    }
+
+    @Test
+    fun continueCard_followsPlayerPosition_withoutRebuildingLists() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        val playback = FakePlaybackRepository(initial = null)
+        val viewModel = createViewModel(repo = repo, playback = playback)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val saved = viewModel.uiState.value.continueListening!!
+
+        playback.play(repo.getEpisode(saved.episodeId)!!, saved.positionMs)
+        val before = viewModel.uiState.value
+        playback.seekBy(1)                                       // 播放器走了 1 秒，没有写库
+
+        val after = viewModel.uiState.value
+        assertEquals(saved.positionMs + 1_000, after.continueListening!!.positionMs)
+        assertSame(before.latestEpisodes, after.latestEpisodes)  // 列表是同一个对象，没有重算
+        assertSame(before.subscriptions, after.subscriptions)
+
+        playback.seekBy(10 * 60)
+        val card = viewModel.uiState.value.continueListening!!
+        assertEquals(13, card.remainingMinutes)                  // 61:05 - 48:13
+        assertEquals(card.positionMs.toFloat() / card.durationMs, card.progress, 0.001f)
+    }
+
+    @Test
+    fun continueCard_otherEpisodePlaying_keepsSavedProgress() = runTest {
+        val repo = FakePodcastRepository(SampleLibrary(now))
+        val playback = FakePlaybackRepository(initial = null)
+        val viewModel = createViewModel(repo = repo, playback = playback)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        val saved = viewModel.uiState.value.continueListening!!
+        val other = viewModel.uiState.value.latestEpisodes.first { it.episodeId != saved.episodeId }
+
+        playback.play(repo.getEpisode(other.episodeId)!!, 5_000)
+
+        assertEquals(saved, viewModel.uiState.value.continueListening)
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.echopod.presentation.feature.home
 import com.echopod.core.common.time.relativeTimeOf
 import com.echopod.core.common.time.roundedMinutes
 import com.echopod.core.designsystem.component.EpisodeStatus
+import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.Podcast
@@ -41,6 +42,30 @@ internal fun buildHomeUiState(
             )
         },
         latestEpisodes = episodes,
+    )
+}
+
+/**
+ * "继续收听"卡片就是播放器里这一集时，时间、进度条、剩余分钟换成播放器的实时位置（播放中每秒更新）。
+ *
+ * 数据库里的进度约 10 秒才写一次，只够恢复用，直接拿来显示会 10 秒跳一次。
+ * 卡片是别的单集、或播放器里没有内容时原样返回，继续显示数据库里的进度。
+ *
+ * 只换 [HomeUiState.continueListening]，其余字段还是原来的对象，列表不用重算。
+ */
+internal fun HomeUiState.withLivePosition(nowPlaying: NowPlaying?): HomeUiState {
+    val card = continueListening ?: return this
+    if (nowPlaying?.episodeId != card.episodeId) return this
+    // 播放器和 RSS 都没给出时长时 nowPlaying.durationMs 为 0，沿用卡片原来的
+    val durationMs = if (nowPlaying.durationMs > 0) nowPlaying.durationMs else card.durationMs
+    val positionMs = nowPlaying.positionMs
+    return copy(
+        continueListening = card.copy(
+            progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            remainingMinutes = roundedMinutes(durationMs - positionMs)
+        )
     )
 }
 
