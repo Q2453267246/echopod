@@ -14,6 +14,11 @@ interface PlaybackRepository {
      */
     suspend fun restore(item: EpisodeWithPodcast,startPositionMs:Long)
     suspend fun togglePlayPause()
+
+    /**
+     * 跳到[positionMs]处
+     */
+    suspend fun seekTo(positionMs: Long)
     suspend fun seekBy(seconds: Int)
 
 }

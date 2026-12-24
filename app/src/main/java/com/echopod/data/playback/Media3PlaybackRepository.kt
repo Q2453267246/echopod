@@ -78,7 +78,7 @@ class Media3PlaybackRepository @Inject constructor(
         }
     }
 
-    private suspend fun seekTo(positionMs: Long) {
+    override suspend fun seekTo(positionMs: Long) {
         val state = player.state.value
         if (state.media == null) return
         val max = if (state.durationMs > 0) state.durationMs else Long.MAX_VALUE

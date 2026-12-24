@@ -48,7 +48,7 @@ class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : Playback
         _nowPlaying.update { it?.copy(isPlaying = !it.isPlaying) }
     }
 
-    private fun seekTo(positionMs: Long) {
+    override suspend fun seekTo(positionMs: Long) {
         _nowPlaying.update { it?.copy(positionMs = positionMs.coerceIn(0, it.durationMs)) }
     }
 
