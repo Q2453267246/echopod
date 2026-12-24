@@ -155,4 +155,13 @@
     <!-- 订阅页 Expanded 左栏 ："3 集未听 · 2 小时前" -->
     <string name="subscriptions_list_subtitle">%1$d 集未听 · %2$s</string>
 
+    <!-- 全屏播放器 -->
+    <string name="player_collapse">收起播放器</string>
+    <string name="player_now_playing">正在播放</string>
+    <string name="player_source">%1$s · 第 %2$d 期</string>
+    <string name="player_previous">上一集</string>
+    <string name="player_next">下一集</string>
+    <string name="player_seek_bar">播放进度</string>
+    <string name="player_remaining_time">-%1$s</string>
+
 </resources>

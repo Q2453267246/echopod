@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
@@ -35,7 +36,8 @@ class MainShellViewModel @Inject constructor(
     private val seekPlayback: SeekPlaybackUseCase,
     private val playEpisode: PlayEpisodeUseCase,
     private val notificationPermissionAsked: NotificationPermissionAskedUseCase,
-    restoreLastPlayed: RestoreLastPlayedUseCase
+    restoreLastPlayed: RestoreLastPlayedUseCase,
+    observePlayingContext: ObservePlayingContextUseCase,
 ) : ViewModel() {
 
     init {
@@ -46,14 +48,25 @@ class MainShellViewModel @Inject constructor(
         combine(
             savedStateHandle.getStateFlow(KEY_IMPORT_VISIBLE, false),
             observeNowPlaying(),
-            notificationPermissionAsked()
-        ) { isImportVisible, nowPlaying, permissionAsked ->
-            MainShellUiState(isImportSheetVisible = isImportVisible, nowPlaying = nowPlaying,notificationPermissionAsked = permissionAsked)
+            notificationPermissionAsked(),
+            savedStateHandle.getStateFlow(KEY_PLAYER_EXPANDED, false),
+            observePlayingContext(),
+        ) { isImportVisible, nowPlaying, permissionAsked, playerExpanded, playingContext ->
+            MainShellUiState(
+                isImportSheetVisible = isImportVisible,
+                nowPlaying = nowPlaying,
+                notificationPermissionAsked = permissionAsked,
+                isPlayerExpanded = playerExpanded,
+                playingContext = playingContext?.takeIf { it.episode.id == nowPlaying?.episodeId },
+            )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             // 初始值直接读 SavedStateHandle：进程重建后第一帧就恢复弹窗，避免先隐藏再闪现
-            MainShellUiState(isImportSheetVisible = savedStateHandle[KEY_IMPORT_VISIBLE] ?: false),
+            MainShellUiState(
+                isImportSheetVisible = savedStateHandle[KEY_IMPORT_VISIBLE] ?: false,
+                isPlayerExpanded = savedStateHandle[KEY_PLAYER_EXPANDED] ?: false,
+            ),
         )
 
     fun onEvent(event: MainShellEvent) {
@@ -66,11 +79,22 @@ class MainShellViewModel @Inject constructor(
             is MainShellEvent.PlayEpisode -> viewModelScope.launch { playEpisode(event.episodeId) }
             MainShellEvent.NotificationPermissionAsked ->
                 viewModelScope.launch { notificationPermissionAsked.markAsked() }
+            MainShellEvent.PlayerOpened -> savedStateHandle[KEY_PLAYER_EXPANDED] = true
+            MainShellEvent.PlayerClosed -> savedStateHandle[KEY_PLAYER_EXPANDED] = false
+            is MainShellEvent.SeekTo -> viewModelScope.launch { seekPlayback.seekTo(event.positionMs) }
+            MainShellEvent.SkipToPrevious -> skipTo(uiState.value.playingContext?.previousEpisodeId)
+            MainShellEvent.SkipToNext -> skipTo(uiState.value.playingContext?.nextEpisodeId)
         }
+    }
+
+    /** 换到前后一期：和点单集播放一样（有进度的接着听）。没有前后一期时按钮不可点，这里只防一下。 */
+    private fun skipTo(episodeId: String?) {
+        episodeId ?: return
+        viewModelScope.launch { playEpisode(episodeId) }
     }
 
     private companion object {
         const val KEY_IMPORT_VISIBLE = "import_visible"
+        const val KEY_PLAYER_EXPANDED = "player_expanded"
     }
-
 }

@@ -1,14 +1,22 @@
 package com.echopod.presentation.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -16,19 +24,34 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.echopod.core.designsystem.component.NavItem
+import com.echopod.domain.playback.model.NowPlaying
+import com.echopod.domain.playback.model.PlayingContext
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportRoute
 import com.echopod.presentation.feature.importing.ImportViewModel
+import com.echopod.presentation.feature.player.FullPlayer
+import com.echopod.presentation.feature.player.PlayerEvent
 import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
@@ -36,8 +59,10 @@ import com.echopod.presentation.navigation.EchoPodNavHost
 import com.echopod.presentation.navigation.defaultPodcastDetailViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 
-
 private const val MiniPlayerAnimMillis = 300
+
+/** Quiet Paper 动效规范：页面 / 底部面板 300ms。全屏播放器从底部上滑。 */
+private const val PlayerAnimMillis = 300
 
 /**
  * 应用根 Composable（有状态入口），由 MainActivity 调用。
@@ -81,73 +106,83 @@ fun EchoPodApp(
     // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告
     var subscriptionDetailVisible by rememberSaveable { mutableStateOf(false) }
 
-    EchoPodAppShell(
-        navigationLayout = appState.navigationLayout,
-        items = items,
-        selectedIndex = selectedIndex,
-        onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
-        onImportClick = onImportClick,
-        showNavigationBar = appState.isTopLevelDestination && !subscriptionDetailVisible,
-        miniPlayer = { layout ->
-            val style = miniPlayerStyleFor(layout)
-            val nowPlaying = uiState.nowPlaying
-            // 先写后读：退出动画期间继续用最后一次非空值绘制
-            val lastNowPlaying = remember { mutableStateOf(nowPlaying) }
-            if (nowPlaying != null) lastNowPlaying.value = nowPlaying
-            AnimatedVisibility(
-                visible = style != null && nowPlaying != null,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(tween(MiniPlayerAnimMillis)) { it } + fadeIn(
-                    tween(
-                        MiniPlayerAnimMillis
-                    )
-                ),
-                exit = slideOutVertically(tween(MiniPlayerAnimMillis)) { it } + fadeOut(
-                    tween(
-                        MiniPlayerAnimMillis
-                    )
-                ),
-            ) {
-                val shown = lastNowPlaying.value ?: return@AnimatedVisibility
-                val shownStyle = style ?: MiniPlayerStyle.Compact
-                MiniPlayer(
-                    nowPlaying = shown,
-                    style = shownStyle,
-                    onClick = { /* TODO(全屏播放器) */ },
-                    onTogglePlayback = { viewModel.onEvent(MainShellEvent.TogglePlayback) },
-                    onSeekBack = { viewModel.onEvent(MainShellEvent.SeekBack) },
-                    onSeekForward = { viewModel.onEvent(MainShellEvent.SeekForward) },
-                    modifier = Modifier
-                        .windowInsetsPadding(MiniPlayerInsets)
-                        .padding(horizontal = shownStyle.horizontalMargin)
-                        .padding(bottom = shownStyle.bottomMargin),
-                )
-            }
-        }
-    ) {
-        EchoPodNavHost(
-            appState = appState,
+    Box(Modifier.fillMaxSize()) {
+        EchoPodAppShell(
+            navigationLayout = appState.navigationLayout,
+            items = items,
+            selectedIndex = selectedIndex,
+            onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
             onImportClick = onImportClick,
-            hasMiniPlayer = uiState.nowPlaying != null,
-            homeViewModel = homeViewModel,
-            podcastDetailViewModel = podcastDetailViewModel,
-            subscriptionsViewModel = subscriptionsViewModel,
-            onPlayEpisode = onPlayEpisode,
-            onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
-            // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
-            paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
-                { modifier ->
+            showNavigationBar = appState.isTopLevelDestination  && !subscriptionDetailVisible,
+            miniPlayer = { layout ->
+                val style = miniPlayerStyleFor(layout)
+                val nowPlaying = uiState.nowPlaying
+                // 先写后读：退出动画期间继续用最后一次非空值绘制
+                val lastNowPlaying = remember { mutableStateOf(nowPlaying) }
+                if (nowPlaying != null) lastNowPlaying.value = nowPlaying
+                AnimatedVisibility(
+                    visible = style != null && nowPlaying != null,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    enter = slideInVertically(tween(MiniPlayerAnimMillis)) { it } + fadeIn(
+                        tween(
+                            MiniPlayerAnimMillis
+                        )
+                    ),
+                    exit = slideOutVertically(tween(MiniPlayerAnimMillis)) { it } + fadeOut(
+                        tween(
+                            MiniPlayerAnimMillis
+                        )
+                    ),
+                ) {
+                    val shown = lastNowPlaying.value ?: return@AnimatedVisibility
+                    val shownStyle = style ?: MiniPlayerStyle.Compact
                     MiniPlayer(
-                        nowPlaying = nowPlaying,
-                        style = MiniPlayerStyle.Pane,
-                        onClick = { /* TODO(全屏播放器) */ },
+                        nowPlaying = shown,
+                        style = shownStyle,
+                        onClick = { viewModel.onEvent(MainShellEvent.PlayerOpened) },
                         onTogglePlayback = { viewModel.onEvent(MainShellEvent.TogglePlayback) },
                         onSeekBack = { viewModel.onEvent(MainShellEvent.SeekBack) },
                         onSeekForward = { viewModel.onEvent(MainShellEvent.SeekForward) },
-                        modifier = modifier,
+                        modifier = Modifier
+                            .windowInsetsPadding(MiniPlayerInsets)
+                            .padding(horizontal = shownStyle.horizontalMargin)
+                            .padding(bottom = shownStyle.bottomMargin),
                     )
                 }
-            },
+            }
+        ) {
+            EchoPodNavHost(
+                appState = appState,
+                onImportClick = onImportClick,
+                hasMiniPlayer = uiState.nowPlaying != null,
+                homeViewModel = homeViewModel,
+                podcastDetailViewModel = podcastDetailViewModel,
+                subscriptionsViewModel = subscriptionsViewModel,
+                onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
+                onPlayEpisode = onPlayEpisode,
+                // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
+                paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
+                    { modifier ->
+                        MiniPlayer(
+                            nowPlaying = nowPlaying,
+                            style = MiniPlayerStyle.Pane,
+                            onClick = { viewModel.onEvent(MainShellEvent.PlayerOpened) },
+                            onTogglePlayback = { viewModel.onEvent(MainShellEvent.TogglePlayback) },
+                            onSeekBack = { viewModel.onEvent(MainShellEvent.SeekBack) },
+                            onSeekForward = { viewModel.onEvent(MainShellEvent.SeekForward) },
+                            modifier = modifier,
+                        )
+                    }
+                },
+            )
+        }
+
+        // 全屏播放器：外壳级覆盖层，盖住导航栏和所有页面（路线图 §3.2），从底部 300ms 上滑
+        FullPlayerOverlay(
+            visible = uiState.isPlayerExpanded,
+            nowPlaying = uiState.nowPlaying,
+            context = uiState.playingContext,
+            onEvent = { event -> viewModel.onEvent(event.toShellEvent()) },
         )
     }
 
@@ -160,6 +195,96 @@ fun EchoPodApp(
     }
 }
 
+/**
+ * 全屏播放器覆盖层。没有在播（[nowPlaying] 为 null）时不显示；收起动画期间继续画最后一次的内容。
+ * 显示时系统返回键收起播放器，不退出页面。
+ */
+@Composable
+private fun FullPlayerOverlay(
+    visible: Boolean,
+    nowPlaying: NowPlaying?,
+    context: PlayingContext?,
+    onEvent: (PlayerEvent) -> Unit,
+) {
+    val last = remember { mutableStateOf(nowPlaying) }
+    if (nowPlaying != null) last.value = nowPlaying
+    val shown = visible && nowPlaying != null
+    BackHandler(enabled = shown) { onEvent(PlayerEvent.Close) }
+    AnimatedVisibility(
+        visible = shown,
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
+    ) {
+        val playing = last.value ?: return@AnimatedVisibility
+        val close by rememberUpdatedState { onEvent(PlayerEvent.Close) }
+        val flingThreshold = with(LocalDensity.current) { 1000.dp.toPx() }
+        val drag = remember(flingThreshold) { PlayerDismissGesture(flingThreshold) { close() } }
+        val hiddenFraction by transition.animateFloat(
+            transitionSpec = { tween(PlayerAnimMillis) },
+            label = "Player slide",
+        ) { if (it == EnterExitState.Visible) 0f else 1f }
+
+        FullPlayer(
+            nowPlaying = playing,
+            context = context,
+            onEvent = onEvent,
+            modifier = Modifier
+                .onSizeChanged { drag.height = it.height.toFloat() }
+                .graphicsLayer {
+                    // 退出只走手指松开后剩下的距离，按钮和系统返回也共用这段动画。
+                    translationY = drag.offset + (size.height - drag.offset) * hiddenFraction
+                }
+                .nestedScroll(drag),
+        )
+    }
+}
+
+/** 先让内容滚回顶部，只有手指继续下拉的距离才移动播放器。 */
+private class PlayerDismissGesture(
+    private val flingThreshold: Float,
+    private val close: () -> Unit,
+) : NestedScrollConnection {
+    var height = 0f
+    var offset by mutableFloatStateOf(0f)
+        private set
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+        val delta = available.y.coerceAtMost((height - offset).coerceAtLeast(0f))
+        offset += delta
+        return Offset(0f, delta)
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // 手指反向上推时，先把播放器推回原位，再滚动正文。
+        if (source != NestedScrollSource.UserInput || available.y >= 0f || offset == 0f) return Offset.Zero
+        val delta = available.y.coerceAtLeast(-offset)
+        offset += delta
+        return Offset(0f, delta)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (offset == 0f) return Velocity.Zero
+        val dismiss = available.y >= flingThreshold ||
+            (available.y > -flingThreshold && offset >= height * 0.25f)
+        if (dismiss) {
+            close()
+        } else {
+            animate(offset, 0f, animationSpec = tween(PlayerAnimMillis)) { value, _ -> offset = value }
+        }
+        return Velocity(0f, available.y)
+    }
+}
+
+private fun PlayerEvent.toShellEvent(): MainShellEvent = when (this) {
+    PlayerEvent.Close -> MainShellEvent.PlayerClosed
+    PlayerEvent.TogglePlay -> MainShellEvent.TogglePlayback
+    PlayerEvent.SeekBack -> MainShellEvent.SeekBack
+    PlayerEvent.SeekForward -> MainShellEvent.SeekForward
+    is PlayerEvent.SeekTo -> MainShellEvent.SeekTo(positionMs)
+    PlayerEvent.Previous -> MainShellEvent.SkipToPrevious
+    PlayerEvent.Next -> MainShellEvent.SkipToNext
+}
 
 /**
  * 迷你播放器需要避开的系统区域：手势条 / 三键导航栏、横屏挖孔（只取左右与底部）。

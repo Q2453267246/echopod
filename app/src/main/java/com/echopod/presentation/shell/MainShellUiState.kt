@@ -2,6 +2,7 @@ package com.echopod.presentation.shell
 
 import androidx.compose.runtime.Immutable
 import com.echopod.domain.playback.model.NowPlaying
+import com.echopod.domain.playback.model.PlayingContext
 
 /**
  * 应用外壳的 UI 状态（不可变）。
@@ -12,12 +13,17 @@ import com.echopod.domain.playback.model.NowPlaying
  * @property isImportSheetVisible 导入弹窗是否显示（保存在 SavedStateHandle，折叠/展开、进程回收后仍在）。
  * @property nowPlaying 正在播放的单集；null 表示没有播放内容，不显示迷你播放器。
  * @property notificationPermissionAsked 是否已经问过通知权限（存在设置里），问过就不再弹。
+ * @property isPlayerExpanded 全屏播放器是否打开（存在 SavedStateHandle：旋转、折叠展开后还开着）。
+ *   没有在播（[nowPlaying] 为 null）时即使为 true 也不显示。
+ * @property playingContext 正在播的单集详情和上一集 / 下一集，全屏播放器用。
  */
 @Immutable
 data class MainShellUiState(
     val isImportSheetVisible: Boolean = false,
     val nowPlaying: NowPlaying? = null,
-    val notificationPermissionAsked: Boolean = false
+    val notificationPermissionAsked: Boolean = false,
+    val isPlayerExpanded: Boolean = false,
+    val playingContext: PlayingContext? = null,
 )
 
 /** 外壳可接收的用户事件，统一通过 [MainShellViewModel.onEvent] 分发。 */
@@ -44,5 +50,20 @@ sealed interface MainShellEvent {
     data class PlayEpisode(val episodeId: String) : MainShellEvent
 
     /** 通知权限对话框已经弹过（不管结果），记下来以后不再弹。 */
-    data object NotificationPermissionAsked: MainShellEvent
+    data object NotificationPermissionAsked : MainShellEvent
+
+    /** 点迷你播放器：打开全屏播放器。 */
+    data object PlayerOpened : MainShellEvent
+
+    /** 全屏播放器的收起按钮、系统返回。 */
+    data object PlayerClosed : MainShellEvent
+
+    /** 全屏播放器拖动进度条松手。 */
+    data class SeekTo(val positionMs: Long) : MainShellEvent
+
+    /** 全屏播放器：上一集（早一期）。 */
+    data object SkipToPrevious : MainShellEvent
+
+    /** 全屏播放器：下一集（晚一期）。 */
+    data object SkipToNext : MainShellEvent
 }
