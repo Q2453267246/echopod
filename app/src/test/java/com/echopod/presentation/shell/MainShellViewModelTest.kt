@@ -6,6 +6,7 @@ import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
@@ -60,6 +61,7 @@ class MainShellViewModelTest {
             playEpisode = PlayEpisodeUseCase(podcasts, repository),
             notificationPermissionAsked = NotificationPermissionAskedUseCase(settings),
             restoreLastPlayed = RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(podcasts, podcasts), repository),
+            observePlayingContext = ObservePlayingContextUseCase(repository, podcasts),
         )
 
     @Test
@@ -154,5 +156,27 @@ class MainShellViewModelTest {
         assertEquals(expected.episode.id, restored.episodeId)
         assertEquals(expected.episode.progress!!.positionMs, restored.positionMs)
         assertFalse(restored.isPlaying)
+    }
+
+    @Test
+    fun fullPlayer_openCloseSurvivesRecreation_andSkipsToNeighbourEpisodes() = runTest {
+        val handle = SavedStateHandle()
+        val viewModel = createViewModel(handle)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        viewModel.onEvent(MainShellEvent.PlayerOpened)
+        assertTrue(createViewModel(handle).uiState.value.isPlayerExpanded)   // 旋转 / 折叠后还开着
+
+        val ordered = library.episodes.filter { it.podcastId == library.episodes.first().podcastId }
+            .sortedBy { it.publishedAt }
+        viewModel.onEvent(MainShellEvent.PlayEpisode(ordered[0].id))
+        viewModel.onEvent(MainShellEvent.SkipToNext)
+        assertEquals(ordered[1].id, viewModel.uiState.value.nowPlaying!!.episodeId)
+        viewModel.onEvent(MainShellEvent.SkipToPrevious)
+        assertEquals(ordered[0].id, viewModel.uiState.value.nowPlaying!!.episodeId)
+
+        viewModel.onEvent(MainShellEvent.SeekTo(5_000))
+        assertEquals(5_000L, viewModel.uiState.value.nowPlaying!!.positionMs)
+        viewModel.onEvent(MainShellEvent.PlayerClosed)
+        assertFalse(viewModel.uiState.value.isPlayerExpanded)
     }
 }

@@ -1,8 +1,12 @@
 package com.echopod.presentation.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -10,12 +14,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.echopod.R
 import com.echopod.core.adaptive.NavigationLayout
@@ -24,6 +32,7 @@ import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
@@ -49,6 +58,8 @@ import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 import com.echopod.testing.onNavItem
 import com.echopod.testing.str
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,7 +148,12 @@ class EchoPodAppTest {
                 ObserveContinueListeningUseCase(podcastRepository, podcastRepository),
                 repository,
             ),
+            observePlayingContext = ObservePlayingContextUseCase(repository, podcastRepository),
         )
+    }
+
+    private fun hasClickLabel(label: String) = SemanticsMatcher("click label = $label") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == label
     }
 
     @Composable
@@ -210,6 +226,54 @@ class EchoPodAppTest {
         rule.onNodeWithContentDescription(str(R.string.player_pause)).performClick()
 
         rule.onNodeWithContentDescription(str(R.string.player_play)).assertIsDisplayed()
+    }
+
+    @Test
+    fun miniPlayer_opensFullPlayer_backClosesIt() {
+        setApp()
+        val collapse = str(R.string.player_collapse)
+
+        // 标题和首页"继续收听"卡片相同，用迷你播放器的点击标签"打开播放器"定位
+        rule.onNode(hasClickLabel(str(R.string.player_open))).performClick()
+        rule.onNodeWithContentDescription(collapse).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.player_now_playing)).assertIsDisplayed()
+
+        Espresso.pressBack()                      // 系统返回：收起播放器，不离开首页
+        rule.onNodeWithContentDescription(collapse).assertDoesNotExist()
+        rule.onNavItem(home).assertIsSelected()
+    }
+
+    @Test
+    fun fullPlayer_followsFinger_shortDragReturns_longDragCloses() {
+        setApp()
+        rule.onNode(hasClickLabel(str(R.string.player_open))).performClick()
+        val collapse = rule.onNodeWithContentDescription(str(R.string.player_collapse))
+        fun top() = collapse.fetchSemanticsNode().boundsInRoot.top
+        val initial = top()
+        rule.onRoot().performTouchInput {
+            down(Offset(centerX, height * 0.2f))
+            moveTo(Offset(centerX, height * 0.25f), 150)
+            moveTo(Offset(centerX, height * 0.32f), 150)
+        }
+        assertTrue(top() > initial)
+        rule.onRoot().performTouchInput { advanceEventTime(200); up() }
+        assertEquals(initial, top(), 1f)
+
+        rule.onRoot().performTouchInput {
+            swipe(Offset(centerX, height * 0.2f), Offset(centerX, height * 0.65f), 700)
+        }
+        collapse.assertDoesNotExist()
+        rule.onNavItem(home).assertIsSelected()
+    }
+
+    @Test
+    fun fullPlayer_fastShortSwipeCloses() {
+        setApp()
+        rule.onNode(hasClickLabel(str(R.string.player_open))).performClick()
+        rule.onRoot().performTouchInput {
+            swipe(Offset(centerX, height * 0.2f), Offset(centerX, height * 0.4f), 90)
+        }
+        rule.onNodeWithContentDescription(str(R.string.player_collapse)).assertDoesNotExist()
     }
 
     @Test

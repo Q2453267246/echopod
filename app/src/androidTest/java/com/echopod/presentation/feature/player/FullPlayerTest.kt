@@ -1,0 +1,117 @@
+package com.echopod.presentation.feature.player
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.echopod.R
+import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.domain.playback.model.PlayingContext
+import com.echopod.domain.podcast.model.Episode
+import com.echopod.testing.SampleNowPlaying
+import com.echopod.testing.str
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Instant
+
+@RunWith(AndroidJUnit4::class)
+class FullPlayerTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context = PlayingContext(
+        episode = Episode(
+            id = SampleNowPlaying.episodeId, podcastId = SampleNowPlaying.podcastId,
+            title = SampleNowPlaying.episodeTitle, publishedAt = Instant.EPOCH,
+            durationMs = SampleNowPlaying.durationMs, audioUrl = "", number = 87,
+        ),
+        previousEpisodeId = "e86",
+        nextEpisodeId = null,
+    )
+
+    private val events = mutableListOf<PlayerEvent>()
+
+    private fun setPlayer(context: PlayingContext? = this.context) = rule.setContent {
+        EchoPodTheme { FullPlayer(SampleNowPlaying, context, onEvent = { events += it }) }
+    }
+
+    @Test
+    fun showsTitleSourceAndTimes() {
+        setPlayer()
+
+        rule.onNodeWithText(SampleNowPlaying.episodeTitle).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.player_source, "夜航电台", 87)).assertIsDisplayed()
+        rule.onNodeWithText("23:00").assertIsDisplayed()                                   // 位置
+        rule.onNodeWithText(str(R.string.player_remaining_time, "23:00")).assertIsDisplayed() // 剩余
+    }
+
+    @Test
+    fun episodeButtons_enabledByNeighbours_andControlsSendEvents() {
+        setPlayer()
+
+        rule.onNodeWithContentDescription(str(R.string.player_previous)).assertIsEnabled().performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_next)).assertIsNotEnabled()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_seek_forward, 30)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.player_collapse)).performClick()
+
+        assertEquals(
+            listOf(PlayerEvent.Previous, PlayerEvent.TogglePlay, PlayerEvent.SeekBack, PlayerEvent.SeekForward, PlayerEvent.Close),
+            events,
+        )
+    }
+
+    @Test
+    fun seekBar_ignoresPlaybackTicksDuringDrag_andSeeksOnceOnRelease() {
+        val playing = mutableStateOf(SampleNowPlaying)
+        rule.setContent {
+            EchoPodTheme { FullPlayer(playing.value, context, onEvent = { events += it }) }
+        }
+        val bar = rule.onNodeWithContentDescription(str(R.string.player_seek_bar))
+        bar.performTouchInput {
+            down(center)
+            moveTo(Offset(width * 0.65f, center.y))
+            moveTo(Offset(width * 0.75f, center.y))
+        }
+        rule.runOnIdle {
+            assertTrue(events.isEmpty())
+            playing.value = SampleNowPlaying.copy(positionMs = 1_000)
+        }
+        rule.onNodeWithText("0:01").assertDoesNotExist()
+        rule.runOnIdle { assertTrue(events.isEmpty()) }
+        bar.performTouchInput { up() }
+        rule.runOnIdle {
+            val target = (events.single() as PlayerEvent.SeekTo).positionMs
+            assertTrue(target in (SampleNowPlaying.durationMs * 7 / 10)..(SampleNowPlaying.durationMs * 8 / 10))
+        }
+    }
+
+    @Test
+    fun allControls_haveMinimumTouchTarget() {
+        setPlayer()
+
+        listOf(
+            R.string.player_collapse, R.string.player_previous, R.string.player_next,
+            R.string.player_pause, R.string.player_seek_bar,
+        ).forEach { id ->
+            rule.onNodeWithContentDescription(str(id))
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+        }
+        rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertWidthIsAtLeast(48.dp)
+    }
+}
