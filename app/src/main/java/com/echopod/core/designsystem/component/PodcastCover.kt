@@ -53,7 +53,6 @@ private val InitialLineHeightStyle = LineHeightStyle(
 /**
  * 节目封面（占位版）：按标题选择低饱和配色 + 右上角圆形色块 + 首字。
  *
- * 设计稿：PNG/00-设计语言/01-设计语言-QuietPaper.png；HTML 见 Main.dc.html、Subscriptions.dc.html。
  * 尺寸由调用方通过 [modifier] 指定：`Modifier.size(56.dp)` 或 `Modifier.fillMaxWidth()`（自动保持正方形）。
  *
  * 封面是装饰图形，无障碍语义被清空；节目名、未听数由所在条目的文字朗读。

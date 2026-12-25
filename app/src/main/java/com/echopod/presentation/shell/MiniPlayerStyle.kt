@@ -67,7 +67,7 @@ enum class MiniPlayerStyle(
         filledPlayButton = true,
     ),
 
-    /** Expanded：不由外壳悬浮，而是放在页面详情栏底部（FoldHomeLandscape.dc.html）。 */
+    /** Expanded：不由外壳悬浮，而是放在页面详情栏底部。 */
     Pane(
         height = 64.dp,
         cornerRadius = 16.dp,
@@ -93,7 +93,6 @@ enum class MiniPlayerStyle(
 /**
  * 导航形态 → 外壳悬浮迷你播放器的规格。Expanded 返回 null：外壳不渲染，由页面详情栏用 [MiniPlayerStyle.Pane] 放在栏底。
  *
- * 纯函数，可直接在 JVM 单测中验证。
  */
 fun miniPlayerStyleFor(layout: NavigationLayout): MiniPlayerStyle? = when (layout) {
     NavigationLayout.BottomBar -> MiniPlayerStyle.Compact
