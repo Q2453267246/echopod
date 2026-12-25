@@ -1,6 +1,8 @@
 package com.echopod.domain.playback.repository
 
 import com.echopod.domain.playback.model.NowPlaying
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import kotlinx.coroutines.flow.Flow
 
@@ -23,4 +25,10 @@ interface PlaybackRepository {
     suspend fun seekBy(seconds: Int)
 
     suspend fun setSpeed(speed: Float)
+
+    /** 定时关闭的状态；默认 [SleepTimer.Off]。 */
+    val sleepTimer: Flow<SleepTimer>
+
+    /** 设置或取消定时关闭；新的设置覆盖旧的。没有在播时选"本集结束"等于关闭。 */
+    suspend fun setSleepTimer(option: SleepTimerOption)
 }

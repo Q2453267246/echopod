@@ -6,14 +6,22 @@ import com.echopod.data.playback.player.PlayerMedia
 import com.echopod.data.playback.player.PlayerState
 import com.echopod.di.ApplicationScope
 import com.echopod.domain.playback.model.NowPlaying
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.playback.repository.PlaybackRepository
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.repository.EpisodeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,14 +32,19 @@ import kotlin.time.Clock
  * 真实播放：把 [PlayerController] 的状态翻译成 domain 的 [NowPlaying]，把 domain 的操作翻译成播放器调用。
  *
  * 进度持久化：创建时在 [scope]（应用级，活到进程结束）里一直收集播放器状态，按 [PlaybackProgressTracker]
+ * 定时任务也使用该作用域，收起播放器后仍然生效。
  */
 @Singleton
 class Media3PlaybackRepository @Inject constructor(
     private val player: PlayerController,
     private val episodes: EpisodeRepository,
     private val clock: java.time.Clock,
-    @ApplicationScope scope: CoroutineScope
+    @ApplicationScope private val scope: CoroutineScope
 ) : PlaybackRepository {
+
+    private val _sleepTimer = MutableStateFlow<SleepTimer>(SleepTimer.Off)
+    override val sleepTimer: StateFlow<SleepTimer> = _sleepTimer.asStateFlow()
+    private var sleepTimerJob: Job? = null
 
     init {
         val tracker = PlaybackProgressTracker()
@@ -90,6 +103,38 @@ class Media3PlaybackRepository @Inject constructor(
 
     override suspend fun setSpeed(speed: Float) {
         player.setSpeed(speed)
+    }
+
+    /**
+     * - 按分钟：[delay] 到点后暂停（用协程计时而不是读 [clock]，单测可以用虚拟时间快进）；显示用的结束时刻来自 [clock]；
+     * - 本集结束：等到播放器播完，或者换成了别的单集（第 6 周自动播下一集时，在下一集开始前停下）。
+     */
+    override suspend fun setSleepTimer(option: SleepTimerOption) {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        val episodeId = player.state.value.media?.episodeId
+        when {
+            option is SleepTimerOption.Minutes -> {
+                _sleepTimer.value = SleepTimer.At(clock.instant().plusSeconds(option.minutes * 60L))
+                sleepTimerJob = scope.launch {
+                    delay(option.minutes * 60_000L)
+                    fireSleepTimer()
+                }
+            }
+            option is SleepTimerOption.EndOfEpisode && episodeId != null -> {
+                _sleepTimer.value = SleepTimer.EndOfEpisode
+                sleepTimerJob = scope.launch {
+                    player.state.first { it.isEnded || it.media?.episodeId != episodeId }
+                    fireSleepTimer()
+                }
+            }
+            else -> _sleepTimer.value = SleepTimer.Off
+        }
+    }
+
+    private suspend fun fireSleepTimer() {
+        player.pause()
+        _sleepTimer.value = SleepTimer.Off
     }
 }
 

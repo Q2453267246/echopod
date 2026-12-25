@@ -1,6 +1,8 @@
 package com.echopod.data.playback
 
 import com.echopod.domain.playback.model.NowPlaying
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.playback.repository.PlaybackRepository
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +21,18 @@ class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : Playback
     private val _nowPlaying = MutableStateFlow(initial)
 
     override val nowPlaying: Flow<NowPlaying?> = _nowPlaying.asStateFlow()
+
+    private val _sleepTimer = MutableStateFlow<SleepTimer>(SleepTimer.Off)
+    override val sleepTimer: Flow<SleepTimer> = _sleepTimer.asStateFlow()
+
+    /** 不计时，只记下选择：按分钟的结束时刻固定写成 [java.time.Instant.EPOCH] 之后 N 分钟。 */
+    override suspend fun setSleepTimer(option: SleepTimerOption) {
+        _sleepTimer.value = when (option) {
+            SleepTimerOption.Off -> SleepTimer.Off
+            SleepTimerOption.EndOfEpisode -> if (_nowPlaying.value == null) SleepTimer.Off else SleepTimer.EndOfEpisode
+            is SleepTimerOption.Minutes -> SleepTimer.At(java.time.Instant.EPOCH.plusSeconds(option.minutes * 60L))
+        }
+    }
 
     override suspend fun setSpeed(speed: Float) {
         _nowPlaying.update { it?.copy(speed = speed) }

@@ -2,6 +2,8 @@ package com.echopod.data.playback
 
 import com.echopod.data.playback.player.FakePlayerController
 import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.Podcast
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -146,6 +149,51 @@ class Media3PlaybackRepositoryTest {
 
         repository.play(item.copy(episode = item.episode.copy(id = "e2")), 0)
         assertEquals(1.5f, repository.nowPlaying.first()!!.speed)
+    }
+
+    @Test
+    fun sleepTimer_minutes_pausesWhenTimeIsUp_andCanBeReplacedOrCancelled() = runTest {
+        val repository = repository()
+        repository.play(item, 0)
+
+        repository.setSleepTimer(SleepTimerOption.Minutes(15))
+        assertEquals(SleepTimer.At(T1.plusSeconds(15 * 60)), repository.sleepTimer.value)
+
+        repository.setSleepTimer(SleepTimerOption.Minutes(30))       // 覆盖：15 分钟到点不暂停
+        advanceTimeBy(15 * MINUTE + 1)
+        assertTrue(repository.nowPlaying.first()!!.isPlaying)
+
+        advanceTimeBy(15 * MINUTE)                                    // 30 分钟到点
+        assertFalse(repository.nowPlaying.first()!!.isPlaying)
+        assertEquals(SleepTimer.Off, repository.sleepTimer.value)
+
+        repository.togglePlayPause()
+        repository.setSleepTimer(SleepTimerOption.Minutes(15))
+        repository.setSleepTimer(SleepTimerOption.Off)                // 取消
+        advanceTimeBy(60 * MINUTE)
+        assertTrue(repository.nowPlaying.first()!!.isPlaying)
+    }
+
+    @Test
+    fun sleepTimer_endOfEpisode_pausesWhenEndedOrSwitched_offWhenNothingPlaying() = runTest {
+        val repository = repository()
+        repository.setSleepTimer(SleepTimerOption.EndOfEpisode)       // 没在播：等于关闭
+        assertEquals(SleepTimer.Off, repository.sleepTimer.value)
+
+        repository.play(item, 0)
+        repository.setSleepTimer(SleepTimerOption.EndOfEpisode)
+        assertEquals(SleepTimer.EndOfEpisode, repository.sleepTimer.value)
+        player.state.update { it.copy(positionMs = 39 * MINUTE) }
+        assertTrue(player.state.value.playWhenReady)
+
+        player.state.update { it.copy(positionMs = 40 * MINUTE, isEnded = true, isPlaying = false) }
+        assertFalse(player.state.value.playWhenReady)
+        assertEquals(SleepTimer.Off, repository.sleepTimer.value)
+
+        repository.play(item, 0)
+        repository.setSleepTimer(SleepTimerOption.EndOfEpisode)
+        repository.play(item.copy(episode = item.episode.copy(id = "e2")), 0) // 换集（第 6 周自动下一集）
+        assertFalse(player.state.value.playWhenReady)
     }
 
     private suspend fun savedProgress() = episodes.getEpisode("e1")?.episode?.progress
