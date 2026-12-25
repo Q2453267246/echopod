@@ -17,7 +17,7 @@ sealed interface SleepTimer {
     data object EndOfEpisode : SleepTimer
 }
 
-/** 用户在"定时"菜单里的选择（路线图阶段 4 第 7 项基础版：15 / 30 / 60 分钟、本集结束）。 */
+/** 用户在"定时"菜单里的选择。 */
 sealed interface SleepTimerOption {
     data object Off : SleepTimerOption
 

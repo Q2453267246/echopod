@@ -215,7 +215,7 @@ private fun MediumPlayer(
 }
 
 /**
- * Expanded（05-展开-横向播放器双栏）：左栏和 Compact 一样竖排（标题居中、没有上一集 / 下一集、倍速定时在最下面），
+ * Expanded：左栏和 Compact 一样竖排（标题居中、没有上一集 / 下一集、倍速定时在最下面），
  * 右栏是占满高度的页签卡片。两栏各占一半。
  */
 @Composable
