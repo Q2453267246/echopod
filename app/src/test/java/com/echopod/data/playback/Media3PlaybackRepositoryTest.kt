@@ -137,6 +137,17 @@ class Media3PlaybackRepositoryTest {
         assertEquals("e1", repository.nowPlaying.first()!!.episodeId) // 已经有内容，不替换
     }
 
+    @Test
+    fun setSpeed_isPassedToPlayer_andKeptAcrossEpisodes() = runTest {
+        val repository = repository()
+        repository.play(item, 0)
+        repository.setSpeed(1.5f)
+        assertEquals(1.5f, repository.nowPlaying.first()!!.speed)
+
+        repository.play(item.copy(episode = item.episode.copy(id = "e2")), 0)
+        assertEquals(1.5f, repository.nowPlaying.first()!!.speed)
+    }
+
     private suspend fun savedProgress() = episodes.getEpisode("e1")?.episode?.progress
 
     private companion object {

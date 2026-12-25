@@ -60,9 +60,8 @@ class Media3PlaybackRepository @Inject constructor(
     override suspend fun restore(
         item: EpisodeWithPodcast,
         startPositionMs: Long
-    ) {
+    ): Boolean =
         player.loadIfEmpty(item.toPlayerMedia(), startPositionMs = startPositionMs)
-    }
 
     override suspend fun togglePlayPause() {
         val state = player.state.value
@@ -87,6 +86,10 @@ class Media3PlaybackRepository @Inject constructor(
 
     override suspend fun seekBy(seconds: Int) {
         seekTo(player.state.value.positionMs + seconds * 1_000L)
+    }
+
+    override suspend fun setSpeed(speed: Float) {
+        player.setSpeed(speed)
     }
 }
 

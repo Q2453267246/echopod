@@ -20,6 +20,10 @@ class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : Playback
 
     override val nowPlaying: Flow<NowPlaying?> = _nowPlaying.asStateFlow()
 
+    override suspend fun setSpeed(speed: Float) {
+        _nowPlaying.update { it?.copy(speed = speed) }
+    }
+
     override suspend fun play(item: EpisodeWithPodcast, startPositionMs: Long) {
         _nowPlaying.value = NowPlaying(
             episodeId = item.episode.id,
@@ -38,10 +42,11 @@ class FakePlaybackRepository(initial: NowPlaying? = SampleNowPlaying) : Playback
     override suspend fun restore(
         item: EpisodeWithPodcast,
         startPositionMs: Long
-    ) {
-        if (_nowPlaying.value != null) return
+    ): Boolean {
+        if (_nowPlaying.value != null) return false
         play(item, startPositionMs)
         _nowPlaying.update { it?.copy(isPlaying = false) }
+        return true
     }
 
     override suspend fun togglePlayPause() {

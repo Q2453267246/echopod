@@ -10,9 +10,10 @@ interface PlaybackRepository {
     suspend fun play(item: EpisodeWithPodcast, startPositionMs: Long)
 
     /**
-     * 冷启动的时候，将[item]载入到播放器,停留在[startPositionMs],不自动播放
+     * 冷启动的时候，将[item]载入到播放器,停留在[startPositionMs]，不自动播放。
+     * 仅在播放器为空且成功载入时返回 true。
      */
-    suspend fun restore(item: EpisodeWithPodcast,startPositionMs:Long)
+    suspend fun restore(item: EpisodeWithPodcast, startPositionMs: Long): Boolean
     suspend fun togglePlayPause()
 
     /**
@@ -21,4 +22,5 @@ interface PlaybackRepository {
     suspend fun seekTo(positionMs: Long)
     suspend fun seekBy(seconds: Int)
 
+    suspend fun setSpeed(speed: Float)
 }
