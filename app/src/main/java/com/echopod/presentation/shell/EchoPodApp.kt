@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.designsystem.component.NavItem
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
@@ -53,6 +54,7 @@ import com.echopod.presentation.feature.importing.ImportRoute
 import com.echopod.presentation.feature.importing.ImportViewModel
 import com.echopod.presentation.feature.player.FullPlayer
 import com.echopod.presentation.feature.player.PlayerEvent
+import com.echopod.presentation.feature.player.PlayerLayout
 import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
@@ -184,6 +186,7 @@ fun EchoPodApp(
             nowPlaying = uiState.nowPlaying,
             context = uiState.playingContext,
             sleepTimer = uiState.sleepTimer,
+            layout = appState.navigationLayout.toPlayerLayout(),
             onEvent = { event -> viewModel.onEvent(event.toShellEvent()) },
         )
     }
@@ -197,6 +200,7 @@ fun EchoPodApp(
     }
 }
 
+
 /**
  * 全屏播放器覆盖层。没有在播（[nowPlaying] 为 null）时不显示；收起动画期间继续画最后一次的内容。
  * 显示时系统返回键收起播放器，不退出页面。
@@ -207,6 +211,7 @@ private fun FullPlayerOverlay(
     nowPlaying: NowPlaying?,
     context: PlayingContext?,
     sleepTimer: SleepTimer,
+    layout: PlayerLayout,
     onEvent: (PlayerEvent) -> Unit,
 ) {
     val last = remember { mutableStateOf(nowPlaying) }
@@ -232,6 +237,7 @@ private fun FullPlayerOverlay(
             context = context,
             onEvent = onEvent,
             sleepTimer = sleepTimer,
+            layout = layout,
             modifier = Modifier
                 .onSizeChanged { drag.height = it.height.toFloat() }
                 .graphicsLayer {
@@ -290,6 +296,13 @@ private fun PlayerEvent.toShellEvent(): MainShellEvent = when (this) {
     PlayerEvent.Next -> MainShellEvent.SkipToNext
     PlayerEvent.CycleSpeed -> MainShellEvent.CycleSpeed
     is PlayerEvent.SetSleepTimer -> MainShellEvent.SetSleepTimer(option)
+}
+
+/** 播放器排版和外壳导航一样只看窗口宽度（折叠 / 展开、旋转时跟着换，播放不中断）。 */
+private fun NavigationLayout.toPlayerLayout(): PlayerLayout = when (this) {
+    NavigationLayout.BottomBar -> PlayerLayout.Compact
+    NavigationLayout.MediumRail -> PlayerLayout.Medium
+    NavigationLayout.ExpandedRail -> PlayerLayout.Expanded
 }
 
 /**
