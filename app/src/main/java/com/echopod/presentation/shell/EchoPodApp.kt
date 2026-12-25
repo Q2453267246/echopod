@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.echopod.core.designsystem.component.NavItem
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
+import com.echopod.domain.playback.model.SleepTimer
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportRoute
 import com.echopod.presentation.feature.importing.ImportViewModel
@@ -182,6 +183,7 @@ fun EchoPodApp(
             visible = uiState.isPlayerExpanded,
             nowPlaying = uiState.nowPlaying,
             context = uiState.playingContext,
+            sleepTimer = uiState.sleepTimer,
             onEvent = { event -> viewModel.onEvent(event.toShellEvent()) },
         )
     }
@@ -204,6 +206,7 @@ private fun FullPlayerOverlay(
     visible: Boolean,
     nowPlaying: NowPlaying?,
     context: PlayingContext?,
+    sleepTimer: SleepTimer,
     onEvent: (PlayerEvent) -> Unit,
 ) {
     val last = remember { mutableStateOf(nowPlaying) }
@@ -228,6 +231,7 @@ private fun FullPlayerOverlay(
             nowPlaying = playing,
             context = context,
             onEvent = onEvent,
+            sleepTimer = sleepTimer,
             modifier = Modifier
                 .onSizeChanged { drag.height = it.height.toFloat() }
                 .graphicsLayer {
@@ -285,6 +289,7 @@ private fun PlayerEvent.toShellEvent(): MainShellEvent = when (this) {
     PlayerEvent.Previous -> MainShellEvent.SkipToPrevious
     PlayerEvent.Next -> MainShellEvent.SkipToNext
     PlayerEvent.CycleSpeed -> MainShellEvent.CycleSpeed
+    is PlayerEvent.SetSleepTimer -> MainShellEvent.SetSleepTimer(option)
 }
 
 /**

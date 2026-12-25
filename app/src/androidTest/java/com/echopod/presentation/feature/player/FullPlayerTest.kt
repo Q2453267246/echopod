@@ -17,6 +17,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.echopod.R
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.domain.playback.model.PlayingContext
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.testing.SampleNowPlaying
 import com.echopod.testing.str
@@ -44,8 +46,13 @@ class FullPlayerTest {
 
     private val events = mutableListOf<PlayerEvent>()
 
-    private fun setPlayer(context: PlayingContext? = this.context) = rule.setContent {
-        EchoPodTheme { FullPlayer(SampleNowPlaying, context, onEvent = { events += it }) }
+    private fun setPlayer(
+        context: PlayingContext? = this.context,
+        sleepTimer: SleepTimer = SleepTimer.Off,
+    ) = rule.setContent {
+        EchoPodTheme {
+            FullPlayer(SampleNowPlaying, context, onEvent = { events += it }, sleepTimer = sleepTimer)
+        }
     }
 
     private val speedDescription get() = str(R.string.player_speed_description, "1.2")
@@ -108,7 +115,7 @@ class FullPlayerTest {
 
         listOf(
             R.string.player_collapse, R.string.player_previous, R.string.player_next,
-            R.string.player_pause, R.string.player_seek_bar,
+            R.string.player_pause, R.string.player_seek_bar, R.string.player_sleep_timer,
         ).map { str(it) }.plus(speedDescription).forEach { description ->
             rule.onNodeWithContentDescription(description)
                 .assertWidthIsAtLeast(48.dp)
@@ -118,9 +125,22 @@ class FullPlayerTest {
     }
 
     @Test
-    fun speedButton_sendsCycleSpeed() {
+    fun speedAndSleepTimer_sendEvents() {
         setPlayer()
-        rule.onNodeWithContentDescription(speedDescription).assertIsDisplayed().performClick()
-        assertEquals(listOf(PlayerEvent.CycleSpeed), events)
+
+        rule.onNodeWithContentDescription(speedDescription).assertIsDisplayed().performClick() // 读屏读出当前倍速
+        rule.onNodeWithContentDescription(str(R.string.player_sleep_timer)).performClick()
+        rule.onNodeWithText(str(R.string.player_sleep_timer_minutes, 30)).performClick()
+
+        assertEquals(listOf(PlayerEvent.CycleSpeed, PlayerEvent.SetSleepTimer(SleepTimerOption.Minutes(30))), events)
+        rule.onNodeWithText(str(R.string.player_sleep_timer_minutes, 30)).assertDoesNotExist() // 菜单已关
+    }
+
+    @Test
+    fun sleepTimerOn_buttonShowsState() {
+        setPlayer(sleepTimer = SleepTimer.EndOfEpisode)
+
+        val state = str(R.string.player_sleep_timer_end_of_episode)
+        rule.onNodeWithContentDescription("${str(R.string.player_sleep_timer)}：$state").assertIsDisplayed()
     }
 }
