@@ -2,10 +2,13 @@ package com.echopod.domain.playback.usecase
 
 import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.model.PlaybackProgress
+import com.echopod.domain.playback.model.PlaybackSpeed
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
+import com.echopod.domain.settings.model.AppSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -37,7 +40,8 @@ class PlaybackUseCasesTest {
         ),
     )
     private val playback = FakePlaybackRepository(initial = null)
-    private val playEpisode = PlayEpisodeUseCase(episodes, playback)
+    private val settings = FakeSettingsRepository(AppSettings(defaultSpeed = 1.5f))
+    private val playEpisode = PlayEpisodeUseCase(episodes, playback, settings)
 
     @Test
     fun observeNowPlaying_emitsRepositoryValue() = runTest {
@@ -98,17 +102,50 @@ class PlaybackUseCasesTest {
     fun restoreLastPlayed_loadsContinueListeningEpisodePaused_orNothing() = runTest {
         val continueListening = ObserveContinueListeningUseCase(episodes, episodes)
 
-        RestoreLastPlayedUseCase(continueListening, playback)()
+        RestoreLastPlayedUseCase(continueListening, playback, settings)()
 
         val restored = playback.nowPlaying.first()!!
         assertEquals("half", restored.episodeId)            // 最近收听、没听完的那一集
         assertEquals(17 * MINUTE, restored.positionMs)
         assertFalse(restored.isPlaying)
+        assertEquals(1.5f, restored.speed)                  // 上次选的倍速
 
         val empty = FakePlaybackRepository(initial = null)
         val nothing = FakePodcastRepository(podcasts = listOf(podcast), episodes = listOf(episode("new")))
-        RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(nothing, nothing), empty)()
+        RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(nothing, nothing), empty, settings)()
         assertNull(empty.nowPlaying.first())
+    }
+
+    @Test
+    fun restoreLastPlayed_keepsExistingPlaybackAndSpeed() = runTest {
+        playEpisode("new")
+        playback.setSpeed(1.8f)
+        val before = playback.nowPlaying.first()
+
+        RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(episodes, episodes), playback, settings)()
+
+        assertEquals(before, playback.nowPlaying.first())
+    }
+
+    @Test
+    fun playEpisode_usesSpeedFromSettings_setSpeedSavesIt() = runTest {
+        playEpisode("new")
+        assertEquals(1.5f, playback.nowPlaying.first()!!.speed)
+
+        SetPlaybackSpeedUseCase(playback, settings)(2.0f)
+        assertEquals(2.0f, playback.nowPlaying.first()!!.speed)
+        assertEquals(2.0f, settings.settings.first().defaultSpeed)
+
+        playEpisode("half")                                  // 换集后还是 2.0
+        assertEquals(2.0f, playback.nowPlaying.first()!!.speed)
+    }
+
+    @Test
+    fun playbackSpeed_next_cyclesAndFallsBackToNormal() {
+        assertEquals(1.2f, PlaybackSpeed.next(1.0f))
+        assertEquals(0.8f, PlaybackSpeed.next(2.0f))
+        assertEquals(1.0f, PlaybackSpeed.next(0.8f))        // 一圈回到 1.0
+        assertEquals(1.0f, PlaybackSpeed.next(1.25f))       // 不在列表里
     }
 
     private companion object {
