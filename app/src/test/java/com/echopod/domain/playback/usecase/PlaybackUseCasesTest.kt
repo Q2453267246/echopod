@@ -5,6 +5,8 @@ import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.playback.model.PlaybackSpeed
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
@@ -146,6 +148,19 @@ class PlaybackUseCasesTest {
         assertEquals(0.8f, PlaybackSpeed.next(2.0f))
         assertEquals(1.0f, PlaybackSpeed.next(0.8f))        // 一圈回到 1.0
         assertEquals(1.0f, PlaybackSpeed.next(1.25f))       // 不在列表里
+    }
+
+    @Test
+    fun sleepTimer_setAndObserve() = runTest {
+        val sleepTimer = SleepTimerUseCase(playback)
+        assertEquals(SleepTimer.Off, sleepTimer().first())
+
+        sleepTimer.set(SleepTimerOption.EndOfEpisode)
+        assertEquals(SleepTimer.Off, sleepTimer().first())
+
+        playEpisode("new")
+        sleepTimer.set(SleepTimerOption.EndOfEpisode)
+        assertEquals(SleepTimer.EndOfEpisode, sleepTimer().first())
     }
 
     private companion object {
