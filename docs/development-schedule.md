@@ -129,7 +129,7 @@
 |---|---|
 | 周一 | 阶段 5：`RefreshSubscriptionsUseCase`（限并发、单个失败不影响其他）；首页下拉刷新、"N 个节目有更新"、更新圆点接真实数据 |
 | 周二 | 阶段 3：节目详情页 `PodcastRoute(podcastId)`：头部、简介展开、筛选、单集列表；首页"我的订阅"点击进入；首页 Expanded 详情栏接入节目详情 |
-| 周三 | 阶段 5：订阅页 Compact / Medium：统计行、筛选 Chip、网格（`PodcastGridItem`）、"刷新失败 · 显示缓存"提示条 |
+| 周三 | 阶段 5：订阅页 Compact / Medium：统计行、筛选 Chip、网格（`PodcastGridItem`）、节目副标题“刷新失败 · 显示缓存” |
 | 周四 | 订阅页 Expanded：`ListDetailPaneScaffold`（订阅 → 节目详情），折叠 / 展开保留选中节目与筛选；三断点 UI 测试 |
 | 周五 | 阶段 4 开始：`PlaybackService`（MediaSessionService + ExoPlayer）、Manifest 前台服务类型、通知权限 |
 
