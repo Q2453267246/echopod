@@ -22,6 +22,7 @@ interface PlayerController {
 
     suspend fun seekTo(positionMs: Long)
 
+    suspend fun setSpeed(speed: Float)
 }
 
 

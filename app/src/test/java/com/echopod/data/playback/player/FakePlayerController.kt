@@ -47,4 +47,9 @@ class FakePlayerController : PlayerController {
         calls += "seekTo:$positionMs"
         state.update { it.copy(positionMs = positionMs, isEnded = false) }
     }
+
+    override suspend fun setSpeed(speed: Float) {
+        calls += "setSpeed:$speed"
+        state.update { it.copy(speed = speed) }
+    }
 }

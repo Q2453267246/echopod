@@ -96,6 +96,11 @@ class MediaControllerPlayer @Inject constructor(
         play()
     }
 
+    override suspend fun setSpeed(speed: Float) = withController {
+        setPlaybackSpeed(speed)
+        publish(this)
+    }
+
     /** 暂停播放，保留当前单集和播放位置。 */
     override suspend fun pause() = withController { pause() }
 
