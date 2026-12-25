@@ -50,6 +50,7 @@ data class HomeSubscription(
  * @param remainingMinutes 正在听（有进度且未听完）时为剩余分钟数，元信息显示"剩余 12 分"；否则 null，显示时长。
  * @param listenProgress 收听进度 0f..1f，规则同 [remainingMinutes]。
  * @param isNew 新单集（Expanded 元信息前的更新圆点）：节目有更新、这一集是节目最新的一集、还没听过。
+ * @param isPlaying 正在播的就是这一集（右侧按钮显示暂停）；暂停中为 false，但 [status] 仍是"播放中"。
  */
 @Immutable
 data class HomeEpisode(
@@ -62,6 +63,7 @@ data class HomeEpisode(
     val listenProgress: Float?,
     val status: EpisodeStatus,
     val isNew: Boolean = false,
+    val isPlaying: Boolean = false,
 )
 
 

@@ -131,6 +131,7 @@ class HomeViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(EpisodeStatus.Playing, state.latestEpisodes.first { it.episodeId == item.episode.id }.status)
+        assertEquals(listOf(item.episode.id), state.latestEpisodes.filter { it.isPlaying }.map { it.episodeId })
         val card = state.continueListening!!
         assertEquals(item.episode.id, card.episodeId)
         assertEquals(item.episode.title, card.title)
@@ -143,6 +144,10 @@ class HomeViewModelTest {
         playback.togglePlayPause()
         assertEquals(item.episode.id, viewModel.uiState.value.continueListening!!.episodeId)
         assertFalse(viewModel.uiState.value.continueListening!!.isPlaying)
+        // 暂停：按钮变回播放，"播放中"标签还在
+        val pausedRow = viewModel.uiState.value.latestEpisodes.first { it.episodeId == item.episode.id }
+        assertFalse(pausedRow.isPlaying)
+        assertEquals(EpisodeStatus.Playing, pausedRow.status)
     }
 
     @Test

@@ -92,6 +92,7 @@ private fun EpisodeWithPodcast.toHomeEpisode(
         listenProgress = inProgress,
         status = episodeStatusOf(episode.progress, isPlaying = playing?.episodeId == episode.id),
         isNew = isNewEpisode(),
+        isPlaying = playing?.isPlaying == true && playing.episodeId == episode.id,
     )
 }
 

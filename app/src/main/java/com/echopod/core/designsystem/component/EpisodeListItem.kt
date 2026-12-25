@@ -236,9 +236,13 @@ fun EpisodeDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** 节目详情的尾部：48dp 圆形描边播放按钮（边框 1.5 outline，图标 18）。 */
+/**
+ * 列表尾部：48dp 圆形描边播放按钮（边框 1.5 outline，图标 18）。
+ *
+ * @param isPlaying 正在播的就是这一集：显示暂停。
+ */
 @Composable
-fun EpisodePlayButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EpisodePlayButton(onClick: () -> Unit, modifier: Modifier = Modifier, isPlaying: Boolean = false) {
     val colors = EchoPodTheme.colors
     IconButton(
         onClick = onClick,
@@ -247,8 +251,8 @@ fun EpisodePlayButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .border(1.5.dp, colors.outline, CircleShape),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_play),
-            contentDescription = stringResource(R.string.player_play),
+            painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+            contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
             modifier = Modifier.size(18.dp),
             tint = colors.textPrimary,
         )

@@ -275,7 +275,10 @@ private fun LatestEpisodesList(
                     onClick = { onEvent(HomeEvent.EpisodeClicked(episode.episodeId)) },
                     modifier = Modifier.padding(vertical = 4.dp),
                     trailing = {
-                        EpisodePlayButton(onClick = { onEvent(HomeEvent.PlayEpisodeClicked(episode.episodeId)) })
+                        EpisodePlayButton(
+                            onClick = { onEvent(HomeEvent.PlayEpisodeClicked(episode.episodeId)) },
+                            isPlaying = episode.isPlaying,
+                        )
                     },
                 )
                 Box(

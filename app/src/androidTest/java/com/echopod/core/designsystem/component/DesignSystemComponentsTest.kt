@@ -190,6 +190,15 @@ class DesignSystemComponentsTest {
     }
 
     @Test
+    fun episodePlayButton_showsPauseWhilePlaying() {
+        rule.setContent { EchoPodTheme { EpisodePlayButton(onClick = {}, isPlaying = true) } }
+
+        rule.onNodeWithContentDescription(str(R.string.player_pause))
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
     fun continueCard_playAndOpenAreSeparate() {
         var opened = 0
         var toggled = 0
