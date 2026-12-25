@@ -1,11 +1,14 @@
 package com.echopod.presentation.feature.player
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -39,6 +42,7 @@ class FullPlayerTest {
             id = SampleNowPlaying.episodeId, podcastId = SampleNowPlaying.podcastId,
             title = SampleNowPlaying.episodeTitle, publishedAt = Instant.EPOCH,
             durationMs = SampleNowPlaying.durationMs, audioUrl = "", number = 87,
+            summary = "今晚聊聊深夜写代码的人。",
         ),
         previousEpisodeId = "e86",
         nextEpisodeId = null,
@@ -49,9 +53,10 @@ class FullPlayerTest {
     private fun setPlayer(
         context: PlayingContext? = this.context,
         sleepTimer: SleepTimer = SleepTimer.Off,
+        layout: PlayerLayout = PlayerLayout.Compact,
     ) = rule.setContent {
         EchoPodTheme {
-            FullPlayer(SampleNowPlaying, context, onEvent = { events += it }, sleepTimer = sleepTimer)
+            FullPlayer(SampleNowPlaying, context, onEvent = { events += it }, sleepTimer = sleepTimer, layout = layout)
         }
     }
 
@@ -142,5 +147,23 @@ class FullPlayerTest {
 
         val state = str(R.string.player_sleep_timer_end_of_episode)
         rule.onNodeWithContentDescription("${str(R.string.player_sleep_timer)}：$state").assertIsDisplayed()
+    }
+
+    @Test
+    fun mediumAndExpanded_showTabs_keepSelectedTabWhenLayoutChanges() {
+        var layout by mutableStateOf(PlayerLayout.Medium)
+        rule.setContent {
+            EchoPodTheme { FullPlayer(SampleNowPlaying, context, onEvent = { events += it }, layout = layout) }
+        }
+
+        rule.onNodeWithText("今晚聊聊深夜写代码的人。").assertIsDisplayed()          // 默认"简介"
+        rule.onNodeWithContentDescription(str(R.string.player_previous)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.player_tab_queue)).performClick()
+        rule.onNodeWithText(str(R.string.player_queue_empty)).assertIsDisplayed()
+
+        layout = PlayerLayout.Expanded                                                 // 折叠屏横过来
+        rule.onNodeWithText(str(R.string.player_tab_queue)).assertIsSelected()
+        rule.onNodeWithText(str(R.string.player_queue_empty)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
     }
 }
