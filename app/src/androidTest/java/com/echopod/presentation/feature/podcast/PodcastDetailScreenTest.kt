@@ -99,6 +99,18 @@ class PodcastDetailScreenTest {
     }
 
     @Test
+    fun playingRow_showsPause_clickStillSendsPlayEpisode() {
+        // 正在听的 #141 在播：它的按钮从"继续播放"变成"暂停"，其他行不变
+        setScreen(sample.copy(episodes = sample.episodes.map { it.copy(isPlaying = it.episodeId == "e141") }))
+
+        rule.onNodeWithContentDescription(str(R.string.player_resume)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.player_replay)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertTouchWidthIsEqualTo(48.dp).performClick()
+
+        assertEquals(listOf<PodcastDetailEvent>(PodcastDetailEvent.PlayEpisodeClicked("e141")), events)
+    }
+
+    @Test
     fun filterChip_sendsFilterSelected() {
         setScreen()
 

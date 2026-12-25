@@ -2,8 +2,10 @@ package com.echopod.presentation.feature.podcast
 
 import androidx.lifecycle.SavedStateHandle
 import com.echopod.core.common.time.RelativeTime
+import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
+import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.podcast.model.EpisodeFilter
 import com.echopod.domain.podcast.model.UpdateFrequency
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
@@ -23,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,6 +42,7 @@ class PodcastDetailViewModelTest {
     private val now = Instant.parse("2026-11-24T02:00:00Z")
     private val clock = Clock.fixed(now, ZoneId.of("Asia/Shanghai"))
     private val repo = FakePodcastRepository(SampleLibrary(now))
+    private val playback = FakePlaybackRepository(initial = null)
 
     @Before
     fun setUp() {
@@ -61,6 +65,7 @@ class PodcastDetailViewModelTest {
         markPodcastViewed = MarkPodcastViewedUseCase(repo, repo, clock),
         unsubscribe = UnsubscribeUseCase(repo),
         clock = clock,
+        observeNowPlaying = ObserveNowPlayingUseCase(playback),
     )
 
     private fun TestScope.collect(viewModel: PodcastDetailViewModel) {
@@ -104,6 +109,24 @@ class PodcastDetailViewModelTest {
         assertEquals(EpisodeFilter.Unplayed, state.filter)
         assertEquals(listOf("coffee-code-142", "coffee-code-141", "coffee-code-140"), state.episodes.map { it.episodeId })
         assertEquals("coffee-code-142", state.latestEpisodeId)
+    }
+
+    @Test
+    fun playingEpisode_marksOnlyThatRow_clearedWhenPaused_listNotRebuiltByPosition() = runTest {
+        val viewModel = createViewModel()
+        collect(viewModel)
+        fun playingIds() = viewModel.uiState.value.episodes.filter { it.isPlaying }.map { it.episodeId }
+        assertTrue(playingIds().isEmpty())
+
+        playback.play(repo.getEpisode("coffee-code-141")!!, 0)
+        assertEquals(listOf("coffee-code-141"), playingIds())
+
+        val before = viewModel.uiState.value
+        playback.seekBy(30)                                       // 只有位置变：整页不重算
+        assertSame(before, viewModel.uiState.value)
+
+        playback.togglePlayPause()                                // 暂停：按钮变回播放
+        assertTrue(playingIds().isEmpty())
     }
 
     @Test

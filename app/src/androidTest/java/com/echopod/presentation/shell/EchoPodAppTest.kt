@@ -113,6 +113,7 @@ class EchoPodAppTest {
             markPodcastViewed = MarkPodcastViewedUseCase(repository, repository, clock),
             unsubscribe = UnsubscribeUseCase(repository),
             clock = clock,
+            observeNowPlaying = ObserveNowPlayingUseCase(playbackRepository),
         )
     }
 

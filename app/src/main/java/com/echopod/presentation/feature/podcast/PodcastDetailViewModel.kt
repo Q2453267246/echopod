@@ -3,6 +3,7 @@ package com.echopod.presentation.feature.podcast
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.podcast.model.EpisodeFilter
 import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +37,7 @@ class PodcastDetailViewModel @AssistedInject constructor(
     private val markPodcastViewed: MarkPodcastViewedUseCase,
     private val unsubscribe: UnsubscribeUseCase,
     private val clock: Clock,
+    observeNowPlaying: ObserveNowPlayingUseCase,
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
@@ -47,6 +51,11 @@ class PodcastDetailViewModel @AssistedInject constructor(
 
     private val transient = MutableStateFlow(Transient())
 
+    /** 列表只关心"哪一集在播"（暂停时为 null），去掉每秒都变的位置，几百集的列表不用每秒重算。 */
+    private val playingEpisodeId = observeNowPlaying()
+        .map { nowPlaying -> nowPlaying?.takeIf { it.isPlaying }?.episodeId }
+        .distinctUntilChanged()
+
     /** 取消订阅后节目查询会发射 null；关闭动画期间继续显示最后一次的节目，不闪出"找不到节目"。 */
     private var lastPodcast: Podcast? = null
 
@@ -55,9 +64,9 @@ class PodcastDetailViewModel @AssistedInject constructor(
             observePodcast(podcastId),
             observeEpisodes(podcastId),
             combine(filter, descriptionExpanded, ::Pair),
-            newEpisodeIds,
+            combine(newEpisodeIds, playingEpisodeId, ::Pair),
             transient
-        ) { podcast, episodes, (filter, expanded), newIds, transient ->
+        ) { podcast, episodes, (filter, expanded), (newIds, playingEpisodeId), transient ->
             if (podcast != null) lastPodcast = podcast
             buildPodcastDetailUiState(
                 podcast = podcast ?: lastPodcast.takeIf { transient.isClosing },
@@ -69,6 +78,7 @@ class PodcastDetailViewModel @AssistedInject constructor(
                 isClosed = transient.isClosed,
                 now = clock.instant(),
                 zone = clock.zone,
+                playingEpisodeId = playingEpisodeId,
             )
         }.stateIn(
             scope = viewModelScope,

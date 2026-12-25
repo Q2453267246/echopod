@@ -51,6 +51,7 @@ data class PodcastHeader(
  * 正在听（有进度、未听完）显示"剩余 N 分"和进度条，听完显示"已播放"，其余显示时长。
  *
  * @param isNew 这次打开详情之前就算"新"的单集（元信息前的更新圆点），见 MarkPodcastViewedUseCase。
+ * @param isPlaying 正在播的就是这一集：右侧按钮显示暂停；暂停中为 false。
  */
 @Immutable
 data class PodcastEpisodeItem(
@@ -62,6 +63,7 @@ data class PodcastEpisodeItem(
     val listenProgress: Float?,
     val isPlayed: Boolean,
     val isNew: Boolean,
+    val isPlaying: Boolean = false,
 )
 
 

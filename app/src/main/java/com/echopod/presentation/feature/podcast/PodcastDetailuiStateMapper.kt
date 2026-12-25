@@ -16,6 +16,7 @@ import java.time.ZoneId
  *
  * @param episodes 节目的**全部**单集（从新到旧）：更新频率和"播放最新一集"不受筛选影响，所以筛选在这里做。
  * @param newEpisodeIds 这次打开详情之前就算"新"的单集；还没算出来时为空。
+ * @param playingEpisodeId 正在播的单集；没在播（包括暂停）时为 null。
  */
 internal fun buildPodcastDetailUiState(
     podcast: Podcast?,
@@ -26,12 +27,15 @@ internal fun buildPodcastDetailUiState(
     isUnsubscribeDialogVisible: Boolean,
     isClosed: Boolean,
     now: Instant,
-    zone: ZoneId
+    zone: ZoneId,
+    playingEpisodeId: String? = null,
 ): PodcastDetailUiState = PodcastDetailUiState(
     isLoading = false,
     header = podcast?.toDetailPodcastHeader(episodes),
     filter = filter,
-    episodes = episodes.filter(filter::matches).map { it.toItem(it.id in newEpisodeIds,now,zone) },
+    episodes = episodes.filter(filter::matches).map {
+        it.toItem(isNew = it.id in newEpisodeIds, isPlaying = it.id == playingEpisodeId, now = now, zone = zone)
+    },
     latestEpisodeId = episodes.firstOrNull()?.id,
     isDescriptionExpanded = isDescriptionExpanded,
     isUnsubscribeDialogVisible = isUnsubscribeDialogVisible,
@@ -52,7 +56,7 @@ private fun Podcast.toDetailPodcastHeader(episodes:List<Episode>): PodcastHeader
     )
 }
 
-private fun Episode.toItem(isNew: Boolean, now: Instant, zone: ZoneId): PodcastEpisodeItem {
+private fun Episode.toItem(isNew: Boolean, isPlaying: Boolean, now: Instant, zone: ZoneId): PodcastEpisodeItem {
     val inProgress = inProgressFraction()
     return PodcastEpisodeItem(
         episodeId = id,
@@ -62,6 +66,7 @@ private fun Episode.toItem(isNew: Boolean, now: Instant, zone: ZoneId): PodcastE
         remainingMinutes = inProgress?.let { roundedMinutes(remainingMs()) },
         listenProgress = inProgress,
         isPlayed = progress?.isCompleted == true,
-        isNew = isNew
+        isNew = isNew,
+        isPlaying = isPlaying,
     )
 }

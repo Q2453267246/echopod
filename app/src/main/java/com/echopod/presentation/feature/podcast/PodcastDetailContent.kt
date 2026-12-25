@@ -512,7 +512,12 @@ internal fun PodcastEpisodeRow(
                     )
                 }
             }
-            EpisodeRowPlayButton(inProgress = inProgress, played = item.isPlayed, onClick = onPlay)
+            EpisodeRowPlayButton(
+                isPlaying = item.isPlaying,
+                inProgress = inProgress,
+                played = item.isPlayed,
+                onClick = onPlay,
+            )
         }
         if (showDivider) {
             Box(
@@ -538,8 +543,9 @@ private fun episodeMetaText(item: PodcastEpisodeItem): String {
     return stringResource(R.string.podcast_episode_meta, published, second)
 }
 
+/** 正在播的那一集显示暂停；底色和图标颜色只看收听进度，播放和暂停之间不跳变。 */
 @Composable
-private fun EpisodeRowPlayButton(inProgress: Boolean, played: Boolean, onClick: () -> Unit) {
+private fun EpisodeRowPlayButton(isPlaying: Boolean, inProgress: Boolean, played: Boolean, onClick: () -> Unit) {
     val colors = EchoPodTheme.colors
     val shape = Modifier
         .size(48.dp)
@@ -549,9 +555,10 @@ private fun EpisodeRowPlayButton(inProgress: Boolean, played: Boolean, onClick: 
         )
     IconButton(onClick = onClick, modifier = shape) {
         Icon(
-            painter = painterResource(R.drawable.ic_play),
+            painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
             contentDescription = stringResource(
                 when {
+                    isPlaying -> R.string.player_pause
                     inProgress -> R.string.player_resume
                     played -> R.string.player_replay
                     else -> R.string.player_play
@@ -825,14 +832,15 @@ private fun PodcastEpisodeRowPreview() {
     }
 }
 
-@Preview(name = "播放按钮 · 播放 / 继续 / 重播")
+@Preview(name = "播放按钮 · 播放 / 继续 / 重播 / 暂停")
 @Composable
 private fun EpisodeRowPlayButtonPreview() {
     DetailPreviewSurface {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            EpisodeRowPlayButton(inProgress = false, played = false, onClick = {})
-            EpisodeRowPlayButton(inProgress = true, played = false, onClick = {})
-            EpisodeRowPlayButton(inProgress = false, played = true, onClick = {})
+            EpisodeRowPlayButton(isPlaying = false, inProgress = false, played = false, onClick = {})
+            EpisodeRowPlayButton(isPlaying = false, inProgress = true, played = false, onClick = {})
+            EpisodeRowPlayButton(isPlaying = false, inProgress = false, played = true, onClick = {})
+            EpisodeRowPlayButton(isPlaying = true, inProgress = true, played = false, onClick = {})
         }
     }
 }
