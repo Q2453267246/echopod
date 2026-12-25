@@ -6,6 +6,7 @@ import com.echopod.data.playback.player.PlayerMedia
 import com.echopod.data.playback.player.PlayerState
 import com.echopod.di.ApplicationScope
 import com.echopod.domain.playback.model.NowPlaying
+import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.playback.model.SleepTimer
 import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.playback.repository.PlaybackRepository
@@ -51,7 +52,7 @@ class Media3PlaybackRepository @Inject constructor(
             player.state.collect { state ->
                 tracker.onState(state, clock.instant()).forEach { progress ->
                     try {
-                        episodes.saveProgress(progress)
+                        save(progress)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -61,6 +62,19 @@ class Media3PlaybackRepository @Inject constructor(
             }
         }
     }
+
+    /**
+     * 写库。已听完的单集从头播、还不到 10 秒时不写：误点一下、播完后又碰到播放键，都不会把"听完"改回"没听完"。
+     *
+     * 只有开头这几秒才多查一次库，平时约 10 秒一次的写入不查。
+     */
+    private suspend fun save(progress: PlaybackProgress) {
+        if (progress.isBriefStart() && isSavedAsCompleted(progress.episodeId)) return
+        episodes.saveProgress(progress)
+    }
+
+    private suspend fun isSavedAsCompleted(episodeId: String): Boolean =
+        episodes.getEpisode(episodeId)?.episode?.progress?.isCompleted == true
 
     override val nowPlaying: Flow<NowPlaying?> =
         player.state.map { it.toNowPlaying() }.distinctUntilChanged()

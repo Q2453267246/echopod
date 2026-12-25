@@ -104,3 +104,7 @@ internal class PlaybackProgressTracker(private val saveIntervalMs: Long = DEFAUL
         const val DEFAULT_SAVE_INTERVAL_MS = 10_000L
     }
 }
+
+/** 还在开头、不到一次写库间隔。这样的进度不能覆盖已经记下的"听完"，见 `Media3PlaybackRepository.save`。 */
+internal fun PlaybackProgress.isBriefStart(): Boolean =
+    !isCompleted && positionMs < PlaybackProgressTracker.DEFAULT_SAVE_INTERVAL_MS

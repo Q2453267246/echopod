@@ -196,6 +196,34 @@ class Media3PlaybackRepositoryTest {
         assertFalse(player.state.value.playWhenReady)
     }
 
+    @Test
+    fun completedEpisode_replayedBriefly_staysCompleted() = runTest {
+        val repository = repository()
+        repository.play(item, 0)
+        player.state.update { it.copy(positionMs = 40 * MINUTE, isPlaying = false, isEnded = true) }
+        assertTrue(savedProgress()!!.isCompleted)
+
+        repository.togglePlayPause()                                  // 播完后又碰到播放：从头播
+        player.state.update { it.copy(positionMs = 3_000) }
+        repository.togglePlayPause()                                  // 马上暂停
+        assertTrue(savedProgress()!!.isCompleted)
+
+        repository.togglePlayPause()
+        player.state.update { it.copy(positionMs = 13_000) }          // 真的重听
+        assertEquals(13_000L to false, savedProgress()!!.let { it.positionMs to it.isCompleted })
+    }
+
+    @Test
+    fun newEpisode_savesImmediately_andSeekingBackToStartIsSaved() = runTest {
+        val repository = repository()
+        repository.play(item, 0)                                      // 没听过的：一出声就写，"继续收听"马上换成它
+        assertEquals(0L to false, savedProgress()!!.let { it.positionMs to it.isCompleted })
+
+        player.state.update { it.copy(positionMs = 60_000) }
+        repository.seekBy(-57)                                        // 听到一半拖回开头：照写
+        assertEquals(3_000L, savedProgress()!!.positionMs)
+    }
+
     private suspend fun savedProgress() = episodes.getEpisode("e1")?.episode?.progress
 
     private companion object {
