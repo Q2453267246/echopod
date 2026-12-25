@@ -163,4 +163,19 @@
     <string name="player_seek_bar">播放进度</string>
     <string name="player_remaining_time">-%1$s</string>
 
+    <!-- 全屏播放器：倍速、定时、页签（第 5 周周四） -->
+    <string name="player_speed">倍速</string>
+    <string name="player_speed_value">%1$sx</string>
+    <string name="player_speed_description">播放速度 %1$s 倍，点按切换</string>
+    <string name="player_sleep_timer">定时</string>
+    <string name="player_sleep_timer_until">%1$s 停</string>
+    <string name="player_sleep_timer_end_of_episode">本集结束</string>
+    <string name="player_sleep_timer_off">关闭定时</string>
+    <string name="player_sleep_timer_minutes">%1$d 分钟</string>
+    <string name="player_tab_summary">简介</string>
+    <string name="player_tab_chapters">章节</string>
+    <string name="player_tab_queue">队列</string>
+    <string name="player_summary_empty">这一期没有简介</string>
+    <string name="player_chapters_empty">这一期没有章节信息</string>
+    <string name="player_queue_empty">播放队列还是空的</string>
 </resources>

@@ -2,11 +2,13 @@ package com.echopod.presentation.feature.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,7 +23,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -40,20 +46,35 @@ import com.echopod.core.designsystem.component.PodcastCover
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
+import com.echopod.domain.playback.model.SleepTimer
 
 /** 封面最大边长（Player.dc.html 288）；窄屏按宽度缩小。 */
 private val CoverMaxSize = 288.dp
 
+/** Expanded 左栏封面最大边长（05-展开-横向播放器双栏，左栏放不下 288 的封面加整套控制）。 */
+private val ExpandedCoverMaxSize = 240.dp
+
 /**
- * 全屏播放器（无状态），外壳级覆盖层里显示（路线图 §3.2）。设计稿 08-全屏播放器、Player.dc.html。
+ * 全屏播放器的三种排版，由窗口宽度决定（外壳把 NavigationLayout 换算过来）：
+ * Compact（< 600dp）单栏；Medium（600–839dp）单栏放大；Expanded（≥ 840dp）左控制右页签。
+ */
+enum class PlayerLayout { Compact, Medium, Expanded }
+
+/**
+ * 全屏播放器（无状态），外壳级覆盖层里显示（路线图 §3.2）。设计稿 08-全屏播放器、Player.dc.html，
+ * 折叠屏 10-播放器-竖向、05-展开-横向播放器双栏。
  *
- * 从上到下：收起 + "正在播放 / 节目名" → 封面 → 标题、"节目 · 第 N 期" → 进度条 → 五个控制按钮。
- * 和设计稿的差别（第 5 周周三决定）：
+ * Compact 从上到下：收起 + "正在播放 / 节目名" → 封面 → 标题、"节目 · 第 N 期" → 进度条 → 五个控制按钮 → 倍速、定时。
+ * 和设计稿的差别（第 5 周周三、周四决定）：
  * - 背景用 `container` 令牌、按钮用 `inkButton`，不是封面取色的深蓝渐变（取色在阶段 15）；
  * - 顶部第二行是节目名，不是"来自 播放队列"（队列在第 6 周）；右上"更多"不画；
- * - 收藏、下载、队列、简介、"接下来"这些依赖后面阶段的入口先不画（不画点了没反应的按钮）；倍速、定时在周四加。
+ * - 收藏、下载、队列、简介、"接下来"这些依赖后面阶段的入口先不画（不画点了没反应的按钮）；
+ * - Medium / Expanded 和设计稿一样没有上一集 / 下一集按钮（第 6 周由"队列"页签代替）。
  *
  * 内容可以竖向滚动：横屏手机、分屏时高度不够也能操作到下面的按钮。
+ *
+ * @param sleepTimer 定时关闭的状态，显示在"定时"按钮上。
+ * @param layout 由外壳按窗口宽度给出；默认 Compact。
  */
 @Composable
 fun FullPlayer(
@@ -61,13 +82,35 @@ fun FullPlayer(
     context: PlayingContext?,
     onEvent: (PlayerEvent) -> Unit,
     modifier: Modifier = Modifier,
+    sleepTimer: SleepTimer = SleepTimer.Off,
+    layout: PlayerLayout = PlayerLayout.Compact,
 ) {
-    val colors = EchoPodTheme.colors
-    Column(
+    // 选中的页签放在这一层：Medium ↔ Expanded（折叠屏旋转）时两种排版共用，不会跳回简介
+    var tab by rememberSaveable { mutableStateOf(PlayerTab.Summary) }
+    Box(
         modifier
             .fillMaxSize()
-            .background(colors.container)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .background(EchoPodTheme.colors.container)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        when (layout) {
+            PlayerLayout.Compact -> CompactPlayer(nowPlaying, context, sleepTimer, onEvent)
+            PlayerLayout.Medium -> MediumPlayer(nowPlaying, context, sleepTimer, tab, { tab = it }, onEvent)
+            PlayerLayout.Expanded -> ExpandedPlayer(nowPlaying, context, sleepTimer, tab, { tab = it }, onEvent)
+        }
+    }
+}
+
+@Composable
+private fun CompactPlayer(
+    nowPlaying: NowPlaying,
+    context: PlayingContext?,
+    sleepTimer: SleepTimer,
+    onEvent: (PlayerEvent) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
     ) {
@@ -98,6 +141,144 @@ fun FullPlayer(
             hasNext = context?.nextEpisodeId != null,
             onEvent = onEvent,
             modifier = Modifier.padding(top = 14.dp),
+        )
+        PlayerActions(
+            speed = nowPlaying.speed,
+            sleepTimer = sleepTimer,
+            onEvent = onEvent,
+            style = PlayerActionStyle.Labeled,
+            modifier = Modifier
+                .padding(top = 20.dp)
+                .align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+/**
+ * Medium（10-播放器-竖向）：封面在左、标题在右；进度条；左边倍速 / 定时、中间三个控制按钮；下面页签卡片。
+ * 控制按钮在倍速 / 定时右侧的剩余宽度里居中（不是整屏居中）：定时开着时按钮变宽，不会和控制按钮叠在一起。
+ */
+@Composable
+private fun MediumPlayer(
+    nowPlaying: NowPlaying,
+    context: PlayingContext?,
+    sleepTimer: SleepTimer,
+    tab: PlayerTab,
+    onTabSelect: (PlayerTab) -> Unit,
+    onEvent: (PlayerEvent) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 24.dp),
+    ) {
+        PlayerTopBar(podcastTitle = nowPlaying.podcastTitle, onClose = { onEvent(PlayerEvent.Close) })
+        Row(Modifier.padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            PodcastCover(
+                title = nowPlaying.podcastTitle,
+                artworkUrl = nowPlaying.artworkUrl,
+                cornerRadius = 20.dp,
+                modifier = Modifier
+                    .weight(0.4f)
+                    .aspectRatio(1f),
+            )
+            Spacer(Modifier.size(28.dp))
+            PlayerTitle(nowPlaying, context, Modifier.weight(0.6f))
+        }
+        PlayerSeekBar(
+            positionMs = nowPlaying.positionMs,
+            durationMs = nowPlaying.durationMs,
+            onSeekTo = { onEvent(PlayerEvent.SeekTo(it)) },
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlayerActions(nowPlaying.speed, sleepTimer, onEvent, PlayerActionStyle.Pill)
+            PlayerControls(
+                isPlaying = nowPlaying.isPlaying,
+                hasPrevious = false,
+                hasNext = false,
+                onEvent = onEvent,
+                showEpisodeButtons = false,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        PlayerInfoCard(
+            summary = context?.episode?.summary,
+            selected = tab,
+            onSelect = onTabSelect,
+            modifier = Modifier
+                .padding(top = 24.dp)
+                .fillMaxWidth(),
+        )
+    }
+}
+
+/**
+ * Expanded（05-展开-横向播放器双栏）：左栏和 Compact 一样竖排（标题居中、没有上一集 / 下一集、倍速定时在最下面），
+ * 右栏是占满高度的页签卡片。两栏各占一半。
+ */
+@Composable
+private fun ExpandedPlayer(
+    nowPlaying: NowPlaying,
+    context: PlayingContext?,
+    sleepTimer: SleepTimer,
+    tab: PlayerTab,
+    onTabSelect: (PlayerTab) -> Unit,
+    onEvent: (PlayerEvent) -> Unit,
+) {
+    Row(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PlayerTopBar(podcastTitle = nowPlaying.podcastTitle, onClose = { onEvent(PlayerEvent.Close) })
+            PodcastCover(
+                title = nowPlaying.podcastTitle,
+                artworkUrl = nowPlaying.artworkUrl,
+                cornerRadius = 20.dp,
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .widthIn(max = ExpandedCoverMaxSize)
+                    .fillMaxWidth()
+                    .aspectRatio(1f),
+            )
+            PlayerTitle(nowPlaying, context, Modifier.padding(top = 24.dp), textAlign = TextAlign.Center)
+            PlayerSeekBar(
+                positionMs = nowPlaying.positionMs,
+                durationMs = nowPlaying.durationMs,
+                onSeekTo = { onEvent(PlayerEvent.SeekTo(it)) },
+                modifier = Modifier.padding(top = 16.dp),
+            )
+            PlayerControls(
+                isPlaying = nowPlaying.isPlaying,
+                hasPrevious = false,
+                hasNext = false,
+                onEvent = onEvent,
+                showEpisodeButtons = false,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            PlayerActions(
+                speed = nowPlaying.speed,
+                sleepTimer = sleepTimer,
+                onEvent = onEvent,
+                style = PlayerActionStyle.Pill,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+        Spacer(Modifier.size(24.dp))
+        PlayerInfoCard(
+            summary = context?.episode?.summary,
+            selected = tab,
+            onSelect = onTabSelect,
+            fillHeight = true,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
         )
     }
 }
@@ -207,4 +388,16 @@ private fun FullPlayerLightPreview() {
 @Composable
 private fun FullPlayerDarkPreview() {
     EchoPodTheme(darkTheme = true) { FullPlayer(PreviewNowPlaying, null, {}) }
+}
+
+@Preview(name = "FullPlayer · Medium", widthDp = 704, heightDp = 840)
+@Composable
+private fun FullPlayerMediumPreview() {
+    EchoPodTheme(darkTheme = false) { FullPlayer(PreviewNowPlaying, null, {}, layout = PlayerLayout.Medium) }
+}
+
+@Preview(name = "FullPlayer · Expanded", widthDp = 840, heightDp = 704)
+@Composable
+private fun FullPlayerExpandedPreview() {
+    EchoPodTheme(darkTheme = true) { FullPlayer(PreviewNowPlaying, null, {}, layout = PlayerLayout.Expanded) }
 }

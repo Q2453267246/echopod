@@ -1,5 +1,7 @@
 package com.echopod.presentation.feature.player
 
+import com.echopod.domain.playback.model.SleepTimerOption
+
 /** 全屏播放器的用户操作。外壳（EchoPodApp）把它们转成 MainShellEvent。 */
 sealed interface PlayerEvent {
     /** 左上角收起按钮。系统返回由外壳的 BackHandler 处理。 */
@@ -17,4 +19,10 @@ sealed interface PlayerEvent {
     data object Previous : PlayerEvent
 
     data object Next : PlayerEvent
+
+    /** 倍速按钮：换下一档。 */
+    data object CycleSpeed : PlayerEvent
+
+    /** 定时菜单里选了一项。 */
+    data class SetSleepTimer(val option: SleepTimerOption) : PlayerEvent
 }
