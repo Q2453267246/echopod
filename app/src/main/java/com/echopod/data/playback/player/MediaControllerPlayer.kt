@@ -13,6 +13,7 @@ import com.echopod.data.playback.service.PLAYBACK_LOG_TAG
 import com.echopod.data.playback.service.PlaybackService
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +33,7 @@ import javax.inject.Singleton
  * 通过 [MediaController] 控制 [PlaybackService] 中的播放器，与通知栏和蓝牙设备共享播放会话。
  *
  * 首次执行播放命令时在主线程创建控制器，后续命令复用同一连接。
- * 连接断开后清空播放状态，下一条命令会重新发起连接。
+ * 连接断开后清空播放状态，下一条命令会重新发起连接。连接失败时当前命令无效，不抛异常，下一条命令再连。
  *
  * @param context 用于连接播放服务和获取主线程执行器的应用上下文。
  */
@@ -82,7 +83,7 @@ class MediaControllerPlayer @Inject constructor(
         startPositionMs: Long
     ): Boolean =
         withContext(Dispatchers.Main.immediate) {
-            val controller = controller()
+            val controller = controller() ?: return@withContext false
             if (controller.currentMediaItem != null) return@withContext false
             controller.setMediaItem(media.toMediaItem(), startPositionMs)
             publish(controller)
@@ -126,14 +127,26 @@ class MediaControllerPlayer @Inject constructor(
         _state.value = PlayerState()
     }
 
-    /** 切到主线程，等待控制器连接成功后，以该控制器为接收者执行 [block]。 */
+    /** 切到主线程，等待控制器连接成功后，以该控制器为接收者执行 [block]；连不上时不执行。 */
     private suspend fun withController(block: MediaController.() -> Unit) =
-        withContext(Dispatchers.Main.immediate) { controller().block() }
+        withContext<Unit>(Dispatchers.Main.immediate) { controller()?.block() }
 
-    /** 主线程调用。连接中再次调用会等同一个 future，不会重复连接。 */
-    private suspend fun controller(): MediaController {
+    /**
+     * 主线程调用。连接中再次调用会等同一个 future，不会重复连接。
+     * 连接失败返回 null（原因由 [connect] 记日志），并丢掉失败的 future，下次调用重新连接：
+     * 失败时没有 onDisconnected 回调，不丢掉的话之后每次都拿到同一个失败结果。
+     */
+    private suspend fun controller(): MediaController? {
         val future = controllerFuture ?: connect().also { controllerFuture = it }
-        return future.await()
+        return try {
+            future.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // 等待期间别处可能已经重新连接，只丢掉自己等的这一个
+            if (controllerFuture === future) controllerFuture = null
+            null
+        }
     }
 
     /**

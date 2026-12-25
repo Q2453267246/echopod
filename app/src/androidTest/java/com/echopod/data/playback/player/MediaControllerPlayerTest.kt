@@ -1,6 +1,9 @@
 package com.echopod.data.playback.player
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.ServiceConnection
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -69,5 +72,28 @@ class MediaControllerPlayerTest {
 
         player.seekTo(3_000)
         assertTrue(player.state.value.positionMs >= 3_000)
+    }
+
+    /** 第一次绑定服务失败（系统拒绝等）：这次操作无效但不抛异常，下一次操作重新连接。 */
+    @Test
+    fun connectFailure_isIgnored_andNextCallReconnects() = runBlocking<Unit> {
+        var rejected: ServiceConnection? = null
+        val flaky = object : ContextWrapper(context) {
+            override fun bindService(service: Intent, conn: ServiceConnection, flags: Int): Boolean =
+                if (rejected == null) false.also { rejected = conn } else super.bindService(service, conn, flags)
+
+            // 真实系统里绑定失败的连接也能解绑；这里它没有登记过，直接忽略
+            override fun unbindService(conn: ServiceConnection) {
+                if (conn !== rejected) super.unbindService(conn)
+            }
+        }
+        val player = MediaControllerPlayer(flaky)
+        try {
+            assertFalse(withTimeout(10_000) { player.loadIfEmpty(media, 0) })
+            player.setMedia(media, startPositionMs = 0, playWhenReady = true)
+            withTimeout(10_000) { player.state.first { it.isPlaying } }
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { player.release() }
+        }
     }
 }
