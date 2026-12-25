@@ -217,7 +217,9 @@ private fun FullPlayerOverlay(
     val last = remember { mutableStateOf(nowPlaying) }
     if (nowPlaying != null) last.value = nowPlaying
     val shown = visible && nowPlaying != null
-    BackHandler(enabled = shown) { onEvent(PlayerEvent.Close) }
+    // 显示时才注册：系统把返回键交给最后注册的 BackHandler。订阅页 Compact 的详情也有一个，
+    // 如果这里一直注册、只切换 enabled，它会比我们晚注册，返回时先关掉下面的详情
+    if (shown) BackHandler { onEvent(PlayerEvent.Close) }
     AnimatedVisibility(
         visible = shown,
         enter = EnterTransition.None,

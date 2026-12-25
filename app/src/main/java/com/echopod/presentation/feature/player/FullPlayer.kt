@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -91,6 +92,9 @@ fun FullPlayer(
         modifier
             .fillMaxSize()
             .background(EchoPodTheme.colors.container)
+            // 挡住触摸：空白处没有处理触摸的节点时，点击会落到下面的页面（和 Material 3 的 Surface 同样做法）。
+            // 放在 windowInsetsPadding 之前，系统栏区域也挡住
+            .pointerInput(Unit) {}
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
         when (layout) {

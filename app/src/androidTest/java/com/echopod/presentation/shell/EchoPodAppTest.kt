@@ -282,6 +282,25 @@ class EchoPodAppTest {
     }
 
     @Test
+    fun fullPlayer_overSubscriptionDetail_backClosesPlayerFirst() {
+        setApp()
+        rule.onNavItem(subscriptions).performClick()
+        rule.onNodeWithText("代码与咖啡").performClick()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+        rule.onNode(hasClickLabel(str(R.string.player_open))).performClick()
+        val collapse = str(R.string.player_collapse)
+        rule.onNodeWithContentDescription(collapse).assertIsDisplayed()
+
+        Espresso.pressBack()                      // 第一次：只收起播放器，下面的节目详情还在
+        rule.onNodeWithContentDescription(collapse).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+
+        Espresso.pressBack()                      // 第二次：才关掉节目详情，回到网格
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertDoesNotExist()
+        rule.onNavItem(subscriptions).assertIsSelected()
+    }
+
+    @Test
     fun medium_usesRailFab_andShowsSkipButtons() {
         setApp(NavigationLayout.MediumRail)
 

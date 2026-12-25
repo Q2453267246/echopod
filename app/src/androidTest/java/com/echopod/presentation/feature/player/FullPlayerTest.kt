@@ -1,8 +1,12 @@
 package com.echopod.presentation.feature.player
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -10,9 +14,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -25,12 +31,12 @@ import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.testing.SampleNowPlaying
 import com.echopod.testing.str
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class FullPlayerTest {
@@ -127,6 +133,30 @@ class FullPlayerTest {
                 .assertHeightIsAtLeast(48.dp)
         }
         rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertWidthIsAtLeast(48.dp)
+    }
+
+    /** 三种排版的边缘（状态栏一带）、Expanded 两栏之间的空隙，都不能点到下面的页面。 */
+    @Test
+    fun blankArea_doesNotPassTouchesToPageBelow() {
+        var clicksBelow = 0
+        var layout by mutableStateOf(PlayerLayout.Compact)
+        rule.setContent {
+            EchoPodTheme {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().clickable { clicksBelow++ })      // 下面的页面
+                    FullPlayer(SampleNowPlaying, context, onEvent = {}, layout = layout)
+                }
+            }
+        }
+
+        PlayerLayout.entries.forEach {
+            layout = it
+            rule.waitForIdle()
+            rule.onRoot().performTouchInput { click(topLeft) }                   // 状态栏 / 内边距
+            rule.runOnIdle { assertEquals("$it", 0, clicksBelow) }
+        }
+        rule.onRoot().performTouchInput { click(center) }                        // Expanded 两栏各一半，正中间是空隙
+        rule.runOnIdle { assertEquals(0, clicksBelow) }
     }
 
     @Test
