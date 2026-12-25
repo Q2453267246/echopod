@@ -66,4 +66,7 @@ sealed interface MainShellEvent {
 
     /** 全屏播放器：下一集（晚一期）。 */
     data object SkipToNext : MainShellEvent
+
+    /** 全屏播放器倍速按钮：换下一档（PlaybackSpeed.next），并记进设置。 */
+    data object CycleSpeed : MainShellEvent
 }

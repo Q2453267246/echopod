@@ -10,6 +10,7 @@ import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
+import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
@@ -58,10 +59,11 @@ class MainShellViewModelTest {
             observeNowPlaying = ObserveNowPlayingUseCase(repository),
             togglePlayback = TogglePlaybackUseCase(repository),
             seekPlayback = SeekPlaybackUseCase(repository),
-            playEpisode = PlayEpisodeUseCase(podcasts, repository),
+            playEpisode = PlayEpisodeUseCase(podcasts, repository, settings),
             notificationPermissionAsked = NotificationPermissionAskedUseCase(settings),
-            restoreLastPlayed = RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(podcasts, podcasts), repository),
+            restoreLastPlayed = RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(podcasts, podcasts), repository, settings),
             observePlayingContext = ObservePlayingContextUseCase(repository, podcasts),
+            setPlaybackSpeed = SetPlaybackSpeedUseCase(repository, settings),
         )
 
     @Test
@@ -178,5 +180,16 @@ class MainShellViewModelTest {
         assertEquals(5_000L, viewModel.uiState.value.nowPlaying!!.positionMs)
         viewModel.onEvent(MainShellEvent.PlayerClosed)
         assertFalse(viewModel.uiState.value.isPlayerExpanded)
+    }
+
+    @Test
+    fun cycleSpeed_updatesStateAndSettings() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        assertEquals(1.2f, viewModel.uiState.value.nowPlaying!!.speed)   // FakePlaybackRepository 的示例
+
+        viewModel.onEvent(MainShellEvent.CycleSpeed)
+        assertEquals(1.5f, viewModel.uiState.value.nowPlaying!!.speed)
+        assertEquals(1.5f, settings.settings.first().defaultSpeed)
     }
 }

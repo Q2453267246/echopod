@@ -3,11 +3,13 @@ package com.echopod.presentation.shell
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.echopod.domain.playback.model.PlaybackSpeed
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
+import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +40,7 @@ class MainShellViewModel @Inject constructor(
     private val notificationPermissionAsked: NotificationPermissionAskedUseCase,
     restoreLastPlayed: RestoreLastPlayedUseCase,
     observePlayingContext: ObservePlayingContextUseCase,
+    private val setPlaybackSpeed: SetPlaybackSpeedUseCase,
 ) : ViewModel() {
 
     init {
@@ -84,6 +87,10 @@ class MainShellViewModel @Inject constructor(
             is MainShellEvent.SeekTo -> viewModelScope.launch { seekPlayback.seekTo(event.positionMs) }
             MainShellEvent.SkipToPrevious -> skipTo(uiState.value.playingContext?.previousEpisodeId)
             MainShellEvent.SkipToNext -> skipTo(uiState.value.playingContext?.nextEpisodeId)
+            MainShellEvent.CycleSpeed -> {
+                val current = uiState.value.nowPlaying?.speed ?: return
+                viewModelScope.launch { setPlaybackSpeed(PlaybackSpeed.next(current)) }
+            }
         }
     }
 

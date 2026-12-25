@@ -48,6 +48,8 @@ class FullPlayerTest {
         EchoPodTheme { FullPlayer(SampleNowPlaying, context, onEvent = { events += it }) }
     }
 
+    private val speedDescription get() = str(R.string.player_speed_description, "1.2")
+
     @Test
     fun showsTitleSourceAndTimes() {
         setPlayer()
@@ -107,11 +109,18 @@ class FullPlayerTest {
         listOf(
             R.string.player_collapse, R.string.player_previous, R.string.player_next,
             R.string.player_pause, R.string.player_seek_bar,
-        ).forEach { id ->
-            rule.onNodeWithContentDescription(str(id))
+        ).map { str(it) }.plus(speedDescription).forEach { description ->
+            rule.onNodeWithContentDescription(description)
                 .assertWidthIsAtLeast(48.dp)
                 .assertHeightIsAtLeast(48.dp)
         }
         rule.onNodeWithContentDescription(str(R.string.player_seek_back, 15)).assertWidthIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun speedButton_sendsCycleSpeed() {
+        setPlayer()
+        rule.onNodeWithContentDescription(speedDescription).assertIsDisplayed().performClick()
+        assertEquals(listOf(PlayerEvent.CycleSpeed), events)
     }
 }

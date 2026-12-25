@@ -284,6 +284,7 @@ private fun PlayerEvent.toShellEvent(): MainShellEvent = when (this) {
     is PlayerEvent.SeekTo -> MainShellEvent.SeekTo(positionMs)
     PlayerEvent.Previous -> MainShellEvent.SkipToPrevious
     PlayerEvent.Next -> MainShellEvent.SkipToNext
+    PlayerEvent.CycleSpeed -> MainShellEvent.CycleSpeed
 }
 
 /**
