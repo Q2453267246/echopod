@@ -49,7 +49,7 @@ fun HomeRoute(
         bottomExtraPadding = bottomExtraPadding,
         onEvent = { event ->
             when (event) {
-                HomeEvent.Refresh, HomeEvent.PodcastPaneClosed -> viewModel.onEvent(event)
+                HomeEvent.Refresh, HomeEvent.RefreshMessageShown, HomeEvent.PodcastPaneClosed -> viewModel.onEvent(event)
                 is HomeEvent.PodcastClicked ->
                     if (layout == NavigationLayout.ExpandedRail) viewModel.onEvent(event) else onOpenPodcast(
                         event.podcastId

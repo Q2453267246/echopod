@@ -16,7 +16,7 @@ import java.time.LocalDate
  * @param continueListening 继续收听；null 时不显示这一区块。
  * @param isRefreshing 正在下拉刷新（显示刷新指示器）。
  * @param selectedPodcastId Expanded 右栏选中的节目，null 时显示最新更新。
- * @param refreshMessage 刷新提示：全部失败（通常是断网）时为"网络不可用"，下次刷新开始时清除。
+ * @param refreshMessage 全部刷新失败时待展示的提示，显示后清除。
  */
 @Immutable
 data class HomeUiState(
@@ -84,6 +84,8 @@ sealed interface HomeEvent {
 
     /** 下拉刷新：由 [HomeViewModel] 处理，其余事件都由 HomeRoute 转给外层。 */
     data object Refresh : HomeEvent
+
+    data object RefreshMessageShown : HomeEvent
 
     /**
      * 导入播客：Compact 页头的"导入"按钮、无订阅时引导里的"导入播客"按钮。

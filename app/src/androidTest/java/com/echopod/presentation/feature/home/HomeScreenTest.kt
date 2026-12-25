@@ -342,10 +342,25 @@ class HomeScreenTest {
     }
 
     @Test
-    fun refreshMessage_showsBannerAboveSections() {
+    fun compact_refreshMessage_consumedOnceWithoutInlineText() {
         setHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+        assertRefreshMessageConsumed()
+    }
 
-        rule.onNodeWithText(str(R.string.home_refresh_failed_title)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.home_refresh_all_failed)).assertIsDisplayed()
+    @Test
+    fun medium_refreshMessage_consumedOnceWithoutInlineText() {
+        setMediumHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+        assertRefreshMessageConsumed()
+    }
+
+    @Test
+    fun expanded_refreshMessage_consumedOnceWithoutInlineText() {
+        setExpandedHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+        assertRefreshMessageConsumed()
+    }
+
+    private fun assertRefreshMessageConsumed() {
+        rule.onNodeWithText(str(R.string.home_refresh_all_failed)).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf(HomeEvent.RefreshMessageShown), events) }
     }
 }

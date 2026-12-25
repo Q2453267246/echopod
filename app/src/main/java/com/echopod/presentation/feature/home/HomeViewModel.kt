@@ -78,6 +78,7 @@ class HomeViewModel @Inject constructor(
     fun onEvent(event: HomeEvent) {
         when (event) {
             HomeEvent.Refresh -> refresh()
+            HomeEvent.RefreshMessageShown -> refresh.update { it.copy(message = null) }
             is HomeEvent.PodcastClicked -> savedStateHandle[KEY_SELECTED_PODCAST] = event.podcastId
             HomeEvent.PodcastPaneClosed -> savedStateHandle[KEY_SELECTED_PODCAST] = null
             else -> Unit

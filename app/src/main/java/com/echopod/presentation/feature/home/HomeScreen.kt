@@ -1,5 +1,6 @@
 package com.echopod.presentation.feature.home
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +32,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.echopod.R
 import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.adaptive.VerticalHinge
-import com.echopod.core.common.message.UiMessage
 import com.echopod.core.common.time.formatMinutesSeconds
 import com.echopod.core.designsystem.component.ButtonVariant
 import com.echopod.core.designsystem.component.ContinueListeningCard
@@ -55,7 +57,6 @@ import com.echopod.core.designsystem.component.EchoPodPullToRefreshBox
 import com.echopod.core.designsystem.component.EpisodeDownloadButton
 import com.echopod.core.designsystem.component.EpisodeListItem
 import com.echopod.core.designsystem.component.EpisodeListItemState
-import com.echopod.core.designsystem.component.InlineBanner
 import com.echopod.core.designsystem.component.PodcastGridItem
 import com.echopod.core.designsystem.component.SectionHeader
 import com.echopod.core.designsystem.theme.EchoPodTheme
@@ -104,6 +105,15 @@ fun HomeScreen(
     bookHinge: VerticalHinge? = null,
     podcastPane: (@Composable (podcastId: String, bottomPadding: Dp) -> Unit)? = null,
 ) {
+    state.refreshMessage?.let { message ->
+        val context = LocalContext.current
+        val text = stringResource(message.textRes, *message.formatArgs.toTypedArray())
+        LaunchedEffect(message) {
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            onEvent(HomeEvent.RefreshMessageShown)
+        }
+    }
+
     // 列表状态在分支之前创建：折叠 / 展开、旋转在单栏和双栏之间切换时，滚动位置不丢
     val listState = rememberLazyListState()
     val paneState = rememberLazyListState()
@@ -180,16 +190,6 @@ private fun HomeSingleColumn(
                     bottom = 16.dp + bottomExtraPadding + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 ),
             ) {
-                state.refreshMessage?.let { message ->
-                    item(key = "refresh-message") {
-                        HomeRefreshBanner(
-                            message = message,
-                            modifier = Modifier
-                                .padding(horizontal = horizontalPadding)
-                                .padding(top = 8.dp),
-                        )
-                    }
-                }
                 if (state.isEmpty) {
                     item(key = "empty") {
                         NoSubscriptionsState(
@@ -466,13 +466,3 @@ internal fun HomeEpisode.toItemState(showNewDot: Boolean = false) = EpisodeListI
     listenProgress = listenProgress,
     isNew = showNewDot && isNew,
 )
-
-/** 刷新提示（全部失败时）。没有"重试"按钮：下拉就是重试。Expanded 左栏共用。 */
-@Composable
-internal fun HomeRefreshBanner(message: UiMessage, modifier: Modifier = Modifier) {
-    InlineBanner(
-        title = stringResource(R.string.home_refresh_failed_title),
-        message = stringResource(message.textRes, *message.formatArgs.toTypedArray()),
-        modifier = modifier,
-    )
-}

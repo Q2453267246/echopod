@@ -283,6 +283,12 @@ class HomeViewModelTest {
 
         assertFalse(viewModel.uiState.value.isRefreshing)
         assertEquals(UiMessage(R.string.home_refresh_all_failed), viewModel.uiState.value.refreshMessage)
+
+        viewModel.onEvent(HomeEvent.RefreshMessageShown)
+        assertNull(viewModel.uiState.value.refreshMessage)
+
+        viewModel.onEvent(HomeEvent.Refresh)
+        assertEquals(UiMessage(R.string.home_refresh_all_failed), viewModel.uiState.value.refreshMessage)
     }
 
     @Test

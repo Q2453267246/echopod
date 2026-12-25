@@ -84,7 +84,7 @@
 | 9 | **折叠回 Compact 时**：Expanded 下有选中节目，折叠到 Compact 后显示该节目的详情（单栏），返回回到网格；在 Compact 下点网格项也走同一个选中状态，由订阅页自己切到详情，不另开 NavHost 路由；显示详情时通过 `onDetailVisibleChange` 告诉外壳隐藏底部栏 | 路线图阶段 5 验收："Expanded 双栏折叠后详情变为单栏当前页"。如果 Compact 走 NavHost 路由，折叠时就要在两套返回栈之间同步选中状态。首页的点击仍走 NavHost `PodcastRoute`（首页没有双栏选中状态要保留） |
 | 10 | **筛选**：节目详情只做"全部 / 未播放"两个 Chip（已下载、已收藏所依赖的功能还没做，不画空 Chip）；订阅页做"全部 / 有更新 N / 各分类"，分类取已订阅节目的 `category` 去重，按节目数排序 | 不显示点了没结果的 Chip；分类来自 RSS `itunes:category`（路线图阶段 5 第 4 项） |
 | 11 | **排序**：订阅页右上排序按钮弹出菜单"最近更新 / 名称"，存在 `SavedStateHandle`；节目详情右上的排序（`ic_filter_lines`）本周不做 | 设计稿两处都有，订阅页更常用；节目详情的排序放到 §3.5 取舍清单最后 |
-| 12 | **下拉刷新**：用 Material 3 的 `PullToRefreshBox`，指示器颜色从令牌传入；首页、订阅页 Compact / Medium 支持下拉，订阅页另有刷新按钮。首页不加常驻提示条（设计稿没有）；**全部**失败（通常是断网）时用 `InlineBanner` 显示一次"网络不可用，显示的是缓存内容"，下次刷新或离开首页时消失 | 设计稿首页没有错误位置；部分失败已经在订阅页逐个节目显示了 |
+| 12 | **下拉刷新**：用 Material 3 的 `PullToRefreshBox`，指示器颜色从令牌传入；首页、订阅页 Compact / Medium 支持下拉，订阅页另有刷新按钮。首页仅在**全部**失败时显示一次短时 Toast，展示后立即清除待提示消息 | 设计稿首页没有错误位置；部分失败已经在订阅页逐个节目显示了 |
 | 13 | **取消订阅**：节目详情点"已订阅"弹确认对话框 → `UnsubscribeUseCase` 只把 `isSubscribed` 置为 false，单集和进度保留；从订阅页进入的详情在取消后返回列表 | 路线图阶段 3 第 1 项有 `UnsubscribeUseCase`；不删数据，重新订阅时进度还在 |
 | 14 | **播放服务本周只建好、不接入界面**：`PlaybackService` 能被 `MediaController` 连上并播放；`FakePlaybackRepository` 继续给迷你播放器提供数据 | 排期第 5 周周一才换 `PlaybackModule`；周五只验证服务本身，风险最高的部分提前暴露 |
 
@@ -138,7 +138,7 @@
 | `RefreshSubscriptionsUseCase.kt` | `domain.podcast.usecase` | `Semaphore(4)` + `coroutineScope { map { async } }`，每个节目单独捕获失败，汇总成 `RefreshSummary` |
 | `HomeUiState.kt` / `HomeViewModel.kt` | `presentation.feature.home` | 加 `isRefreshing`、`refreshMessage: UiMessage?`；事件 `Refresh`、`RefreshMessageShown`；`updatedPodcastCount` 已经来自 `hasNewEpisodes`，不用改 |
 | `HomeScreen.kt` / `HomeTwoPane.kt` | 同上 | 外层包 `PullToRefreshBox`（Expanded 包在左栏） |
-| `strings.xml` | — | `refresh_all_failed` 等 |
+| `strings.xml` | — | `home_refresh_all_failed` 等 |
 | `debug/DebugSeeder.kt` | `com.echopod.debug`（debug 源集） | 新增 `trim-latest` 动作：删掉每个已订阅节目最新的一集，再下拉刷新就能看到"新单集"，没有真实更新也能演示 |
 
 **测试**
@@ -148,7 +148,7 @@
 
 **提交**：`feat(data):订阅刷新与数据库版本 2` → `feat(domain):添加刷新订阅 UseCase` → `feat(home):首页下拉刷新` → `test(refresh):添加刷新、迁移和首页下拉测试` → `chore(debug):种子数据支持删除最新一集`
 
-**当天完成标准**：用种子数据 + `trim-latest` 在模拟器上下拉刷新，首页"N 个节目有更新"和更新圆点出现；断网下拉显示"网络不可用"提示，数据还在。
+**当天完成标准**：用种子数据 + `trim-latest` 在模拟器上下拉刷新，首页"N 个节目有更新"和更新圆点出现；断网下拉显示“刷新失败”短时 Toast，数据还在。
 
 ---
 
@@ -293,7 +293,7 @@
 
 - [ ] 首页（三种断点）→ 节目详情 → 返回，首页滚动位置和 Tab 不变。
 - [ ] 用种子数据 `trim-latest` 后下拉刷新：首页"N 个节目有更新"、更新圆点、订阅页"有更新 N"和未听数都出现；进入节目详情后该节目的圆点和未听数清零。
-- [ ] 断网刷新：首页出现"网络不可用"提示，订阅页对应节目显示"刷新失败 · 显示缓存"，所有缓存仍可浏览。
+- [ ] 断网刷新：首页出现“刷新失败”短时 Toast，订阅页对应节目显示"刷新失败 · 显示缓存"，所有缓存仍可浏览。
 - [ ] 订阅页三种断点和浅 / 深色对照设计稿，差异已记录。
 - [ ] §2 周四的四种折叠 / 展开变化全部通过。
 - [ ] 取消订阅后节目从首页、订阅页消失；重新导入同一地址，旧进度还在。

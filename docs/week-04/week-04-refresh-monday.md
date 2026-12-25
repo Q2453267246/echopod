@@ -25,7 +25,7 @@
 2. domain：`Podcast` 加 `unplayedCount`、`isRefreshFailed`；`RefreshSummary`；仓库接口加 `refresh(podcastId)`（Step 2）。
 3. data：`PodcastRepositoryImpl.refresh` 按合并规则写库；订阅时记下 `lastViewedAt`（Step 3）。
 4. domain：`RefreshSubscriptionsUseCase`（并发 4、单个失败不影响其他）（Step 4）。
-5. 首页：`EchoPodPullToRefreshBox`、`HomeViewModel` 处理 `Refresh`、全部失败时的提示条（Step 5）。
+5. 首页：`EchoPodPullToRefreshBox`、`HomeViewModel` 处理 `Refresh`、全部失败时的短时 Toast（Step 5）。
 6. debug：种子节目也能刷新（`SeedFeedInterceptor`），`trim-latest` 命令模拟"刚发了新一集"（Step 6）。
 7. 测试：JVM 7 个、设备 8 个（Step 7）。
 
@@ -35,7 +35,7 @@
 
 1. 单测 100 个、设备测试 77 个通过。
 2. 已经装了第 3 周版本的 App 升级后订阅还在（迁移测试覆盖）。
-3. 模拟器上按 Step 8 走一遍：刷新出新单集后，首页页头和更新圆点立即变化；断网下拉显示"网络不可用"提示，数据还在。
+3. 模拟器上按 Step 8 走一遍：刷新出新单集后，首页页头和更新圆点立即变化；断网下拉显示“刷新失败”短时 Toast，数据还在。
 
 ### 设计决定
 
@@ -51,7 +51,7 @@
 | 8 | `RefreshSubscriptionsUseCase`：`Semaphore(4)` 限并发；每个节目的意外异常按 `DataError.Network` 计入失败；`CancellationException` 照常抛出 | 订阅几十个节目时不会同时开几十个连接；`coroutineScope` 里一个 `async` 抛异常会取消其他所有请求，所以要逐个捕获；取消必须传出去，否则用户离开页面后刷新还在跑 |
 | 9 | 订阅列表用 `observeSubscriptions().first()` 取，不给仓库加"一次性列表"方法 | 少一个接口方法；Room 的 `Flow` 第一次发射就是当前数据 |
 | 10 | 刷新状态（`isRefreshing`、`refreshMessage`）由 `HomeViewModel` 持有，和三个数据流 `combine` 后进 `HomeUiState`；刷新结果**不手动合并**进列表 | 数据库是唯一数据源：仓库写库后三个数据流自己重新发射，首页的列表代码不用动 |
-| 11 | 只有**全部**失败（`RefreshSummary.allFailed`，通常是断网）时首页显示提示条"刷新失败 / 网络不可用，显示的是缓存内容。下拉可以重试。"，下次刷新开始时清除；部分失败首页不提示 | 设计稿首页没有错误位置；部分失败在订阅页按节目显示。没有订阅时不算"全部失败" |
+| 11 | 仅当 `RefreshSummary.allFailed` 时首页显示一次短时 Toast，收到 `RefreshMessageShown` 后清除消息 | 部分失败在订阅页按节目显示。没有订阅时不提示 |
 | 12 | 下拉刷新用 Material 3 的 `PullToRefreshBox`，包成 `EchoPodPullToRefreshBox` 放 designsystem，指示器颜色从令牌传入（`card` 底、`brand` 圈） | AGENTS.md：M3 组件显式传令牌颜色；订阅页周三也用 |
 | 13 | Compact / Medium 包住整个列表；Expanded 只包左栏 | Expanded 右栏是"最新更新"详情栏，左栏才是首页主体；两栏各自滚动，下拉手势只在左栏生效 |
 | 14 | debug 构建里用 OkHttp 拦截器把 `https://seed.echopod.debug/<文件>` 映射到 `assets/seed/<文件>`；main 只声明一个空的拦截器集合（`@Multibinds`） | 种子节目的地址是假的，没有拦截器时刷新必然失败，没网的模拟器上就演示不了"刷新出新单集"。Release 包里集合为空 |
@@ -638,7 +638,7 @@ Compose BOM `2025.05.01` 带的是 material3 **1.3.2**，`PullToRefreshBox` 在�
    ```kotlin
     * @param continueListening 继续收听；null 时不显示这一区块。
     * @param isRefreshing 正在下拉刷新（显示刷新指示器）。
-    * @param refreshMessage 刷新提示：全部失败（通常是断网）时为"网络不可用"，下次刷新开始时清除。
+    * @param refreshMessage 全部刷新失败时待展示的提示，显示后清除。
     */
    @Immutable
    data class HomeUiState(
@@ -656,6 +656,7 @@ Compose BOM `2025.05.01` 带的是 material3 **1.3.2**，`PullToRefreshBox` 在�
 
        /** 下拉刷新：由 [HomeViewModel] 处理，其余事件都由 HomeRoute 转给外层。 */
        data object Refresh : HomeEvent
+       data object RefreshMessageShown : HomeEvent
    ```
 
 3. import 加 `com.echopod.core.common.message.UiMessage`。
@@ -720,7 +721,11 @@ class HomeViewModel @Inject constructor(
         )
 
     fun onEvent(event: HomeEvent) {
-        if (event == HomeEvent.Refresh) refresh()
+        when (event) {
+            HomeEvent.Refresh -> refresh()
+            HomeEvent.RefreshMessageShown -> refresh.update { it.copy(message = null) }
+            else -> Unit
+        }
     }
 
     /**
@@ -755,14 +760,14 @@ class HomeViewModel @Inject constructor(
 
 ```kotlin
                 HomeEvent.AllSubscriptionsClicked -> onOpenSubscriptions()
-                HomeEvent.Refresh -> viewModel.onEvent(event)
+                HomeEvent.Refresh, HomeEvent.RefreshMessageShown -> viewModel.onEvent(event)
 ```
 
 ### 5.5 `HomeScreen`：Compact / Medium
 
 **文件**：`presentation/feature/home/HomeScreen.kt`（包 `com.echopod.presentation.feature.home`）。
 
-1. `HomeSingleColumn` 里，`Scaffold` 的内容从直接放 `LazyColumn` 改为放进 `EchoPodPullToRefreshBox`。`innerPadding` 移到外层盒子上，`LazyColumn` 本身只保留 `fillMaxSize()` 和 `testTag`；列表的第一个 item 是提示条：
+1. `HomeSingleColumn` 里，`Scaffold` 的内容从直接放 `LazyColumn` 改为放进 `EchoPodPullToRefreshBox`。`innerPadding` 移到外层盒子上，`LazyColumn` 本身只保留 `fillMaxSize()` 和 `testTag`；列表只保留原有内容：
 
    ```kotlin
        ) { innerPadding ->
@@ -784,16 +789,6 @@ class HomeViewModel @Inject constructor(
                        bottom = 16.dp + bottomExtraPadding + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                    ),
                ) {
-                   state.refreshMessage?.let { message ->
-                       item(key = "refresh-message") {
-                           HomeRefreshBanner(
-                               message = message,
-                               modifier = Modifier
-                                   .padding(horizontal = horizontalPadding)
-                                   .padding(top = 8.dp),
-                           )
-                       }
-                   }
                    if (state.isEmpty) {
                        // …原有的各区块，整体缩进一层，内容不变…
                    }
@@ -805,31 +800,24 @@ class HomeViewModel @Inject constructor(
 
    页头仍在 `Scaffold` 的 `topBar`：指示器从页头下方拉出来，不压在"EchoPod"标题上。
 
-2. 在 `HomeEmptyState` 上方加提示条（Expanded 左栏共用，所以是 `internal`）：
+2. 在 `HomeScreen` 选择布局之前调用系统短 Toast。三个布局共用同一段逻辑，调用 `show()` 后通知 ViewModel 清除待提示消息。列表和双栏布局都无需为提示预留空间。
 
    ```kotlin
-   /** 刷新提示（全部失败时）。没有"重试"按钮：下拉就是重试。Expanded 左栏共用。 */
-   @Composable
-   internal fun HomeRefreshBanner(message: UiMessage, modifier: Modifier = Modifier) {
-       InlineBanner(
-           title = stringResource(R.string.home_refresh_failed_title),
-           message = stringResource(message.textRes, *message.formatArgs.toTypedArray()),
-           modifier = modifier,
-       )
+   state.refreshMessage?.let { message ->
+       val context = LocalContext.current
+       val text = stringResource(message.textRes, *message.formatArgs.toTypedArray())
+       LaunchedEffect(message) {
+           Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+           onEvent(HomeEvent.RefreshMessageShown)
+       }
    }
    ```
 
-3. import 加：
-
-   ```kotlin
-   import com.echopod.core.common.message.UiMessage
-   import com.echopod.core.designsystem.component.EchoPodPullToRefreshBox
-   import com.echopod.core.designsystem.component.InlineBanner
-   ```
+3. 引入 `android.widget.Toast`、`androidx.compose.runtime.LaunchedEffect`、`androidx.compose.ui.platform.LocalContext` 和 `com.echopod.core.designsystem.component.EchoPodPullToRefreshBox`。
 
 ### 5.6 `HomeTwoPane`：Expanded 左栏
 
-**文件**：`presentation/feature/home/HomeTwoPane.kt`。`HomeListPane` 做同样的改动（右栏 `LatestEpisodesPane` 不变）：
+**文件**：`presentation/feature/home/HomeTwoPane.kt`。刷新失败由 `HomeScreen` 统一提示。左栏的下拉刷新代码如下：
 
 ```kotlin
     ) { innerPadding ->
@@ -854,9 +842,6 @@ class HomeViewModel @Inject constructor(
                 ),
                 verticalArrangement = Arrangement.spacedBy(ListPaneGap),
             ) {
-                state.refreshMessage?.let { message ->
-                    item(key = "refresh-message") { HomeRefreshBanner(message) }
-                }
                 // …原有的空状态、继续收听、我的订阅，整体缩进一层…
             }
         }
@@ -870,8 +855,7 @@ import 加 `com.echopod.core.designsystem.component.EchoPodPullToRefreshBox`。
 **文件**：`app/src/main/res/values/strings.xml`，接在 `home_new_episode_count` 后面：
 
 ```xml
-    <string name="home_refresh_failed_title">刷新失败</string>
-    <string name="home_refresh_all_failed">网络不可用，显示的是缓存内容。下拉可以重试。</string>
+    <string name="home_refresh_all_failed">刷新失败，已显示缓存内容。下拉可重试。</string>
 ```
 
 ---
@@ -1544,11 +1528,26 @@ class EchoPodDatabaseMigrationTest {
     }
 
     @Test
-    fun refreshMessage_showsBannerAboveSections() {
+    fun compact_refreshMessage_consumedOnceWithoutInlineText() {
         setHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+        assertRefreshMessageConsumed()
+    }
 
-        rule.onNodeWithText(str(R.string.home_refresh_failed_title)).assertIsDisplayed()
-        rule.onNodeWithText(str(R.string.home_refresh_all_failed)).assertIsDisplayed()
+    @Test
+    fun medium_refreshMessage_consumedOnceWithoutInlineText() {
+        setMediumHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+        assertRefreshMessageConsumed()
+    }
+
+    @Test
+    fun expanded_refreshMessage_consumedOnceWithoutInlineText() {
+        setExpandedHome(sample.copy(refreshMessage = UiMessage(R.string.home_refresh_all_failed)))
+        assertRefreshMessageConsumed()
+    }
+
+    private fun assertRefreshMessageConsumed() {
+        rule.onNodeWithText(str(R.string.home_refresh_all_failed)).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf(HomeEvent.RefreshMessageShown), events) }
     }
 ```
 
@@ -1595,7 +1594,7 @@ adb shell wm size 1080x2424      # 切到 Compact
 | 3 | 在列表上下拉 | 指示器是 `card` 底、`brand` 色圈；松手后页头变"12月10日 · 3 个节目有更新"，三个订阅出现更新圆点，最新一集回来了 |
 | 4 | 不再 `trim-latest`，再下拉一次 | 圆点仍在（没有新单集时不清圆点，周二打开节目详情才清） |
 | 5 | 导入一个真实 RSS，开飞行模式后下拉 | 种子节目照常成功（不走网络），真实节目失败——不是"全部失败"，首页不提示 |
-| 6 | 只保留真实节目（或不写种子数据，只导入真实节目），飞行模式下拉 | 列表顶部出现"刷新失败 / 网络不可用，显示的是缓存内容。下拉可以重试。"，数据都在；关掉飞行模式再下拉，提示消失 |
+| 6 | 只保留真实 RSS，飞行模式下拉，分别验证 Compact、Medium 和 Expanded | 短时 Toast 提示一次，缓存仍可浏览，列表不增加条目。折叠或旋转后不重播，再次下拉失败可再次提示 |
 | 7 | 展开到 Expanded，在左栏下拉 | 只在左栏出现指示器；右栏"最新更新"随之变化 |
 | 8 | 刷新进行中折叠 / 展开 | 指示器状态保留，刷新完成后正常收起 |
 

@@ -1902,6 +1902,7 @@ fun rememberEchoPodAppState(
        fun onEvent(event: HomeEvent) {
            when (event) {
                HomeEvent.Refresh -> refresh()
+               HomeEvent.RefreshMessageShown -> refresh.update { it.copy(message = null) }
                is HomeEvent.PodcastClicked -> savedStateHandle[KEY_SELECTED_PODCAST] = event.podcastId
                HomeEvent.PodcastPaneClosed -> savedStateHandle[KEY_SELECTED_PODCAST] = null
                else -> Unit
@@ -1932,7 +1933,7 @@ fun rememberEchoPodAppState(
 3. `when` 里：
 
    ```kotlin
-                   HomeEvent.Refresh, HomeEvent.PodcastPaneClosed -> viewModel.onEvent(event)
+                   HomeEvent.Refresh, HomeEvent.RefreshMessageShown, HomeEvent.PodcastPaneClosed -> viewModel.onEvent(event)
                    is HomeEvent.PodcastClicked ->
                        if (layout == NavigationLayout.ExpandedRail) viewModel.onEvent(event) else onOpenPodcast(event.podcastId)
                    // 单集详情与播放（第 5–6 周）、下载（第 8 周）的目标页还不存在

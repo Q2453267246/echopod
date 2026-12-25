@@ -155,7 +155,7 @@ com.echopod
 ### 3.5 错误与离线策略（全项目统一）
 
 - 仓库返回 `Flow` 的地方**以本地数据库为唯一数据源**：网络结果先写库，UI 只观察库（"离线优先"）。
-- 网络失败时保留缓存并在 UiState 中带一个非阻塞错误（对应设计稿："刷新失败 · 显示缓存"、"海外目录暂时无法连接 · 已显示国内目录结果 · 重试"）。
+- 页面刷新失败时保留缓存和滚动位置。用短时 Toast 提示一次，展示后清除 UiState 中的待提示消息，不在列表顶部插入条目或横幅。单个节目的缓存状态可保留在原有副标题中。目录降级时仍可显示“海外目录暂时无法连接 · 已显示国内目录结果 · 重试”。
 - 错误类型放 `core/common`，UI 只认 `UiMessage`（文案资源 ID + 可选重试动作），不在 Composable 里拼接异常信息。
 
 ---
@@ -187,7 +187,7 @@ com.echopod
 | `ContinueListeningCard` | 首页 | 进度条 + 时间 + 品牌色圆形播放键 |
 | `FilterChipRow` | 订阅、节目详情 | 全部 / 有更新 4 / 科技…；选中用墨色（`inkButton`），未选中用 `container` |
 | `EchoPodButton`（Ink / Brand / Tonal / Text） | 导入、订阅、播放最新、重试 | 高 48dp、圆角 24dp |
-| `ProgressBar`、`InlineBanner`（错误 / 提示条）、`SettingsRow`（开关 / 值） | 播放进度、"刷新失败"、设置页 | |
+| `ProgressBar`、`InlineBanner`（错误 / 提示条）、`SettingsRow`（开关 / 值） | 播放进度、目录降级提示、设置页 | |
 | 图标集 | 全部 | 补齐 search、download、downloaded、play、pause、skip15、skip30、more、heart、queue、timer、speed、chevron 等，统一 24 视口、1.8 描边、圆角端点 |
 
 **排版决定（已定）**：设计语言页注明 Android 端可直接使用系统字体，因此不打包 Inter；时间、进度等数字统一使用等宽数字（`fontFeatureSettings = "tnum"`）。
