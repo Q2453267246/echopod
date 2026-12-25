@@ -5,12 +5,15 @@ import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
 import com.echopod.data.settings.FakeSettingsRepository
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
 import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
+import com.echopod.domain.playback.usecase.SleepTimerUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
@@ -64,6 +67,7 @@ class MainShellViewModelTest {
             restoreLastPlayed = RestoreLastPlayedUseCase(ObserveContinueListeningUseCase(podcasts, podcasts), repository, settings),
             observePlayingContext = ObservePlayingContextUseCase(repository, podcasts),
             setPlaybackSpeed = SetPlaybackSpeedUseCase(repository, settings),
+            sleepTimer = SleepTimerUseCase(repository),
         )
 
     @Test
@@ -183,7 +187,7 @@ class MainShellViewModelTest {
     }
 
     @Test
-    fun cycleSpeed_updatesStateAndSettings() = runTest {
+    fun cycleSpeed_andSleepTimer_updateState() = runTest {
         val viewModel = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         assertEquals(1.2f, viewModel.uiState.value.nowPlaying!!.speed)   // FakePlaybackRepository 的示例
@@ -191,5 +195,8 @@ class MainShellViewModelTest {
         viewModel.onEvent(MainShellEvent.CycleSpeed)
         assertEquals(1.5f, viewModel.uiState.value.nowPlaying!!.speed)
         assertEquals(1.5f, settings.settings.first().defaultSpeed)
+
+        viewModel.onEvent(MainShellEvent.SetSleepTimer(SleepTimerOption.EndOfEpisode))
+        assertEquals(SleepTimer.EndOfEpisode, viewModel.uiState.value.sleepTimer)
     }
 }

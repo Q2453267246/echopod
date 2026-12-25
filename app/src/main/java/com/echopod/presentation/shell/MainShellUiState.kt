@@ -3,6 +3,8 @@ package com.echopod.presentation.shell
 import androidx.compose.runtime.Immutable
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
+import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.playback.model.SleepTimerOption
 
 /**
  * 应用外壳的 UI 状态（不可变）。
@@ -16,6 +18,7 @@ import com.echopod.domain.playback.model.PlayingContext
  * @property isPlayerExpanded 全屏播放器是否打开（存在 SavedStateHandle：旋转、折叠展开后还开着）。
  *   没有在播（[nowPlaying] 为 null）时即使为 true 也不显示。
  * @property playingContext 正在播的单集详情和上一集 / 下一集，全屏播放器用。
+ * @property sleepTimer 定时关闭的状态，全屏播放器"定时"按钮显示。
  */
 @Immutable
 data class MainShellUiState(
@@ -24,6 +27,7 @@ data class MainShellUiState(
     val notificationPermissionAsked: Boolean = false,
     val isPlayerExpanded: Boolean = false,
     val playingContext: PlayingContext? = null,
+    val sleepTimer: SleepTimer = SleepTimer.Off,
 )
 
 /** 外壳可接收的用户事件，统一通过 [MainShellViewModel.onEvent] 分发。 */
@@ -69,4 +73,7 @@ sealed interface MainShellEvent {
 
     /** 全屏播放器倍速按钮：换下一档（PlaybackSpeed.next），并记进设置。 */
     data object CycleSpeed : MainShellEvent
+
+    /** 全屏播放器定时菜单。 */
+    data class SetSleepTimer(val option: SleepTimerOption) : MainShellEvent
 }

@@ -10,6 +10,7 @@ import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
+import com.echopod.domain.playback.usecase.SleepTimerUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,6 +42,7 @@ class MainShellViewModel @Inject constructor(
     restoreLastPlayed: RestoreLastPlayedUseCase,
     observePlayingContext: ObservePlayingContextUseCase,
     private val setPlaybackSpeed: SetPlaybackSpeedUseCase,
+    private val sleepTimer: SleepTimerUseCase,
 ) : ViewModel() {
 
     init {
@@ -53,13 +55,14 @@ class MainShellViewModel @Inject constructor(
             observeNowPlaying(),
             notificationPermissionAsked(),
             savedStateHandle.getStateFlow(KEY_PLAYER_EXPANDED, false),
-            observePlayingContext(),
-        ) { isImportVisible, nowPlaying, permissionAsked, playerExpanded, playingContext ->
+            combine(observePlayingContext(), sleepTimer(), ::Pair),
+        ) { isImportVisible, nowPlaying, permissionAsked, playerExpanded, (playingContext, timer) ->
             MainShellUiState(
                 isImportSheetVisible = isImportVisible,
                 nowPlaying = nowPlaying,
                 notificationPermissionAsked = permissionAsked,
                 isPlayerExpanded = playerExpanded,
+                sleepTimer = timer,
                 playingContext = playingContext?.takeIf { it.episode.id == nowPlaying?.episodeId },
             )
         }.stateIn(
@@ -91,6 +94,7 @@ class MainShellViewModel @Inject constructor(
                 val current = uiState.value.nowPlaying?.speed ?: return
                 viewModelScope.launch { setPlaybackSpeed(PlaybackSpeed.next(current)) }
             }
+            is MainShellEvent.SetSleepTimer -> viewModelScope.launch { sleepTimer.set(event.option) }
         }
     }
 

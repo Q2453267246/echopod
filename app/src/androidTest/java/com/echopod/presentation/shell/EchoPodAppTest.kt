@@ -37,6 +37,7 @@ import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
 import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
 import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
+import com.echopod.domain.playback.usecase.SleepTimerUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
@@ -152,6 +153,7 @@ class EchoPodAppTest {
             ),
             observePlayingContext = ObservePlayingContextUseCase(repository, podcastRepository),
             setPlaybackSpeed = SetPlaybackSpeedUseCase(repository, settings),
+            sleepTimer = SleepTimerUseCase(repository),
         )
     }
 
