@@ -22,6 +22,7 @@ import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
  *
  * @param podcastDetailViewModel 详情用的 ViewModel，和首页同一个工厂（参数是节目 id）。
  * @param onPlayEpisode 详情里的播放入口，交给外壳。
+ * @param onOpenEpisode 详情里点单集行：打开单集详情（NavHost 二级页）。
  * @param bottomExtraPadding 网格 / Medium 卡片的底部留白：迷你播放器 + Compact 底部导航栏。
  * @param detailBottomExtraPadding Compact 单栏详情的底部留白：导航栏已隐藏，只有迷你播放器。
  */
@@ -33,6 +34,7 @@ fun SubscriptionsRoute(
     onDetailVisibleChange: (Boolean) -> Unit,
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel,
     onPlayEpisode: (String) -> Unit,
+    onOpenEpisode: (String) -> Unit,
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
     modifier: Modifier = Modifier,
@@ -58,6 +60,7 @@ fun SubscriptionsRoute(
                 viewModel = podcastDetailViewModel(podcastId),
                 onBack = { viewModel.onEvent(SubscriptionsEvent.DetailClosed) },
                 onPlayEpisode = onPlayEpisode,
+                onOpenEpisode = onOpenEpisode,
                 horizontalPadding = horizontalPadding,
                 bottomExtraPadding = bottomExtraPadding,
             )
@@ -68,6 +71,7 @@ fun SubscriptionsRoute(
                 // 取消订阅完成：清掉选中，卡片 / 右栏自动换成列表第一个
                 onClose = { viewModel.onEvent(SubscriptionsEvent.DetailClosed) },
                 onPlayEpisode = onPlayEpisode,
+                onOpenEpisode = onOpenEpisode,
                 modifier = paneModifier,
                 navigation = PodcastDetailNavigation.None,
                 bottomPadding = bottomPadding,

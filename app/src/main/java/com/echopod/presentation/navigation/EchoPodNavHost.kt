@@ -128,6 +128,7 @@ fun EchoPodNavHost(
                 viewModel = podcastDetailViewModel(podcastId),
                 onBack = { appState.popBackStackFrom(entry) },
                 onPlayEpisode = onPlayEpisode,
+                onOpenEpisode = appState::navigateToEpisode,
                 horizontalPadding = horizontalPadding,
                 // Expanded 没有悬浮迷你播放器（它在首页右栏里），不需要留白
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail) 0.dp else bottomExtraPadding,
@@ -162,6 +163,7 @@ fun EchoPodNavHost(
                 onDetailVisibleChange = onSubscriptionDetailVisibleChange,
                 podcastDetailViewModel = podcastDetailViewModel,
                 onPlayEpisode = onPlayEpisode,
+                onOpenEpisode = appState::navigateToEpisode,
                 horizontalPadding = horizontalPadding,
                 // 和首页一样：Expanded 的迷你播放器停靠在右栏底部，右栏留出它的高度
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {

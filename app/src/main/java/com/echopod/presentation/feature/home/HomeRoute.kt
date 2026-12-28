@@ -22,7 +22,7 @@ import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
  * @param onOpenDiscover 页头搜索按钮：切到发现 Tab（设计稿搜索按钮链接到发现页，搜索框在那里）。
  * @param onOpenPodcast Compact / Medium 点订阅时打开节目详情页。
  * @param onPlayEpisode 播放某一集（交给外壳）：最新更新、继续收听的播放键。
- * @param onOpenEpisode 打开单集详情：最新更新的行、继续收听的封面和文字。
+ * @param onOpenEpisode 打开单集详情：最新更新的行、继续收听的封面和文字、右栏节目详情的单集行。
  * @param podcastDetailViewModel Expanded 右栏的节目详情 ViewModel，作用域是首页返回栈条目。
  * @param bookHinge 书本模式的铰链位
  */
@@ -76,6 +76,7 @@ fun HomeRoute(
                 viewModel = podcastDetailViewModel(podcastId),
                 onClose = { viewModel.onEvent(HomeEvent.PodcastPaneClosed) },
                 onPlayEpisode = onPlayEpisode,
+                onOpenEpisode = onOpenEpisode,
                 bottomPadding = bottomPadding,
             )
         }

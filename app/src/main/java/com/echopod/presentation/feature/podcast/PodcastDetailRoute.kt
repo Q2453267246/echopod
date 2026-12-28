@@ -23,6 +23,7 @@ fun PodcastDetailRoute(
     viewModel: PodcastDetailViewModel,
     onBack: () -> Unit,
     onPlayEpisode: (String) -> Unit,
+    onOpenEpisode: (String) -> Unit,
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
     modifier: Modifier = Modifier,
@@ -33,7 +34,7 @@ fun PodcastDetailRoute(
     }
     PodcastDetailContent(
         state = state,
-        onEvent = rememberHostEventHandler(state, viewModel, onBack, onPlayEpisode),
+        onEvent = rememberHostEventHandler(state, viewModel, onBack, onPlayEpisode, onOpenEpisode),
         modifier = modifier
             .fillMaxSize()
             .background(EchoPodTheme.colors.background),
@@ -49,6 +50,7 @@ fun PodcastDetailRoute(
  *
  * @param onClose 关闭按钮、取消订阅完成后：宿主回到列表 / "最新更新"。
  * @param onPlayEpisode 播放某一集，交给外壳（第一次播放前请求通知权限）。
+ * @param onOpenEpisode 点单集行：打开单集详情。
  * @param markViewed 是否标记"已查看"。订阅页 Medium / Expanded 没有点选、只是默认显示第一个节目时传 false；
  *   之后用户点了它，参数变成 true 再标记。
  */
@@ -57,6 +59,7 @@ fun PodcastDetailPane(
     viewModel: PodcastDetailViewModel,
     onClose: () -> Unit,
     onPlayEpisode: (String) -> Unit,
+    onOpenEpisode: (String) -> Unit,
     modifier: Modifier = Modifier,
     navigation: PodcastDetailNavigation = PodcastDetailNavigation.Close,
     bottomPadding: Dp = 0.dp,
@@ -68,7 +71,7 @@ fun PodcastDetailPane(
     }
     PodcastDetailContent(
         state = state,
-        onEvent = rememberHostEventHandler(state, viewModel, onClose, onPlayEpisode),
+        onEvent = rememberHostEventHandler(state, viewModel, onClose, onPlayEpisode, onOpenEpisode),
         modifier = modifier,
         style = PodcastDetailStyle.Pane,
         navigation = navigation,
@@ -80,7 +83,7 @@ fun PodcastDetailPane(
 /**
  * 详情页和右栏共用事件处理。取消订阅写库完成后关闭。
  *
- * 播放：三个入口都交给外壳。点单集行本该打开单集详情（第 6 周），在那之前也直接播放这一集。
+ * 点单集行打开单集详情；行右侧的播放键和"播放最新一集"直接播放，都交给外壳。
  */
 @Composable
 private fun rememberHostEventHandler(
@@ -88,11 +91,13 @@ private fun rememberHostEventHandler(
     viewModel: PodcastDetailViewModel,
     onClose: () -> Unit,
     onPlayEpisode: (String) -> Unit,
+    onOpenEpisode: (String) -> Unit,
 ): (PodcastDetailEvent) -> Unit {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.podcast_share_title)
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnPlayEpisode by rememberUpdatedState(onPlayEpisode)
+    val currentOnOpenEpisode by rememberUpdatedState(onOpenEpisode)
     val header by rememberUpdatedState(state.header)
 
     LaunchedEffect(state.isClosed) {
@@ -104,8 +109,7 @@ private fun rememberHostEventHandler(
             PodcastDetailEvent.ShareClicked -> header?.let { context.shareFeed(it, shareTitle) }
             is PodcastDetailEvent.PlayLatestClicked -> currentOnPlayEpisode(event.episodeId)
             is PodcastDetailEvent.PlayEpisodeClicked -> currentOnPlayEpisode(event.episodeId)
-            // TODO(第 6 周)：打开单集详情
-            is PodcastDetailEvent.EpisodeClicked -> currentOnPlayEpisode(event.episodeId)
+            is PodcastDetailEvent.EpisodeClicked -> currentOnOpenEpisode(event.episodeId)
             else -> viewModel.onEvent(event)
         }
     }
