@@ -76,4 +76,27 @@ class RssFeedMapperTest {
             parsed.episodes.single().id,
         )
     }
+
+    @Test
+    fun notes_followTheirEpisode_dedupedTogether_emptyOnesSkipped() {
+        val feed = parse("edge_cases.xml")
+        val parsed = feed.copy(
+            items = feed.items.map {
+                it.copy(
+                    showNotesHtml = "<p>${it.title}</p>".takeUnless { _ -> it.title == "日期写成了中文" },
+                    chaptersUrl = "http://cdn.example.com/c.json".takeIf { _ -> it.guid == "dup" },
+                )
+            },
+        ).toParsedFeed("https://oldthings.example.com/feed.xml")
+
+        // 没有音频的公告不入库；重复 guid 留下的是第一条，和单集一致；没有内容的那集不写
+        assertEquals(
+            listOf("没有 guid 的一集", "重复 guid · 第一条"),
+            parsed.episodes.filter { e -> parsed.notes.any { it.episodeId == e.id } }.map { it.title },
+        )
+        assertEquals(2, parsed.notes.size)
+        val dup = parsed.notes.single { it.chaptersUrl != null }
+        assertEquals("<p>重复 guid · 第一条</p>", dup.showNotesHtml)
+        assertEquals("https://cdn.example.com/c.json", dup.chaptersUrl)
+    }
 }
