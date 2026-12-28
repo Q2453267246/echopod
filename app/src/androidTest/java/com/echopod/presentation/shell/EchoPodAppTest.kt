@@ -41,6 +41,8 @@ import com.echopod.domain.playback.usecase.SleepTimerUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
+import com.echopod.domain.podcast.usecase.ObserveEpisodeNotesUseCase
+import com.echopod.domain.podcast.usecase.ObserveEpisodeUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObserveLatestEpisodesUseCase
 import com.echopod.domain.podcast.usecase.ObservePodcastUseCase
@@ -51,6 +53,8 @@ import com.echopod.domain.podcast.usecase.SubscribeUseCase
 import com.echopod.domain.podcast.usecase.UnsubscribeUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
+import com.echopod.presentation.feature.episode.EpisodeDetailListTag
+import com.echopod.presentation.feature.episode.EpisodeDetailViewModel
 import com.echopod.presentation.feature.home.HomeLatestPaneTag
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportViewModel
@@ -117,6 +121,16 @@ class EchoPodAppTest {
         )
     }
 
+    /** 单集详情 ViewModel：写法同节目详情。 */
+    private fun createEpisodeDetailViewModel(episodeId: String) = EpisodeDetailViewModel(
+        episodeId = episodeId,
+        savedStateHandle = SavedStateHandle(),
+        observeEpisode = ObserveEpisodeUseCase(podcastRepository),
+        observeNotes = ObserveEpisodeNotesUseCase(podcastRepository),
+        observeNowPlaying = ObserveNowPlayingUseCase(playbackRepository),
+        clock = Clock.systemDefaultZone(),
+    )
+
     /** 订阅页 ViewModel：和首页同一个样本仓库。 */
     private fun createSubscriptionsViewModel() = SubscriptionsViewModel(
         observeSubscriptions = ObserveSubscriptionsUseCase(podcastRepository),
@@ -171,6 +185,7 @@ class EchoPodAppTest {
                 homeViewModel = { viewModel { createHomeViewModel() } },
                 importViewModel = { viewModel { createImportViewModel() } },
                 podcastDetailViewModel = { id -> viewModel(key = "podcast:$id") { createPodcastDetailViewModel(id) } },
+                episodeDetailViewModel = { id -> viewModel(key = "episode:$id") { createEpisodeDetailViewModel(id) } },
                 subscriptionsViewModel = { viewModel { createSubscriptionsViewModel() } },
             )
         }
@@ -420,5 +435,57 @@ class EchoPodAppTest {
         rule.onNavItem(subscriptions).assertIsSelected()
         // 样本里 3 个节目各有 1 集未听；打开过的夜航电台被标记为已查看，剩 2 集
         rule.onNodeWithText(str(R.string.subscriptions_stats, 12, 2)).assertIsDisplayed()
+    }
+
+    @Test
+    fun medium_podcastThenEpisode_keepsHomeSelected_backStepByStep() {
+        val shell = createViewModel()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(704.dp, 840.dp))) {
+                TestApp(shell, NavigationLayout.MediumRail)
+            }
+        }
+        rule.onNodeWithText("代码与咖啡").performClick()
+        rule.onNodeWithText("独立开发者的第一年").performClick()
+
+        rule.onNodeWithTag(EpisodeDetailListTag).assertIsDisplayed()
+        rule.onNavItem(home).assertIsSelected()          // 隔了两层仍属于"首页"
+
+        // 切走再切回来：仍停在单集详情；再点一次"首页"直接回到一级页面
+        rule.onNavItem(subscriptions).performClick()
+        rule.onNavItem(home).performClick()
+        rule.onNodeWithTag(EpisodeDetailListTag).assertIsDisplayed()
+
+        rule.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+        rule.onNodeWithTag(EpisodeDetailListTag).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+
+        rule.onNodeWithText("独立开发者的第一年").performClick()
+        rule.onNavItem(home).performClick()
+        rule.onNodeWithText(str(R.string.home_search_hint)).assertIsDisplayed()
+    }
+
+    @Test
+    fun compact_subscriptionEpisode_podcastNameReturnsToDetail_bottomBarNeverFlashes() {
+        setApp()
+        rule.onNavItem(subscriptions).performClick()
+        rule.onNodeWithText("代码与咖啡").performClick()
+        rule.onNodeWithText("独立开发者的第一年").performClick()
+        rule.onNodeWithTag(EpisodeDetailListTag).assertIsDisplayed()
+        rule.onNavItem(subscriptions).assertDoesNotExist()
+
+        // 点节目名：返回订阅页里的节目详情，不再压一层。逐帧检查，底部栏一帧都不能出现
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("代码与咖啡").performClick()
+        repeat(30) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.onNavItem(subscriptions).assertDoesNotExist()
+        }
+        rule.mainClock.autoAdvance = true
+
+        rule.onNodeWithTag(EpisodeDetailListTag).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.podcast_play_latest)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+        rule.onNavItem(subscriptions).assertIsSelected()          // 已经回到网格，没有多出来的一层
     }
 }
