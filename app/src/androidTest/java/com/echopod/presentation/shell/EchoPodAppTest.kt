@@ -9,6 +9,8 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -463,6 +465,46 @@ class EchoPodAppTest {
         rule.onNodeWithText("独立开发者的第一年").performClick()
         rule.onNavItem(home).performClick()
         rule.onNodeWithText(str(R.string.home_search_hint)).assertIsDisplayed()
+    }
+
+    /** 二级页动画的方向：前进时下层页向左让，返回时从左边回来；切 Tab 只淡入淡出，不滑动。 */
+    @Test
+    fun medium_secondaryPages_slideWithinTab_fadeBetweenTabs() {
+        val shell = createViewModel()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(704.dp, 840.dp))) {
+                TestApp(shell, NavigationLayout.MediumRail)
+            }
+        }
+        fun left(matcher: SemanticsMatcher) = rule.onNode(matcher).fetchSemanticsNode().positionInRoot.x
+        fun midway(action: () -> Unit, check: () -> Unit) {
+            rule.mainClock.autoAdvance = false
+            action()
+            rule.mainClock.advanceTimeBy(130)
+            check()
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+        }
+        val podcastPage = hasText(str(R.string.podcast_play_latest))
+        val episodePage = hasTestTag(EpisodeDetailListTag)
+
+        rule.onNodeWithText("代码与咖啡").performClick()
+        val podcastLeft = left(podcastPage)
+        midway({ rule.onNodeWithText("独立开发者的第一年").performClick() }) {
+            assertTrue(left(podcastPage) < podcastLeft)
+        }
+        val episodeLeft = left(episodePage)
+
+        rule.onNavItem(subscriptions).performClick()
+        midway({ rule.onNavItem(home).performClick() }) {
+            assertEquals(episodeLeft, left(episodePage), 0.5f)
+        }
+
+        midway({ rule.onNodeWithContentDescription(str(R.string.action_back)).performClick() }) {
+            assertTrue(left(episodePage) > episodeLeft)
+            assertTrue(left(podcastPage) < podcastLeft)
+        }
+        assertEquals(podcastLeft, left(podcastPage), 0.5f)
     }
 
     @Test
