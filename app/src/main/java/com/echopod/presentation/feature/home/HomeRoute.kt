@@ -21,7 +21,8 @@ import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
  * @param onOpenSubscriptions "我的订阅 · 全部 N"：切到订阅 Tab。
  * @param onOpenDiscover 页头搜索按钮：切到发现 Tab（设计稿搜索按钮链接到发现页，搜索框在那里）。
  * @param onOpenPodcast Compact / Medium 点订阅时打开节目详情页。
- * @param onPlayEpisode 播放某一集（交给外壳）：最新更新的行 / 播放键、继续收听的播放键。
+ * @param onPlayEpisode 播放某一集（交给外壳）：最新更新、继续收听的播放键。
+ * @param onOpenEpisode 打开单集详情：最新更新的行、继续收听的封面和文字。
  * @param podcastDetailViewModel Expanded 右栏的节目详情 ViewModel，作用域是首页返回栈条目。
  * @param bookHinge 书本模式的铰链位
  */
@@ -34,6 +35,7 @@ fun HomeRoute(
     onOpenDiscover: () -> Unit,
     onOpenPodcast: (String) -> Unit,
     onPlayEpisode: (String) -> Unit,
+    onOpenEpisode: (String) -> Unit,
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel,
     horizontalPadding: Dp,
     bottomExtraPadding: Dp,
@@ -57,11 +59,10 @@ fun HomeRoute(
                 // 继续收听的播放键：正在播的就是这一集时是暂停 / 继续（PlayEpisodeUseCase 处理）
                 is HomeEvent.TogglePlayClicked -> onPlayEpisode(event.episodeId)
                 is HomeEvent.PlayEpisodeClicked -> onPlayEpisode(event.episodeId)
-                // TODO(第 6 周)：打开单集详情。在那之前点单集直接播放（Compact 的行上没有播放键）
-                is HomeEvent.EpisodeClicked -> onPlayEpisode(event.episodeId)
-                // 单集详情（第 6 周）、下载（第 8 周）的目标页还不存在
-                is HomeEvent.DownloadClicked,
-                is HomeEvent.ContinueListeningClicked -> Unit
+                is HomeEvent.EpisodeClicked -> onOpenEpisode(event.episodeId)
+                is HomeEvent.ContinueListeningClicked -> onOpenEpisode(event.episodeId)
+                // 下载第 8 周做
+                is HomeEvent.DownloadClicked -> Unit
                 HomeEvent.AllSubscriptionsClicked -> onOpenSubscriptions()
                 HomeEvent.ImportClicked -> onImportClick()
                 HomeEvent.SearchClicked -> onOpenDiscover()

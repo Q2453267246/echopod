@@ -116,7 +116,7 @@ sealed interface HomeEvent {
     data object PodcastPaneClosed : HomeEvent
 
     /**
-     * 点"最新更新"里的某一集（Compact 列表行、Medium 卡片、Expanded 右栏行）：打开单集详情（第 6 周）。
+     * 点"最新更新"里的某一集（Compact 列表行、Medium 卡片、Expanded 右栏行）：打开单集详情。
      * 只是查看，不开始播放；播放用 [PlayEpisodeClicked]。
      */
     data class EpisodeClicked(val episodeId: String) : HomeEvent
@@ -125,7 +125,7 @@ sealed interface HomeEvent {
     data class DownloadClicked(val episodeId: String) : HomeEvent
 
     /**
-     * 点"继续收听"卡片的封面或文字（不含播放键）：打开这一集的单集详情（第 6 周，设计稿 EpisodeDetail.dc.html）。
+     * 点"继续收听"卡片的封面或文字（不含播放键）：打开这一集的单集详情（设计稿 EpisodeDetail.dc.html）。
      */
     data class ContinueListeningClicked(val episodeId: String) : HomeEvent
 

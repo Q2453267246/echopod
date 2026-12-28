@@ -107,6 +107,7 @@ fun EchoPodNavHost(
                 onOpenSubscriptions = { appState.navigateToTopLevel(TopLevelDestination.SUBSCRIPTIONS) },
                 onOpenDiscover = { appState.navigateToTopLevel(TopLevelDestination.DISCOVER) },
                 onPlayEpisode = onPlayEpisode,
+                onOpenEpisode = appState::navigateToEpisode,
                 horizontalPadding = horizontalPadding,
                 onOpenPodcast = appState::navigateToPodcast,
                 podcastDetailViewModel = podcastDetailViewModel,
