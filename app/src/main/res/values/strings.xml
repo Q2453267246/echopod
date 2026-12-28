@@ -178,4 +178,14 @@
     <string name="player_summary_empty">这一期没有简介</string>
     <string name="player_chapters_empty">这一期没有章节信息</string>
     <string name="player_queue_empty">播放队列还是空的</string>
+
+    <!-- 单集详情（"简介""这一期没有简介"和播放器共用 player_tab_summary、player_summary_empty） -->
+    <string name="episode_tab_show_notes">Show Notes</string>
+    <string name="episode_show_notes_empty">这一期没有 Show Notes</string>
+    <string name="episode_number">第 %1$d 期</string>
+    <string name="episode_size_mb">%1$s MB</string>
+    <string name="episode_source_rss">来源 RSS</string>
+    <string name="episode_mentioned">本期提到</string>
+    <string name="episode_not_found_title">找不到这一集</string>
+    <string name="episode_not_found_message">它可能已经不在你的资料库里了。</string>
 </resources>
