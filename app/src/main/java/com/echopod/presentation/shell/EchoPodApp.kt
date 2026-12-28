@@ -49,6 +49,7 @@ import com.echopod.core.designsystem.component.NavItem
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
 import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.presentation.feature.episode.EpisodeDetailViewModel
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportRoute
 import com.echopod.presentation.feature.importing.ImportViewModel
@@ -60,6 +61,7 @@ import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
 import com.echopod.presentation.navigation.EchoPodNavHost
 import com.echopod.presentation.navigation.TopLevelDestination
+import com.echopod.presentation.navigation.defaultEpisodeDetailViewModel
 import com.echopod.presentation.navigation.defaultPodcastDetailViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 
@@ -80,6 +82,7 @@ private const val PlayerAnimMillis = 300
  * 作为参数暴露，UI 测试可以直接传入手动构造的实例（测试宿主不是 @AndroidEntryPoint）。
  * [homeViewModel] 同理，但在 NavHost 的首页目的地里才调用，作用域是首页的返回栈条目。
  * [podcastDetailViewModel] 在节目详情页或首页 Expanded 右栏里调用，参数是节目 ID。
+ * [episodeDetailViewModel] 在单集详情页里调用，参数是单集 ID。
  * [importViewModel] 只在导入对话框打开时调用，作用域是 Activity。
  */
 @Composable
@@ -89,6 +92,7 @@ fun EchoPodApp(
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
     importViewModel: @Composable () -> ImportViewModel = { hiltViewModel() },
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
+    episodeDetailViewModel: @Composable (String) -> EpisodeDetailViewModel = defaultEpisodeDetailViewModel,
     subscriptionsViewModel: @Composable () -> SubscriptionsViewModel = { hiltViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -164,6 +168,7 @@ fun EchoPodApp(
                 hasMiniPlayer = uiState.nowPlaying != null,
                 homeViewModel = homeViewModel,
                 podcastDetailViewModel = podcastDetailViewModel,
+                episodeDetailViewModel = episodeDetailViewModel,
                 subscriptionsViewModel = subscriptionsViewModel,
                 onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
                 onPlayEpisode = onPlayEpisode,

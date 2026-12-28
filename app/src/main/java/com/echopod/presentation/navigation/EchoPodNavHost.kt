@@ -12,6 +12,8 @@ import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.adaptive.rememberBookModeHinge
 import com.echopod.core.designsystem.component.NavigationBarContainerHeight
 import com.echopod.presentation.feature.discover.DiscoverScreen
+import com.echopod.presentation.feature.episode.EpisodeDetailRoute
+import com.echopod.presentation.feature.episode.EpisodeDetailViewModel
 import com.echopod.presentation.feature.home.HomeRoute
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.podcast.PodcastDetailRoute
@@ -32,6 +34,13 @@ val defaultPodcastDetailViewModel: @Composable (String) -> PodcastDetailViewMode
     }
 }
 
+/** 获取单集详情 ViewModel 的默认方式，写法同 [defaultPodcastDetailViewModel]。 */
+val defaultEpisodeDetailViewModel: @Composable (String) -> EpisodeDetailViewModel = { episodeId ->
+    hiltViewModel<EpisodeDetailViewModel, EpisodeDetailViewModel.Factory>(key = "episode:$episodeId") { factory ->
+        factory.create(episodeId)
+    }
+}
+
 /**
  * 应用导航图。起始页为首页。
  *
@@ -48,6 +57,7 @@ val defaultPodcastDetailViewModel: @Composable (String) -> PodcastDetailViewMode
  *   Compact 一级页面还会额外留出底部导航栏的高度（导航栏浮在内容上方）。
  * @param homeViewModel 获取首页 ViewModel 的工厂函数；默认在首页目的地内通过 `hiltViewModel()` 获取，UI 测试中可替换为手动构造的实例。
  * @param podcastDetailViewModel 获取节目详情 ViewModel，UI 测试可替换为手动构造的实例。
+ * @param episodeDetailViewModel 获取单集详情 ViewModel，同上。
  * @param paneMiniPlayer Expanded 下放在页面详情栏底部的迷你播放器（外壳不悬浮）；没有在播时为 null。
  * @param onPlayEpisode 各页面的播放入口，由外壳统一处理（通知权限 + PlayEpisodeUseCase）。
  */
@@ -58,6 +68,7 @@ fun EchoPodNavHost(
     hasMiniPlayer: Boolean = false,
     homeViewModel: @Composable () -> HomeViewModel = { hiltViewModel() },
     podcastDetailViewModel: @Composable (String) -> PodcastDetailViewModel = defaultPodcastDetailViewModel,
+    episodeDetailViewModel: @Composable (String) -> EpisodeDetailViewModel = defaultEpisodeDetailViewModel,
     subscriptionsViewModel: @Composable () -> SubscriptionsViewModel = { hiltViewModel() },
     onPlayEpisode: (String) -> Unit = {},
     onSubscriptionDetailVisibleChange: (Boolean) -> Unit = {},
@@ -118,6 +129,20 @@ fun EchoPodNavHost(
                 onPlayEpisode = onPlayEpisode,
                 horizontalPadding = horizontalPadding,
                 // Expanded 没有悬浮迷你播放器（它在首页右栏里），不需要留白
+                bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail) 0.dp else bottomExtraPadding,
+            )
+        }
+
+        composable<EpisodeRoute> { entry ->
+            val episodeId = entry.toRoute<EpisodeRoute>().episodeId
+            EpisodeDetailRoute(
+                viewModel = episodeDetailViewModel(episodeId),
+                layout = layout,
+                onBack = { appState.popBackStackFrom(entry) },
+                onOpenPodcast = { podcastId -> appState.openPodcastFromEpisode(entry, podcastId) },
+                onPlayEpisode = onPlayEpisode,
+                horizontalPadding = horizontalPadding,
+                // Expanded 没有悬浮迷你播放器，不需要留白
                 bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail) 0.dp else bottomExtraPadding,
             )
         }
