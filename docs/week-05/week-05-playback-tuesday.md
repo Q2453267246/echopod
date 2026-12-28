@@ -49,7 +49,7 @@
 | 7 | **冷启动恢复的是"继续收听"那一集**（`ObserveContinueListeningUseCase` 的结果）：最近收听、没听完、节目还在订阅中 | 迷你播放器和首页卡片显示同一集，不会一个是 A 一个是 B；听完的不恢复 |
 | 8 | **恢复只载入、不缓冲**：`PlayerController.loadIfEmpty` 只 `setMediaItem`，不 `prepare`；用户按播放时 `play()` 发现是 `STATE_IDLE` 再 `prepare`（周一 Step 4.3 已经这样写） | 打开 App 不应该就去下载音频（流量、电量）；也不会出现"打开 App 就有声音" |
 | 9 | 恢复在 `MainShellViewModel` 创建时调用；播放器里已经有内容（服务还在播，只是 Activity 重建了）时什么都不做 | 外壳 ViewModel 作用域是 Activity，冷启动、旋转、折叠都会新建；只有播放器空着时才载入，不会把正在播的换掉 |
-| 10 | **首页只关心"哪一集、在不在播"**：`HomeViewModel` 把 `nowPlaying` 映射成 `PlayingEpisode(episodeId, isPlaying)` 再 `distinctUntilChanged` | 位置每秒都变，整页重算没有必要；"继续收听"卡片的进度来自数据库，播放中约 10 秒变一次 |
+| 10 | **首页只关心"哪一集、在不在播"**：`HomeViewModel` 把 `nowPlaying` 映射成 `PlayingEpisode(episodeId, isPlaying)` 再 `distinctUntilChanged` | 位置每秒都变，整页重算没有必要；"继续收听"卡片的进度来自数据库，播放中约 10 秒变一次（之后改为每秒更新，见[补充文档](week-05-playback-tuesday-live-progress.md)） |
 | 11 | "最新更新"里**当前单集**（暂停中也算）显示"播放中"状态；"继续收听"卡片只在真的在播时显示暂停按钮 | 列表的"播放中"标签告诉用户迷你播放器里是哪一集；卡片按钮表示按下会发生什么 |
 
 ---

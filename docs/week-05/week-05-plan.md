@@ -4,9 +4,11 @@
 > 约束：[AGENTS.md](../../AGENTS.md)。`domain/` 不引入 Android 依赖；颜色只从 `EchoPodTheme.colors` 读取、文字样式只从 `EchoPodTheme.typography` 读取；每个页面都是 `XxxRoute` + 无状态 `XxxScreen` + `ViewModel` + 不可变 `UiState`。
 >
 > 本文是**整体计划**，每天的步骤文档（带完整代码、文件位置一览和验证结果）：
-> 周一 [week-05-playback-monday.md](week-05-playback-monday.md) · 周二 [week-05-playback-tuesday.md](week-05-playback-tuesday.md) · 周三 [week-05-playback-wednesday.md](week-05-playback-wednesday.md) · 周四 [week-05-playback-thursday.md](week-05-playback-thursday.md)
+> 周一 [week-05-playback-monday.md](week-05-playback-monday.md) · 周二 [week-05-playback-tuesday.md](week-05-playback-tuesday.md) · 周三 [week-05-playback-wednesday.md](week-05-playback-wednesday.md) · 周四 [week-05-playback-thursday.md](week-05-playback-thursday.md) · 周五（稳定日）[week-05-playback-friday.md](week-05-playback-friday.md)
 >
-> 第 5 周只有 4 天（12/31 周四是 M3 检查点）。日期按排期写；2026-12-17 写本文时第 4 周已经完成（`play_service` 分支），可以提前开工，每天的内容和顺序不变。
+> 只讲思路的版本（为什么这样拆、关键处的伪代码、手动验证），动手前先看：[周一](week-05-playback-monday-overview.md) · [周二](week-05-playback-tuesday-overview.md) · [周三](week-05-playback-wednesday-overview.md) · [周四](week-05-playback-thursday-overview.md) · [周五](week-05-playback-friday-overview.md)
+>
+> 第 5 周只有 4 个工作日（12/31 周四是 M3 检查点）；周五 01/01 是元旦，不算人日，周五文档只收尾前四天的已知问题，休息的话放到第 6 周周五的缓冲。日期按排期写；2026-12-17 写本文时第 4 周已经完成（`play_service` 分支），可以提前开工，每天的内容和顺序不变。
 >
 > **2026-12-17 试写**：四天的步骤文档都在临时 worktree 上按代码试写，每天结束时的代码单独编译、跑过测试，周四结束时四个 Gradle 检查全部通过，并在模拟器上用真实播客做了 M3 验收（结果和发现的问题见周四 Step 7）。和排期、路线图原文不一致的地方汇总在 [§4](#4-和排期路线图不一致的地方)。
 
@@ -149,6 +151,22 @@
 
 ---
 
+### 周五 01/01（元旦，可选）· M3 稳定日 → [week-05-playback-friday.md](week-05-playback-friday.md)
+
+| 层 | 文件 | 内容 |
+|---|---|---|
+| data | `MediaControllerPlayer`、`Media3PlaybackRepository`、`PlaybackProgressTracker` | 连接失败不崩溃、能重连；短暂重播不丢"听完"（新的一集仍马上写库） |
+| presentation | `EchoPodApp`、`FullPlayer`、首页 3 个文件 | 返回键先收起播放器；空白处不穿透；"最新更新"的播放按钮 |
+| core | `EpisodePlayButton` | 显示暂停 |
+
+**测试**：JVM +2；设备 +4。
+
+**提交**：`fix(player):返回键先收起播放器、空白处不穿透` → `fix(playback):播放服务连接失败后可重连` → `fix(playback):短暂重播不覆盖已听完状态` → `fix(home):最新更新播放中的单集显示暂停`
+
+**当天完成标准**：五个问题都有测试守着；M3 回归通过；四个 Gradle 检查通过。
+
+---
+
 ## 3. 整体视图
 
 ### 3.1 依赖关系
@@ -163,6 +181,8 @@
    └─→ 周三 全屏播放器（seekTo、前后一期）
             │
             └─→ 周四 倍速 / 定时按钮、Medium / Expanded 排版
+                     │
+                     └─→ 周五 修复遗留问题 + M3 回归
 ```
 
 四天严格按顺序：每天都改同一组文件（`PlaybackRepository`、`Media3PlaybackRepository`、外壳），不适合并行。
@@ -203,6 +223,7 @@ app/src/
 | 周二 | 9 | 0 | 137 / 107 |
 | 周三 | 3 | 4 | 140 / 111 |
 | 周四 | 7 | 3 | 147 / 114 |
+| 周五 | 2 | 4 | 149 / 118 |
 
 ### 3.4 风险与应对
 
@@ -213,7 +234,7 @@ app/src/
 | 进度写库太频繁 / 太稀疏 | 低 | 10 秒一次加暂停、换集、播完时写；规则单独成类，JVM 测四种情况 |
 | 荣耀实体机后台限制比模拟器严格 | 中 | 验收在模拟器上做；实体机的差异记进周四文档，第 6 周五缓冲处理 |
 | M3 不稳定 | 中 | 排期 §5：第 6 周先补阶段 4，占用第 6 周五的缓冲 |
-| 试写验收时出现过一次：已听完的单集被写回"位置 0、没听完"，之后没能复现 | 低（只见过一次） | 详情和建议见[周四](week-05-playback-thursday.md) Step 7 的问题 1；第 6 周在写库规则上加保护并补单测 |
+| 试写验收时出现过一次：已听完的单集被写回"位置 0、没听完"，之后没能复现 | 低（只见过一次） | 详情和建议见[周四](week-05-playback-thursday.md) Step 7 的问题 1；[周五](week-05-playback-friday.md)在写库前加保护并补单测 |
 
 ### 3.5 落后时的取舍顺序（本周内）
 

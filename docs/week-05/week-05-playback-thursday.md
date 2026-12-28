@@ -1904,7 +1904,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # 114
 
 ![周四：杀进程后重新打开，迷你播放器停在杀进程前的位置，倍速 1.2x](../assets/week-05-playback-thursday-restored.png)
 
-**试写中发现的问题**（都没有改代码，留给你决定）：
+**试写中发现的问题**（本文没有改代码；第 1、2 项的修复见[周五](week-05-playback-friday.md) Step 3、Step 4）：
 
 1. **未查明**：第一集播完（`STOPPED`，`isCompleted` 应为 1）后，又合上、展开、按返回收起了播放器。约 20 秒后日志里出现一次 `BUFFERING position=0` → `PAUSED position=0`：像是被"从头播放"后又暂停了。结果 `playback_progress` 里这一集变成 `positionMs = 0, isCompleted = 0`，节目详情里又算"未播放"。之后用第二集按同样的顺序试了三次（播完 → 返回；播完 → 合上 / 展开 → 返回；打开播放器 → 旋转 → 合上 / 展开 → 返回），都没有复现。代码里能产生"从 0 开始再暂停"的只有对已播完的单集连按两次播放 / 暂停（`togglePlayPause` 的 `isEnded` 分支，再按一次就暂停）；那段时间没有点屏幕，来源没有查到。写库规则本身符合设计（重新播放就是从头，暂停时写入）。建议第 6 周加单集详情时，在 `PlaybackProgressTracker` 上加一条"播完后、真的播到 10 秒以上之前不覆盖听完状态"，顺手把这个情况补成单测。
 2. 首页"最新更新"里正在播的那一行，右边按钮还是 ▶（按下会暂停）；"继续收听"卡片已经会变成 ⏸（周二设计决定 11 只改了卡片）。小问题，可以第 6 周一起改。

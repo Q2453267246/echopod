@@ -1,4 +1,4 @@
-# EchoPod 编码步骤：第 5 周周三 · 全屏播放器 —— 外壳级覆盖层、拖动进度、快退快进与上一集 / 下一集
+# EchoPod 编码步骤：第 5 周周三 · 全屏播放器 —— 外壳级覆盖层、下拉跟手收起、拖动进度、快退快进与上一集 / 下一集
 
 > 架构：Clean Architecture + MVVM ｜ 新增：`presentation/feature/player/` 包、`PlayingContext`（正在播的单集详情和前后一期）
 >
@@ -8,10 +8,12 @@
 >
 > **对照设计稿**：[08-全屏播放器.png](../../EchoPod-设计稿/PNG/01-手机/08-全屏播放器.png)，尺寸以 `Player.dc.html` 为准。
 >
-> **验证情况**：2026-12-17 在临时 worktree 里接着周二的代码按本文完整试写了一遍，你的工作区没有改动。周三结束时的代码单独编译、跑过测试。
+> **原版试写记录（不含后补手势）**：2026-12-17 在临时 worktree 里接着周二的代码按本文完整试写了一遍，你的工作区没有改动。周三结束时的代码单独编译、跑过测试。
 > - `assembleDebug` 通过。
-> - `testDebugUnitTest` 共 **140** 个通过（周二 137 + 本文 3）。
-> - 设备测试 **111** 个（周二 107 + 本文 4）。试写时 `FullPlayerTest` 第一次跑有 1 个失败（进度条的触控区只有 16dp，见设计决定 9），`EchoPodAppTest` 新测试第一次也失败（迷你播放器标题和"继续收听"卡片重名，见设计决定 12），改完后这两个类 16 个全部通过。
+> - `testDebugUnitTest` 共 **140** 个通过（周二 137 + 原版 3）。
+> - 设备测试 **111** 个（周二 107 + 原版 4）。试写时 `FullPlayerTest` 第一次跑有 1 个失败（进度条的触控区只有 16dp，见设计决定 9），`EchoPodAppTest` 新测试第一次也失败（迷你播放器标题和"继续收听"卡片重名，见设计决定 12），改完后这两个类 16 个全部通过。
+>
+> **补充手势后的验证**：当前工作区 Debug 构建通过，JVM 150 个通过。Android 12 模拟器上定向运行 `EchoPodAppTest` 和 `FullPlayerTest`，19 个全部通过。此轮未重跑全量设备测试，手动检查项见 §5.2。
 
 ---
 
@@ -23,8 +25,8 @@
 
 1. domain：拖动进度 `seekTo`；正在播的单集详情和前后一期 `PlayingContext`（Step 1）。
 2. 全屏播放器的界面：进度条、五个控制按钮、整页（Step 2）。
-3. 外壳：点迷你播放器从底部滑出全屏播放器，收起按钮和系统返回收起（Step 3）。
-4. 测试：JVM 3 个、设备 4 个（Step 4）。
+3. 外壳：点迷你播放器从底部滑出全屏播放器，支持下拉跟手收起、收起按钮和系统返回（Step 3）。
+4. 测试：JVM 3 个、设备 7 个（Step 4，含进度条拖动 1 个和下拉手势 2 个）。
 
 **不做：** 倍速、定时、Medium / Expanded 两种大屏排版（周四）；收藏、下载、队列、简介入口、"接下来"条（第 6 周起，计划 §1.3）；封面取色背景（阶段 15）。今天在折叠屏展开状态下打开的也是 Compact 排版（内容居中，最大宽度由封面 288dp 限制），周四再换。
 
@@ -34,15 +36,16 @@
 2. 拖动进度条松手后跳到该位置；拖动过程中时间跟着手指，不会被每秒的位置更新拉回去。
 3. 快退 15、快进 30、播放 / 暂停、上一集 / 下一集都能用；已经是最早 / 最新一期时对应按钮不可点。
 4. 打开播放器时旋转、折叠 / 展开，播放器还开着，播放不中断。
-5. 四个 Gradle 检查全部通过。
+5. 播放器内容到顶后继续下拉，整页跟手移动。慢速短拉回弹，长拉或快速下甩收起，播放不中断。
+6. 四个 Gradle 检查全部通过。
 
 ### 设计决定
 
 | # | 决定 | 原因 |
 |---|---|---|
-| 1 | **外壳级覆盖层**，不是 NavHost 里的一个目的地：`EchoPodApp` 外面包一层 `Box`，最上层放 `AnimatedVisibility`（从底部 `slideInVertically`，300ms） | 路线图 §3.2；Quiet Paper 动效：页面 / 底部面板 300ms。不进返回栈，打开 / 收起不影响下面页面的状态和滚动位置 |
+| 1 | **外壳级覆盖层**，不是 NavHost 里的一个目的地：`EchoPodApp` 外面包一层 `Box`，最上层放 `AnimatedVisibility`（用 `transition.animateFloat` 驱动整页位移，300ms） | 路线图 §3.2；Quiet Paper 动效：页面 / 底部面板 300ms。不进返回栈，打开 / 收起不影响下面页面的状态和滚动位置 |
 | 2 | 打开状态存 `MainShellViewModel` 的 `SavedStateHandle`（键 `player_expanded`）；没有在播时即使为 true 也不显示 | AGENTS.md §4：旋转、折叠展开不能丢状态；进程被杀后恢复的单集还在，播放器跟着恢复也合理 |
-| 3 | 系统返回由外壳的 `BackHandler(enabled = 显示中)` 收起；左上角收起按钮发 `PlayerEvent.Close` | 和底部面板一样的返回习惯；不显示时不拦截返回键 |
+| 3 | 系统返回由外壳的 `BackHandler(enabled = 显示中)` 收起；左上角收起按钮和下拉达到收起条件时都发 `PlayerEvent.Close` | 和底部面板一样的返回习惯；不显示时不拦截返回键 |
 | 4 | **背景用 `container` 令牌**，播放键用 `inkButton` / `onInkButton`，不是设计稿的深蓝渐变和白色按钮 | 路线图阶段 4 第 6 项："背景色先用 `container` 系列令牌，动态封面取色在阶段 15 做"。深蓝是设计稿用《夜航电台》封面取的色 |
 | 5 | 顶部第二行显示**节目名**，不是"来自 播放队列"；右上"更多"不画 | 播放队列第 6 周才有；"更多"菜单里的功能（分享、标记已播放、查看节目）都还没有 |
 | 6 | 收藏、下载、队列、简介、"接下来"**都不画** | 计划 §1.3 决定：不画点了没反应的按钮。倍速、定时周四加 |
@@ -52,6 +55,7 @@
 | 10 | 时间用 `formatMinutesSeconds`（第 2 周的工具函数）+ 等宽数字，剩余时间前面加"-" | 设计稿"38:12""-22:53"；等宽数字每秒变化时文字不左右跳 |
 | 11 | 内容整体 `verticalScroll`，`safeDrawing` 内边距 | 横屏手机、分屏时高度不够，下面的按钮也要能操作到；全屏覆盖层自己处理系统栏 |
 | 12 | 外壳测试点迷你播放器时用**点击标签**"打开播放器"定位，系统返回用 `Espresso.pressBack()` | 首页"继续收听"卡片的标题和迷你播放器一样（同一集），按文字找到两个节点；`pressBack` 走真实的返回分发，能测到 `BackHandler` |
+| 13 | 下拉收起由外壳的 `PlayerDismissGesture` 接收竖向滚动余量，位移留在 Compose 内 | 横屏先滚内容，回到顶部后才能下拉整页。松手决定收起时才发 `PlayerEvent.Close`，避免每次移动都更新 ViewModel |
 
 ---
 
@@ -929,11 +933,16 @@ private fun FullPlayerDarkPreview() {
 **文件**：`app/src/main/java/com/echopod/presentation/shell/EchoPodApp.kt`（修改）
 
 ```diff
-@@ -1,14 +1,17 @@
+@@ -1,14 +1,22 @@
  package com.echopod.presentation.shell
  
 +import androidx.activity.compose.BackHandler
  import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.EnterExitState
++import androidx.compose.animation.EnterTransition
++import androidx.compose.animation.ExitTransition
++import androidx.compose.animation.core.animate
++import androidx.compose.animation.core.animateFloat
  import androidx.compose.animation.core.tween
  import androidx.compose.animation.fadeIn
  import androidx.compose.animation.fadeOut
@@ -947,7 +956,28 @@ private fun FullPlayerDarkPreview() {
  import androidx.compose.foundation.layout.navigationBars
  import androidx.compose.foundation.layout.only
  import androidx.compose.foundation.layout.padding
-@@ -26,9 +29,13 @@
+@@ -16,19 +24,34 @@
+ import androidx.compose.foundation.layout.windowInsetsPadding
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
++import androidx.compose.ui.input.nestedscroll.NestedScrollSource
++import androidx.compose.ui.input.nestedscroll.nestedScroll
++import androidx.compose.ui.layout.onSizeChanged
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.unit.Velocity
++import androidx.compose.ui.unit.dp
  import androidx.hilt.navigation.compose.hiltViewModel
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import com.echopod.core.designsystem.component.NavItem
@@ -961,7 +991,7 @@ private fun FullPlayerDarkPreview() {
  import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
  import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
  import com.echopod.presentation.navigation.EchoPodAppState
-@@ -36,8 +43,10 @@
+@@ -36,8 +59,10 @@
  import com.echopod.presentation.navigation.defaultPodcastDetailViewModel
  import com.echopod.presentation.navigation.rememberEchoPodAppState
  
@@ -973,7 +1003,7 @@ private fun FullPlayerDarkPreview() {
  
  /**
   * 应用根 Composable（有状态入口），由 MainActivity 调用。
-@@ -82,73 +91,83 @@
+@@ -81,73 +106,83 @@
      // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告
      var subscriptionDetailVisible by rememberSaveable { mutableStateOf(false) }
  
@@ -983,7 +1013,7 @@ private fun FullPlayerDarkPreview() {
 -        selectedIndex = selectedIndex,
 -        onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
 -        onImportClick = onImportClick,
--        showNavigationBar = appState.isTopLevelDestination  && !subscriptionDetailVisible,
+-        showNavigationBar = appState.isTopLevelDestination && !subscriptionDetailVisible,
 -        miniPlayer = { layout ->
 -            val style = miniPlayerStyleFor(layout)
 -            val nowPlaying = uiState.nowPlaying
@@ -1034,8 +1064,8 @@ private fun FullPlayerDarkPreview() {
 -            homeViewModel = homeViewModel,
 -            podcastDetailViewModel = podcastDetailViewModel,
 -            subscriptionsViewModel = subscriptionsViewModel,
--            onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
 -            onPlayEpisode = onPlayEpisode,
+-            onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
 -            // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
 -            paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
 -                { modifier ->
@@ -1117,7 +1147,7 @@ private fun FullPlayerDarkPreview() {
          )
      }
  
-@@ -161,6 +180,40 @@
+@@ -160,6 +195,96 @@
      }
  }
  
@@ -1138,11 +1168,67 @@ private fun FullPlayerDarkPreview() {
 +    BackHandler(enabled = shown) { onEvent(PlayerEvent.Close) }
 +    AnimatedVisibility(
 +        visible = shown,
-+        enter = slideInVertically(tween(PlayerAnimMillis)) { it },
-+        exit = slideOutVertically(tween(PlayerAnimMillis)) { it },
++        enter = EnterTransition.None,
++        exit = ExitTransition.None,
 +    ) {
 +        val playing = last.value ?: return@AnimatedVisibility
-+        FullPlayer(nowPlaying = playing, context = context, onEvent = onEvent)
++        val close by rememberUpdatedState { onEvent(PlayerEvent.Close) }
++        val flingThreshold = with(LocalDensity.current) { 1000.dp.toPx() }
++        val drag = remember(flingThreshold) { PlayerDismissGesture(flingThreshold) { close() } }
++        val hiddenFraction by transition.animateFloat(
++            transitionSpec = { tween(PlayerAnimMillis) },
++            label = "Player slide",
++        ) { if (it == EnterExitState.Visible) 0f else 1f }
++
++        FullPlayer(
++            nowPlaying = playing,
++            context = context,
++            onEvent = onEvent,
++            modifier = Modifier
++                .onSizeChanged { drag.height = it.height.toFloat() }
++                .graphicsLayer {
++                    // 退出只走手指松开后剩下的距离，按钮和系统返回也共用这段动画。
++                    translationY = drag.offset + (size.height - drag.offset) * hiddenFraction
++                }
++                .nestedScroll(drag),
++        )
++    }
++}
++
++/** 先让内容滚回顶部，只有手指继续下拉的距离才移动播放器。 */
++private class PlayerDismissGesture(
++    private val flingThreshold: Float,
++    private val close: () -> Unit,
++) : NestedScrollConnection {
++    var height = 0f
++    var offset by mutableFloatStateOf(0f)
++        private set
++
++    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
++        if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
++        val delta = available.y.coerceAtMost((height - offset).coerceAtLeast(0f))
++        offset += delta
++        return Offset(0f, delta)
++    }
++
++    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
++        // 手指反向上推时，先把播放器推回原位，再滚动正文。
++        if (source != NestedScrollSource.UserInput || available.y >= 0f || offset == 0f) return Offset.Zero
++        val delta = available.y.coerceAtLeast(-offset)
++        offset += delta
++        return Offset(0f, delta)
++    }
++
++    override suspend fun onPreFling(available: Velocity): Velocity {
++        if (offset == 0f) return Velocity.Zero
++        val dismiss = available.y >= flingThreshold ||
++            (available.y > -flingThreshold && offset >= height * 0.25f)
++        if (dismiss) {
++            close()
++        } else {
++            animate(offset, 0f, animationSpec = tween(PlayerAnimMillis)) { value, _ -> offset = value }
++        }
++        return Velocity(0f, available.y)
 +    }
 +}
 +
@@ -1161,6 +1247,46 @@ private fun FullPlayerDarkPreview() {
 ```
 
 导入对话框仍放在 `Box` 外面：它是 `Dialog`，本来就在独立窗口里，在播放器上面还是下面都一样。
+
+### 3.4 下拉跟手收起
+
+§3.3 的补丁已经包含完整实现。对照 [EchoPodApp.kt](../../app/src/main/java/com/echopod/presentation/shell/EchoPodApp.kt) 的 `FullPlayerOverlay` 和 `PlayerDismissGesture` 阅读下面的流程，无需再添加第二套手势。
+
+#### 先滚内容，再移动整页
+
+`FullPlayer` 把外壳传入的 `Modifier` 放在自身 `verticalScroll` 外侧。这样，外壳的 `nestedScroll(drag)` 能和内容协商每次竖向移动各用多少。向下为正，向上为负，距离单位是 px。
+
+1. **向下拉**时，内容先向顶部滚动。`onPostScroll` 只接收内容用剩的正向 `available.y`。例如手指下拉 80px，内容滚回顶部用掉 50px，播放器只下移 30px。
+2. **反向上推**时，`onPreScroll` 先把 `offset` 减到 0。接上例，上推 45px 时播放器先复位 30px，剩余 15px 才交给内容。
+3. 两个回调只处理 `NestedScrollSource.UserInput`，返回实际消耗的 `Offset(0f, delta)`。惯性滚动不会启动下拉，横向进度拖动由 `Slider` 处理。
+
+`onSizeChanged` 记录播放器实际高度 `height`，`offset` 是整页当前下移的距离。两者都在覆盖层内维护。播放进度更新时，`remember(flingThreshold)` 保留同一个手势对象，`rememberUpdatedState` 让它调用最新的关闭回调。
+
+#### 松手时判断距离和速度
+
+`onPreFling` 收到的 `available.y` 单位是 px/s。`LocalDensity` 把 1000dp/s 换算为相同单位的速度阈值 `flingThreshold`。按下表从上到下判断。
+
+| 条件 | 结果 |
+|---|---|
+| `offset == 0f` | 没有拉动整页，返回 `Velocity.Zero`，让内容继续处理惯性 |
+| 向下速度 ≥ 1000dp/s | 快速下甩，距离不足 25% 也收起 |
+| 向上速度 ≥ 1000dp/s | 快速上推取消，距离已达 25% 也回弹 |
+| 其余速度，`offset >= height * 0.25f` | 收起，刚好四分之一也算 |
+| 其余情况 | 用 `animate` 在 300ms 内把 `offset` 恢复到 0，保持打开 |
+
+只要整页已经下移，松手后就消费这次竖向速度，避免内容接着滑动。收起走 `PlayerEvent.Close → MainShellEvent.PlayerClosed → player_expanded = false`，和点击收起按钮共用同一条路径，不调用暂停或切集。
+
+#### 为什么松手后不会跳回顶部
+
+`AnimatedVisibility` 使用 `EnterTransition.None` 和 `ExitTransition.None`，实际动画由它的 `transition.animateFloat` 驱动。`graphicsLayer` 只计算一次整页位移。
+
+```kotlin
+translationY = drag.offset + (size.height - drag.offset) * hiddenFraction
+```
+
+- 打开时，`hiddenFraction` 用 300ms 从 1 变为 0。完全展开后它保持为 0，位移直接等于手指拖出的 `offset`。
+- 收起时，`hiddenFraction` 用 300ms 从 0 变为 1。假设高度为 2000px，松手时已下拉 600px，只需再移 1400px。动画值为 0、0.5、1 时，页面顶部依次位于 600、1300、2000px。
+- 直接点收起按钮或按系统返回时，通常 `offset = 0`，同一公式会让播放器滑完整页。迷你播放器沿用自己的滑入滑出动画。
 
 ---
 
@@ -1283,15 +1409,15 @@ class ObservePlayingContextUseCaseTest {
  }
 ```
 
-### 4.2 设备（4 个）
+### 4.2 设备（7 个）
 
-**文件**：`app/src/androidTest/java/com/echopod/presentation/feature/player/FullPlayerTest.kt`（新建，3 个）
+**文件**：`app/src/androidTest/java/com/echopod/presentation/feature/player/FullPlayerTest.kt`（新建，4 个）
 
 ```kotlin
 package com.echopod.presentation.feature.player
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -1301,6 +1427,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.echopod.R
@@ -1310,6 +1437,7 @@ import com.echopod.domain.podcast.model.Episode
 import com.echopod.testing.SampleNowPlaying
 import com.echopod.testing.str
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -1364,6 +1492,31 @@ class FullPlayerTest {
     }
 
     @Test
+    fun seekBar_ignoresPlaybackTicksDuringDrag_andSeeksOnceOnRelease() {
+        val playing = mutableStateOf(SampleNowPlaying)
+        rule.setContent {
+            EchoPodTheme { FullPlayer(playing.value, context, onEvent = { events += it }) }
+        }
+        val bar = rule.onNodeWithContentDescription(str(R.string.player_seek_bar))
+        bar.performTouchInput {
+            down(center)
+            moveTo(Offset(width * 0.65f, center.y))
+            moveTo(Offset(width * 0.75f, center.y))
+        }
+        rule.runOnIdle {
+            assertTrue(events.isEmpty())
+            playing.value = SampleNowPlaying.copy(positionMs = 1_000)
+        }
+        rule.onNodeWithText("0:01").assertDoesNotExist()
+        rule.runOnIdle { assertTrue(events.isEmpty()) }
+        bar.performTouchInput { up() }
+        rule.runOnIdle {
+            val target = (events.single() as PlayerEvent.SeekTo).positionMs
+            assertTrue(target in (SampleNowPlaying.durationMs * 7 / 10)..(SampleNowPlaying.durationMs * 8 / 10))
+        }
+    }
+
+    @Test
     fun allControls_haveMinimumTouchTarget() {
         setPlayer()
 
@@ -1380,13 +1533,14 @@ class FullPlayerTest {
 }
 ```
 
-**文件**：`app/src/androidTest/java/com/echopod/presentation/shell/EchoPodAppTest.kt`（修改，+1）
+**文件**：`app/src/androidTest/java/com/echopod/presentation/shell/EchoPodAppTest.kt`（修改，+3）
 
 ```diff
-@@ -1,8 +1,11 @@
+@@ -1,8 +1,12 @@
  package com.echopod.presentation.shell
  
  import androidx.compose.runtime.Composable
++import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.semantics.SemanticsActions
 +import androidx.compose.ui.semantics.getOrNull
  import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -1395,7 +1549,16 @@ class FullPlayerTest {
  import androidx.compose.ui.test.assertIsDisplayed
  import androidx.compose.ui.test.assertIsSelected
  import androidx.compose.ui.test.junit4.StateRestorationTester
-@@ -16,6 +19,7 @@
+@@ -10,12 +14,16 @@
+ import androidx.compose.ui.test.onNodeWithContentDescription
+ import androidx.compose.ui.test.onNodeWithTag
+ import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.onRoot
+ import androidx.compose.ui.test.performClick
+ import androidx.compose.ui.test.performScrollToIndex
++import androidx.compose.ui.test.performTouchInput
++import androidx.compose.ui.test.swipe
+ import androidx.compose.ui.unit.DpSize
  import androidx.compose.ui.unit.dp
  import androidx.lifecycle.SavedStateHandle
  import androidx.lifecycle.viewmodel.compose.viewModel
@@ -1403,7 +1566,7 @@ class FullPlayerTest {
  import androidx.test.ext.junit.runners.AndroidJUnit4
  import com.echopod.R
  import com.echopod.core.adaptive.NavigationLayout
-@@ -24,6 +28,7 @@
+@@ -24,6 +32,7 @@
  import com.echopod.data.podcast.FakePodcastRepository
  import com.echopod.data.settings.FakeSettingsRepository
  import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
@@ -1411,7 +1574,16 @@ class FullPlayerTest {
  import com.echopod.domain.playback.usecase.PlayEpisodeUseCase
  import com.echopod.domain.playback.usecase.RestoreLastPlayedUseCase
  import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
-@@ -137,7 +142,12 @@
+@@ -49,6 +58,8 @@
+ import com.echopod.presentation.navigation.rememberEchoPodAppState
+ import com.echopod.testing.onNavItem
+ import com.echopod.testing.str
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -137,7 +148,12 @@
                  ObserveContinueListeningUseCase(podcastRepository, podcastRepository),
                  repository,
              ),
@@ -1424,7 +1596,7 @@ class FullPlayerTest {
      }
  
      @Composable
-@@ -213,6 +223,21 @@
+@@ -213,6 +229,54 @@
      }
  
      @Test
@@ -1443,10 +1615,48 @@ class FullPlayerTest {
 +    }
 +
 +    @Test
++    fun fullPlayer_followsFinger_shortDragReturns_longDragCloses() {
++        setApp()
++        rule.onNode(hasClickLabel(str(R.string.player_open))).performClick()
++        val collapse = rule.onNodeWithContentDescription(str(R.string.player_collapse))
++        fun top() = collapse.fetchSemanticsNode().boundsInRoot.top
++        val initial = top()
++        rule.onRoot().performTouchInput {
++            down(Offset(centerX, height * 0.2f))
++            moveTo(Offset(centerX, height * 0.25f), 150)
++            moveTo(Offset(centerX, height * 0.32f), 150)
++        }
++        assertTrue(top() > initial)
++        rule.onRoot().performTouchInput { advanceEventTime(200); up() }
++        assertEquals(initial, top(), 1f)
++
++        rule.onRoot().performTouchInput {
++            swipe(Offset(centerX, height * 0.2f), Offset(centerX, height * 0.65f), 700)
++        }
++        collapse.assertDoesNotExist()
++        rule.onNavItem(home).assertIsSelected()
++    }
++
++    @Test
++    fun fullPlayer_fastShortSwipeCloses() {
++        setApp()
++        rule.onNode(hasClickLabel(str(R.string.player_open))).performClick()
++        rule.onRoot().performTouchInput {
++            swipe(Offset(centerX, height * 0.2f), Offset(centerX, height * 0.4f), 90)
++        }
++        rule.onNodeWithContentDescription(str(R.string.player_collapse)).assertDoesNotExist()
++    }
++
++    @Test
      fun medium_usesRailFab_andShowsSkipButtons() {
          setApp(NavigationLayout.MediumRail)
  
 ```
+
+**手势测试怎么读**
+
+- `fullPlayer_followsFinger_shortDragReturns_longDragCloses` 用收起按钮的 `boundsInRoot.top` 观察整页位移。手指未松开时先断言按钮下移，停 200ms 再松手，确认回到初始位置（误差 ≤ 1px）。接着用 700ms 从屏高 20% 滑到 65%，确认播放器消失、首页仍选中。
+- `fullPlayer_fastShortSwipeCloses` 用 90ms 从屏高 20% 滑到 40%，总距离只有 20%，单独验证速度达到阈值也能收起。
 
 ---
 
@@ -1456,9 +1666,16 @@ class FullPlayerTest {
 
 ```bash
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest          # 140
+./gradlew :app:testDebugUnitTest
 ./gradlew :app:lintDebug
-ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # 111
+ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
+```
+
+只回归播放器和外壳时，指定模拟器序列号并运行这两个类（按 `adb devices` 的结果替换序列号）。
+
+```bash
+ANDROID_SERIAL=emulator-5558 ./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.echopod.presentation.shell.EchoPodAppTest,com.echopod.presentation.feature.player.FullPlayerTest
 ```
 
 ### 5.2 手动检查（模拟器，浅色 / 深色各一遍）
@@ -1471,6 +1688,10 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # 111
 | 4 | 系统返回 | 播放器收起，回到首页原来的滚动位置；再按返回才退出 App |
 | 5 | 打开播放器后旋转、折叠 / 展开 | 播放器还开着，播放不中断 |
 | 6 | 和 `08-全屏播放器.png` 对照 | 差异只有设计决定 4–6 列出的几项 |
+| 7 | 从封面缓慢下拉约 10%，停住再松手 | 整页跟手下移，露出原页面，松手后回弹，播放继续 |
+| 8 | 缓慢下拉超过 25% 后松手，再打开并快速短距离下甩 | 两次都从松手位置继续向下滑出，原页面滚动位置不变 |
+| 9 | 下拉超过 25% 后快速上推，在仍有位移时松手 | 播放器回弹并保持打开 |
+| 10 | 横屏滚到内容中部再下拉，随后横拖进度条 | 先滚回顶部，剩余下拉距离才移动整页。横拖只改变播放位置 |
 
 ---
 
@@ -1479,7 +1700,9 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # 111
 | 日期 | JVM 单测 | 设备测试 | 本日新增 |
 |---|---|---|---|
 | 周二 | 137 | 107 | — |
-| 周三 | 140 | 111 | JVM 3（前后一期 2、外壳 +1）、设备 4（播放器 3、外壳 +1） |
+| 周三（按周二基线推算） | 140 | 114 | JVM 3（前后一期 2、外壳 +1）、设备 7（播放器 4、外壳 +3） |
+
+表中按原排期基线计数。当前工作区的实际运行结果见文首，114 是预计用例数。
 
 ---
 
@@ -1489,7 +1712,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # 111
 |---|---|---|---|
 | 1 | `feat(playback):拖动进度与前后一期` | Step 1 | `assembleDebug` 通过 |
 | 2 | `feat(player):全屏播放器` | Step 2、Step 3 | `assembleDebug`、`lintDebug` 通过；点迷你播放器能打开 |
-| 3 | `test(player):全屏播放器测试` | Step 4 | 单测 140、设备测试 111 |
+| 3 | `test(player):全屏播放器测试` | Step 4 | 新增 3 个单测、7 个设备测试通过 |
 
 ---
 

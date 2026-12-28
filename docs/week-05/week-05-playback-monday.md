@@ -7,6 +7,7 @@
 > 前置文档：[week-04-playback-friday.md](../week-04/week-04-playback-friday.md)（`PlaybackService`、通知权限请求函数）
 >
 > **验证情况**：2026-12-17 在临时 worktree 里接着第 4 周周五的代码按本文完整试写了一遍，你的工作区没有改动。本文的代码从试写代码里按天截取，周一结束时的代码单独编译、跑过测试。
+>
 > - `assembleDebug` 通过。
 > - `testDebugUnitTest` 共 **128** 个通过（第 4 周结束 121 + 本文 7）。
 > - `connectedDebugAndroidTest` 在 `Pixel_10_Pro_Fold` 模拟器（API 37）上 **107** 个（第 4 周结束 104 + 本文 3）。第一次整套跑有 1 个失败：`PlaybackServiceTest.controllerConnects_toEmptyPlayer` 被前一个测试留在服务里的单集影响，加了 Step 7.2 的 `clearPlaybackService` 后通过（见设计决定 12）。
@@ -290,7 +291,7 @@ interface PlaybackRepository {
      /** 一个节目的全部单集 */
      fun observeEpisodes(podcastId:String):Flow<List<Episode>>
 +
-+    /** 一集（带收听进度）和它所属的节目，播放前取一次；不存在时为 null。不论节目是否还在订阅中。 */
++    /** 一集（带收听进度）和它所属的节目，播放前取一次；不存在时为 null。不论节目是否还在订阅中。	 */
 +    suspend fun getEpisode(episodeId: String): EpisodeWithPodcast?
  }
 ```
