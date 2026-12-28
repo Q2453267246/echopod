@@ -43,6 +43,36 @@ class EchoPodDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate2To3_keepsEpisodes_andAddsEmptyNotesTable() {
+        helper.createDatabase(DB_NAME, 2).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO podcasts (id, feedUrl, title, author, description, artworkUrl, category,
+                                      lastUpdatedAt, isSubscribed, hasNewEpisodes, lastViewedAt, lastRefreshFailed)
+                VALUES ('p1', 'https://example.com/feed.xml', '城市漫游者', '阿岚', '', NULL, '文化', 1000, 1, 1, 0, 0)
+                """,
+            )
+            db.execSQL(
+                """
+                INSERT INTO episodes (id, podcastId, title, summary, publishedAt, durationMs, audioUrl, number, sizeBytes)
+                VALUES ('e1', 'p1', '谷中银座', '', 1000, 60000, 'https://example.com/1.mp3', 1, NULL)
+                """,
+            )
+        }
+
+        helper.runMigrationsAndValidate(DB_NAME, 3, true).use { db ->
+            db.query("SELECT title FROM episodes WHERE id = 'e1'").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("谷中银座", c.getString(0))
+            }
+            db.query("SELECT COUNT(*) FROM episode_notes").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }
