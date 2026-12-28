@@ -4,6 +4,7 @@ import com.echopod.data.playback.local.PlaybackProgressEntity
 import com.echopod.data.podcast.withHttps
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.EpisodeNotes
 import com.echopod.domain.podcast.model.Podcast
 import java.time.Instant
 
@@ -84,5 +85,22 @@ fun PlaybackProgress.toEntity(): PlaybackProgressEntity {
         positionMs = positionMs,
         isCompleted = isCompleted,
         lastPlayedAt = lastPlayedAt.toEpochMilli(),
+    )
+}
+
+
+fun EpisodeNotesEntity.toDomain(): EpisodeNotes {
+    return EpisodeNotes(
+        episodeId = episodeId,
+        showNotesHtml = showNotesHtml,
+        chaptersUrl = chaptersUrl
+    )
+}
+
+fun EpisodeNotes.toEntity(): EpisodeNotesEntity {
+    return EpisodeNotesEntity(
+        episodeId = episodeId,
+        showNotesHtml = showNotesHtml,
+        chaptersUrl = chaptersUrl
     )
 }
