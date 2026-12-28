@@ -15,6 +15,9 @@ interface EpisodeRepository {
     /** 一个节目的全部单集 */
     fun observeEpisodes(podcastId:String):Flow<List<Episode>>
 
+    /** 一集和它所属的节目，随收听进度更新；不存在时为 null。不要求节目仍在订阅。 */
+    fun observeEpisode(episodeId:String):Flow<EpisodeWithPodcast?>
+
     /**
      * 一集（带收听进度）和它所属的节目，播放前取一次；不存在时为 null。
      */

@@ -66,10 +66,18 @@ class PodcastRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun observeEpisode(episodeId: String): Flow<EpisodeWithPodcast?> {
+        return episodeDao.observeWithProgress(episodeId).map { it?.withPodcast() }
+    }
+
     override suspend fun getEpisode(episodeId: String): EpisodeWithPodcast? {
-        val episode = episodeDao.getWithProgress(episodeId) ?: return null
-        val podcast = podcastDao.getById(episode.episode.podcastId) ?: return null
-        return EpisodeWithPodcast(episode.toDomain(), podcast.toDomain())
+        return episodeDao.getWithProgress(episodeId)?.withPodcast()
+    }
+
+    /** 补上所属节目；用 `getById`，不要求节目仍在订阅。 */
+    private suspend fun EpisodeWithProgress.withPodcast(): EpisodeWithPodcast? {
+        val podcast = podcastDao.getById(episode.podcastId) ?: return null
+        return EpisodeWithPodcast(toDomain(), podcast.toDomain())
     }
 
     override suspend fun saveProgress(progress: PlaybackProgress) {

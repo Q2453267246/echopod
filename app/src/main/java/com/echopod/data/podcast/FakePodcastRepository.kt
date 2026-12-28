@@ -105,6 +105,12 @@ class FakePodcastRepository(
             episodes.filter { it.podcastId == podcastId }.sortedByDescending { it.publishedAt }
         }
 
+    override fun observeEpisode(episodeId: String): Flow<EpisodeWithPodcast?> =
+        combine(podcastState, episodeState) { podcasts, episodes ->
+            val episode = episodes.find { it.id == episodeId } ?: return@combine null
+            podcasts.find { it.id == episode.podcastId }?.let { EpisodeWithPodcast(episode, it) }
+        }
+
     override suspend fun getEpisode(episodeId: String): EpisodeWithPodcast? {
         val episode = episodeState.value.find { it.id == episodeId } ?: return null
         val podcast = podcastState.value.find { it.id == episode.podcastId } ?: return null
