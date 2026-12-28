@@ -5,6 +5,7 @@ import com.echopod.core.common.result.DataResult
 import com.echopod.data.local.EchoPodDatabase
 import com.echopod.data.playback.local.PlaybackProgressDao
 import com.echopod.data.podcast.local.EpisodeDao
+import com.echopod.data.podcast.local.EpisodeNotesDao
 import com.echopod.data.podcast.local.EpisodeWithProgress
 import com.echopod.data.podcast.local.PodcastDao
 import com.echopod.data.podcast.local.PodcastEntity
@@ -15,6 +16,7 @@ import com.echopod.data.podcast.remote.FeedRemoteDataSource
 import com.echopod.data.podcast.remote.toParsedFeed
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.EpisodeNotes
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.FeedPreview
 import com.echopod.domain.podcast.model.Podcast
@@ -32,6 +34,7 @@ class PodcastRepositoryImpl @Inject constructor(
     private val dataBase: EchoPodDatabase,
     private val podcastDao: PodcastDao,
     private val episodeDao: EpisodeDao,
+    private val notesDao: EpisodeNotesDao,
     private val progressDao: PlaybackProgressDao,
     private val remote: FeedRemoteDataSource,
     private val clock: Clock
@@ -83,7 +86,8 @@ class PodcastRepositoryImpl @Inject constructor(
                     FeedPreview(
                         podcast = parsed.podcast,
                         episodes = parsed.episodes,
-                        isAlreadySubscribed = existing?.isSubscribed == true
+                        isAlreadySubscribed = existing?.isSubscribed == true,
+                        notes = parsed.notes,
                     )
                 )
             }
@@ -93,7 +97,8 @@ class PodcastRepositoryImpl @Inject constructor(
     override suspend fun subscribe(preview: FeedPreview) {
         upsertFeed(
             preview.podcast.copy(isSubscribed = true).toEntity(lastViewedAt = clock.millis()),
-            preview.episodes
+            preview.episodes,
+            preview.notes,
         )
     }
 
@@ -115,7 +120,7 @@ class PodcastRepositoryImpl @Inject constructor(
                     lastViewedAt = existing.lastViewedAt,
                     lastRefreshFailed = false,
                 )
-                upsertFeed(podcast, parsed.episodes)
+                upsertFeed(podcast, parsed.episodes, parsed.notes)
                 DataResult.Success(newCount)
             }
         }
@@ -130,13 +135,14 @@ class PodcastRepositoryImpl @Inject constructor(
     }
 
     /**
-     * 在一个事务里写节目和单集：首页的 `Flow` 只在事务提交后发射一次，不会看到"有节目没单集"的中间状态。
+     * 在一个事务里写节目、单集和 Show Notes（后写，外键指向单集）：首页的 `Flow` 只在事务提交后发射一次，不会看到"有节目没单集"的中间状态。
      * 第 4 周刷新订阅时复用。
      */
-    private suspend fun upsertFeed(podcastEntity: PodcastEntity, episodes: List<Episode>) {
+    private suspend fun upsertFeed(podcastEntity: PodcastEntity, episodes: List<Episode>, notes: List<EpisodeNotes>) {
         dataBase.withTransaction {
             podcastDao.upsert(podcastEntity)
             episodeDao.upsertAll(episodes.map(Episode::toEntity))
+            notesDao.upsertAll(notes.map(EpisodeNotes::toEntity))
         }
     }
 
