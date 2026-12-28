@@ -4,25 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.echopod.R
+import com.echopod.core.designsystem.component.SegmentedTabRow
 import com.echopod.core.designsystem.theme.EchoPodTheme
 
 /** Medium / Expanded 播放器下方（右侧）卡片的三个页签。 */
@@ -58,7 +53,11 @@ internal fun PlayerInfoCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PlayerTabRow(selected = selected, onSelect = onSelect)
+        SegmentedTabRow(
+            labels = PlayerTab.entries.map { stringResource(it.labelRes) },
+            selectedIndex = selected.ordinal,
+            onSelect = { onSelect(PlayerTab.entries[it]) },
+        )
         val content = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
@@ -73,39 +72,6 @@ internal fun PlayerInfoCard(
                     }
                 PlayerTab.Chapters -> EmptyText(stringResource(R.string.player_chapters_empty))
                 PlayerTab.Queue -> EmptyText(stringResource(R.string.player_queue_empty))
-            }
-        }
-    }
-}
-
-/** 分段页签：底色 `container`，选中的一段 `brandContainer`。每段 48dp 高。 */
-@Composable
-private fun PlayerTabRow(selected: PlayerTab, onSelect: (PlayerTab) -> Unit) {
-    val colors = EchoPodTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.container)
-            .padding(4.dp)
-            .selectableGroup(),
-    ) {
-        PlayerTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (isSelected) colors.brandContainer else colors.container)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(tab.labelRes),
-                    style = if (isSelected) EchoPodTheme.typography.titleSmall else EchoPodTheme.typography.bodyLarge,
-                    color = if (isSelected) colors.onBrandContainer else colors.textSecondary,
-                )
             }
         }
     }
