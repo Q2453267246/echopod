@@ -59,6 +59,7 @@ import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
 import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.navigation.EchoPodAppState
 import com.echopod.presentation.navigation.EchoPodNavHost
+import com.echopod.presentation.navigation.TopLevelDestination
 import com.echopod.presentation.navigation.defaultPodcastDetailViewModel
 import com.echopod.presentation.navigation.rememberEchoPodAppState
 
@@ -95,7 +96,8 @@ fun EchoPodApp(
     val items =
         destinations.map { NavItem(label = stringResource(it.labelRes), iconRes = it.iconRes) }
     // 返回栈尚未建立时为 null，indexOf 返回 -1，即暂不高亮任何导航项
-    val selectedIndex = destinations.indexOf(appState.currentTopLevelDestination)
+    val currentTab = appState.currentTopLevelDestination
+    val selectedIndex = destinations.indexOf(currentTab)
     // 两个导入入口（Compact 首页按钮、Rail FAB）发同一个事件
     val onImportClick = { viewModel.onEvent(MainShellEvent.ImportClicked) }
     val requestNotificationPermission =
@@ -106,7 +108,8 @@ fun EchoPodApp(
         requestNotificationPermission()
         viewModel.onEvent(MainShellEvent.PlayEpisode(episodeId))
     }
-    // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告
+    // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告。
+    // 离开订阅页时它不报告，值保留着：从单集详情返回订阅页的第一帧就是对的，底部栏不会闪一下
     var subscriptionDetailVisible by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
@@ -116,7 +119,8 @@ fun EchoPodApp(
             selectedIndex = selectedIndex,
             onItemClick = { index -> appState.navigateToTopLevel(destinations[index]) },
             onImportClick = onImportClick,
-            showNavigationBar = appState.isTopLevelDestination  && !subscriptionDetailVisible,
+            showNavigationBar = appState.isTopLevelDestination &&
+                !(currentTab == TopLevelDestination.SUBSCRIPTIONS && subscriptionDetailVisible),
             miniPlayer = { layout ->
                 val style = miniPlayerStyleFor(layout)
                 val nowPlaying = uiState.nowPlaying

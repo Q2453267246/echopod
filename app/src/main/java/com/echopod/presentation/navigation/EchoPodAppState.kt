@@ -12,6 +12,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.adaptive.rememberNavigationLayout
 
@@ -38,16 +39,13 @@ class EchoPodAppState(
     /**
      * 当前所属的一级页面；返回栈尚未建立时为 null。
      *
-     * 在二级页（节目详情，不嵌在任何一级页面的导航图下）时取它下面那一页：从首页打开节目详情，"首页"仍保持选中。
-     *
-     * 只往下看一层：`NavController.currentBackStack` 是受限 API（lint RestrictedApi 报错），不能遍历整个返回栈。
-     * 本周二级页只有一层；第 6 周"节目详情 → 单集详情"出现两层时，改成每个 Tab 一个嵌套导航图，用 hierarchy 判断。
+     * 在二级页（节目详情、单集详情）时取路由里记下的 `tab`：从首页一路点进去，不论隔几层，"首页"都保持选中。
+     * 不遍历返回栈：`NavController.currentBackStack` 是受限 API（lint RestrictedApi 报错）。
      */
     val currentTopLevelDestination: TopLevelDestination?
         @Composable get() {
             val backStackEntry by navController.currentBackStackEntryAsState()
-            backStackEntry ?: return null
-            return currentTopLevelDestinationNow()
+            return backStackEntry?.owningTab()
         }
 
     /** 当前是否在一级页面。二级页（节目详情等）为 false，Compact 隐藏底部导航栏（路线图 §3.2）。返回栈尚未建立时为 true。 */
@@ -58,10 +56,39 @@ class EchoPodAppState(
             return destination.isTopLevel()
         }
 
-    /** 打开节目详情（单独页面）。 */
+    /** 打开节目详情（单独页面），归属当前 Tab。 */
     fun navigateToPodcast(podcastId: String) {
-        navController.navigate(PodcastRoute(podcastId))
+        navController.navigate(PodcastRoute(podcastId, tab = currentTabNow()))
     }
+
+    /** 打开单集详情，归属当前 Tab。连点两次同一集只开一页。 */
+    fun navigateToEpisode(episodeId: String) {
+        val current = navController.currentBackStackEntry
+        val isAlreadyOpen = current?.destination?.hasRoute<EpisodeRoute>() == true &&
+            current.toRoute<EpisodeRoute>().episodeId == episodeId
+        if (isAlreadyOpen) return
+        navController.navigate(EpisodeRoute(episodeId, tab = currentTabNow()))
+    }
+
+    /**
+     * 在单集详情 [entry] 里点节目名。下面那一页就是这个节目的详情时返回它，不再压一层
+     * （否则"节目 → 单集 → 节目 → 单集"越叠越深）：
+     * - 节目详情页，而且是同一个节目；
+     * - 订阅页：它只能从节目详情里打开单集，返回就是那个节目。
+     */
+    fun openPodcastFromEpisode(entry: NavBackStackEntry, podcastId: String) {
+        if (navController.currentBackStackEntry?.id != entry.id) return
+        val previous = navController.previousBackStackEntry
+        val cameFromPodcast = when {
+            previous == null -> false
+            previous.destination.hasRoute<PodcastRoute>() -> previous.toRoute<PodcastRoute>().podcastId == podcastId
+            else -> previous.destination.hasRoute<SubscriptionsRoute>()
+        }
+        if (cameFromPodcast) navController.popBackStack() else navigateToPodcast(podcastId)
+    }
+
+    private fun currentTabNow(): TopLevelDestination =
+        navController.currentBackStackEntry?.owningTab() ?: TopLevelDestination.HOME
 
     /**
      * 关闭 [entry] 对应的页面。只有它还在栈顶时才出栈：连点返回、取消订阅完成后的自动返回撞在一起时，
@@ -79,7 +106,7 @@ class EchoPodAppState(
      */
     fun navigateToTopLevel(destination: TopLevelDestination) {
         // 在二级页上点当前所属的 Tab（Rail 一直可见）：回到这个 Tab 的一级页面
-        val current = currentTopLevelDestinationNow()
+        val current = navController.currentBackStackEntry?.owningTab()
         val onSecondary = navController.currentDestination?.isTopLevel() == false
         if (onSecondary && current == destination) {
             navController.popBackStack(destination.route, inclusive = false)
@@ -95,10 +122,12 @@ class EchoPodAppState(
     }
 }
 
-/** 当前页所属的一级页面：当前页本身，或（在二级页时）它下面那一页。 */
-private fun EchoPodAppState.currentTopLevelDestinationNow(): TopLevelDestination? =
-    navController.currentDestination?.topLevel()
-        ?: navController.previousBackStackEntry?.destination?.topLevel()
+/** 当前页所属的一级页面：一级页是它自己，二级页是打开它的那个 Tab。 */
+private fun NavBackStackEntry.owningTab(): TopLevelDestination? = when {
+    destination.hasRoute<PodcastRoute>() -> toRoute<PodcastRoute>().tab
+    destination.hasRoute<EpisodeRoute>() -> toRoute<EpisodeRoute>().tab
+    else -> destination.topLevel()
+}
 
 private fun NavDestination.topLevel(): TopLevelDestination? =
     TopLevelDestination.entries.firstOrNull { topLevel -> hierarchy.any { it.hasRoute(topLevel.route::class) } }

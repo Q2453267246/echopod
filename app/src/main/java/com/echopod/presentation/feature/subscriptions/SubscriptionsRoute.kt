@@ -1,7 +1,6 @@
 package com.echopod.presentation.feature.subscriptions
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,7 +17,8 @@ import com.echopod.presentation.feature.podcast.PodcastDetailViewModel
  * 订阅页的有状态入口：收集 [SubscriptionsViewModel] 的状态，按导航形态选布局，把导入事件转给外壳。
  *
  * Compact 下选中节目时订阅页自己切到单栏详情（不开 NavHost 路由，week-04-plan §1.3 决定 9），
- * 这时通过 [onDetailVisibleChange] 让外壳隐藏底部栏；离开订阅页（切 Tab）时报告 false。
+ * 这时通过 [onDetailVisibleChange] 让外壳隐藏底部栏；
+ * 离开订阅页时不报告，外壳自己判断当前是不是订阅 Tab。
  *
  * @param podcastDetailViewModel 详情用的 ViewModel，和首页同一个工厂（参数是节目 id）。
  * @param onPlayEpisode 详情里的播放入口，交给外壳。
@@ -43,9 +43,6 @@ fun SubscriptionsRoute(
     val detailVisible = layout == NavigationLayout.BottomBar && state.selectedPodcastId != null
     val currentOnDetailVisibleChange by rememberUpdatedState(onDetailVisibleChange)
     LaunchedEffect(detailVisible) { currentOnDetailVisibleChange(detailVisible) }
-    DisposableEffect(Unit) {
-        onDispose { currentOnDetailVisibleChange(false) }
-    }
 
     SubscriptionsScreen(
         state = state,
