@@ -4,6 +4,7 @@ import com.echopod.core.common.result.DataError
 import com.echopod.core.common.result.DataResult
 import com.echopod.domain.playback.model.PlaybackProgress
 import com.echopod.domain.podcast.model.Episode
+import com.echopod.domain.podcast.model.EpisodeNotes
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
 import com.echopod.domain.podcast.model.FeedPreview
 import com.echopod.domain.podcast.model.Podcast
@@ -25,7 +26,8 @@ import javax.inject.Singleton
 @Singleton
 class FakePodcastRepository(
     podcasts: List<Podcast>,
-    episodes: List<Episode>
+    episodes: List<Episode>,
+    notes: List<EpisodeNotes> = emptyList(),
 ) : PodcastRepository, EpisodeRepository {
 
     constructor(library: SampleLibrary) : this(library.podcasts, library.episodes)
@@ -35,6 +37,7 @@ class FakePodcastRepository(
 
     private val podcastState = MutableStateFlow(podcasts)
     private val episodeState = MutableStateFlow(episodes)
+    private val notesState = MutableStateFlow(notes.associateBy { it.episodeId })
 
     override fun observeSubscriptions(): Flow<List<Podcast>> =
         podcastState.map { list -> list.filter { it.isSubscribed } }
@@ -64,6 +67,7 @@ class FakePodcastRepository(
             val known = list.mapTo(HashSet()) { it.id }
             list + preview.episodes.filterNot { it.id in known }
         }
+        notesState.update { it + preview.notes.associateBy(EpisodeNotes::episodeId) }
     }
 
     /** 不联网：总是成功、没有新单集。需要失败或新单集的测试用自己的假仓库。 */
@@ -110,6 +114,8 @@ class FakePodcastRepository(
             val episode = episodes.find { it.id == episodeId } ?: return@combine null
             podcasts.find { it.id == episode.podcastId }?.let { EpisodeWithPodcast(episode, it) }
         }
+
+    override fun observeNotes(episodeId: String): Flow<EpisodeNotes?> = notesState.map { it[episodeId] }
 
     override suspend fun getEpisode(episodeId: String): EpisodeWithPodcast? {
         val episode = episodeState.value.find { it.id == episodeId } ?: return null

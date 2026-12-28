@@ -70,6 +70,10 @@ class PodcastRepositoryImpl @Inject constructor(
         return episodeDao.observeWithProgress(episodeId).map { it?.withPodcast() }
     }
 
+    override fun observeNotes(episodeId: String): Flow<EpisodeNotes?> {
+        return notesDao.observe(episodeId).map { it?.toDomain() }
+    }
+
     override suspend fun getEpisode(episodeId: String): EpisodeWithPodcast? {
         return episodeDao.getWithProgress(episodeId)?.withPodcast()
     }
