@@ -33,7 +33,9 @@ class DebugSeeder @Inject constructor(
         files.forEachIndexed { index, file ->
             val parsed = assets.open("$SEED_DIR/$file").use(parser::parse)
                 .toParsedFeed(seedFeedUrl(file))
-            repository.subscribe(FeedPreview(parsed.podcast, parsed.episodes, isAlreadySubscribed = false))
+            repository.subscribe(
+                FeedPreview(parsed.podcast, parsed.episodes, isAlreadySubscribed = false, notes = parsed.notes),
+            )
             if (index == 0) {
                 val episode = parsed.episodes.first()
                 progressDao.upsert(
