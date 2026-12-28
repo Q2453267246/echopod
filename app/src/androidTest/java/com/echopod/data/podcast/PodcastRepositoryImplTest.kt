@@ -171,6 +171,26 @@ class PodcastRepositoryImplTest {
         Assert.assertNull(repository.getEpisode("missing"))
     }
 
+    @Test
+    fun notes_savedOnSubscribeAndRefresh_progressKept() = runTest {
+        remote.setShowNotes("1", "<p>第一版</p>")
+        val preview = repository.fetchFeed(FEED_URL).success()
+        repository.subscribe(preview)
+        val (latest, first) = preview.episodes.map { it.id }
+        Assert.assertEquals("<p>第一版</p>", repository.observeNotes(first).first()?.showNotesHtml)
+        Assert.assertNull(repository.observeNotes(latest).first())          // feed 没给：不写行
+
+        db.playbackProgressDao().upsert(PlaybackProgressEntity(first, 60_000, false, 1))
+        remote.setShowNotes("1", "<p>第二版</p>")
+        repository.refresh(preview.podcast.id)
+
+        Assert.assertEquals("<p>第二版</p>", repository.observeNotes(first).first()?.showNotesHtml)
+        val item = repository.observeEpisode(first).first()!!
+        Assert.assertEquals(60_000L, item.episode.progress?.positionMs)
+        Assert.assertEquals("城市漫游者", item.podcast.title)
+        Assert.assertNull(repository.observeEpisode("missing").first())
+    }
+
     private fun DataResult<FeedPreview>.success(): FeedPreview = (this as DataResult.Success).data
 
     private class FakeFeedRemoteDataSource : FeedRemoteDataSource {
@@ -200,6 +220,14 @@ class PodcastRepositoryImplTest {
         fun removeItem(n: String) {
             val feed = (result as DataResult.Success).data
             result = DataResult.Success(feed.copy(items = feed.items.filterNot { it.guid == n }))
+        }
+
+        /** 节目方改了某一集的 Show Notes。 */
+        fun setShowNotes(n: String, html: String) {
+            val feed = (result as DataResult.Success).data
+            result = DataResult.Success(
+                feed.copy(items = feed.items.map { if (it.guid == n) it.copy(showNotesHtml = html) else it }),
+            )
         }
 
         private fun item(n: String, publishedAt: String) = RssItem(
