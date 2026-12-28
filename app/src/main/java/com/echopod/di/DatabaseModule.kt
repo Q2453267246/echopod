@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.echopod.data.local.EchoPodDatabase
 import com.echopod.data.playback.local.PlaybackProgressDao
 import com.echopod.data.podcast.local.EpisodeDao
+import com.echopod.data.podcast.local.EpisodeNotesDao
 import com.echopod.data.podcast.local.PodcastDao
 import dagger.Module
 import dagger.Provides
@@ -35,5 +36,7 @@ object DatabaseModule {
     fun providePlaybackProgressDao(database: EchoPodDatabase): PlaybackProgressDao =
         database.playbackProgressDao()
 
+    @Provides
+    fun provideEpisodeNotesDao(database: EchoPodDatabase): EpisodeNotesDao =database.episodeNotesDao()
 
 }
