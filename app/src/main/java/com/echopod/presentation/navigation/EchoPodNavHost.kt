@@ -1,11 +1,8 @@
 package com.echopod.presentation.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
@@ -25,12 +22,6 @@ import com.echopod.presentation.feature.subscriptions.SubscriptionsViewModel
 import com.echopod.presentation.shell.MiniPlayerStyle
 import com.echopod.presentation.shell.miniPlayerStyleFor
 
-/** Quiet Paper 动效规范：按钮 / 选中态 200ms。一级 Tab 之间只做淡入淡出。 */
-private const val TopLevelFadeMillis = 200
-
-/** Quiet Paper 动效规范：页面切换 300ms。二级页从右侧推入、返回时向右退出。 */
-private const val PageSlideMillis = 300
-
 /**
  * 获取节目详情 ViewModel 的默认方式：Hilt 辅助注入，[podcastId] 作为参数。
  * `key` 让同一个宿主（例如首页 Expanded 右栏）里不同节目各有自己的实例。
@@ -46,7 +37,9 @@ val defaultPodcastDetailViewModel: @Composable (String) -> PodcastDetailViewMode
  *
  * 一级 Tab 之间用 200ms 淡入淡出，而不是左右滑动：
  * Tab 是平级关系，滑动会暗示前进/后退的层级。
- * 以后的二级页面（节目详情、单集详情等）在这里继续添加，并按需使用 300ms 的页面切换动画。
+ * 二级页面（节目详情、单集详情）用 300ms 从右侧推入、返回时向右退出。
+ * 动画统一写在 PageTransitions.kt，`composable<…>` 里不要单独写：
+ * 只写 `enterTransition` 时 `popEnterTransition` 会沿用它，返回时下层页也从右边滑进来。
  *
  * 页面不自己读窗口尺寸：左右边距、迷你播放器留白、是否显示首页"导入"按钮都由这里按导航形态算好再传入。
  *
@@ -88,11 +81,12 @@ fun EchoPodNavHost(
     NavHost(
         navController = appState.navController,
         startDestination = HomeRoute,
-        modifier = modifier,
-        enterTransition = { fadeIn(tween(TopLevelFadeMillis)) },
-        exitTransition = { fadeOut(tween(TopLevelFadeMillis)) },
-        popEnterTransition = { fadeIn(tween(TopLevelFadeMillis)) },
-        popExitTransition = { fadeOut(tween(TopLevelFadeMillis)) },
+        // 下层页会向左移出 1/4，裁掉超出部分，不盖住左边的 Rail
+        modifier = modifier.clipToBounds(),
+        enterTransition = { pageEnter() },
+        exitTransition = { pageExit() },
+        popEnterTransition = { pagePopEnter() },
+        popExitTransition = { pagePopExit() },
     ) {
         composable<HomeRoute> {
             HomeRoute(
@@ -116,20 +110,7 @@ fun EchoPodNavHost(
             )
         }
 
-        composable<PodcastRoute>(
-            enterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start,
-                    tween(PageSlideMillis)
-                )
-            },
-            popExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(PageSlideMillis)
-                )
-            },
-        ) { entry ->
+        composable<PodcastRoute> { entry ->
             val podcastId = entry.toRoute<PodcastRoute>().podcastId
             PodcastDetailRoute(
                 viewModel = podcastDetailViewModel(podcastId),

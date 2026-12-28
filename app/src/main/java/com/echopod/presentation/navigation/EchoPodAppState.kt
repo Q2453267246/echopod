@@ -123,7 +123,7 @@ class EchoPodAppState(
 }
 
 /** 当前页所属的一级页面：一级页是它自己，二级页是打开它的那个 Tab。 */
-private fun NavBackStackEntry.owningTab(): TopLevelDestination? = when {
+internal fun NavBackStackEntry.owningTab(): TopLevelDestination? = when {
     destination.hasRoute<PodcastRoute>() -> toRoute<PodcastRoute>().tab
     destination.hasRoute<EpisodeRoute>() -> toRoute<EpisodeRoute>().tab
     else -> destination.topLevel()
