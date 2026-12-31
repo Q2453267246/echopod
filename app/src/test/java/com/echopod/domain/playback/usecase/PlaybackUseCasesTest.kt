@@ -1,6 +1,8 @@
 package com.echopod.domain.playback.usecase
 
 import com.echopod.data.playback.FakePlaybackRepository
+import com.echopod.data.playback.Media3PlaybackRepository
+import com.echopod.data.playback.player.FakePlayerController
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.model.PlaybackProgress
@@ -12,12 +14,14 @@ import com.echopod.domain.podcast.model.Podcast
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.settings.model.AppSettings
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
 import java.time.Instant
 
 /** 播放相关 UseCase 的单测：Fake 播放仓库 + Fake 节目仓库，不需要 Hilt。 */
@@ -92,6 +96,37 @@ class PlaybackUseCasesTest {
         val nowPlaying = playback.nowPlaying.first()!!
         assertFalse(nowPlaying.isPlaying)
         assertEquals(18 * MINUTE, nowPlaying.positionMs)   // 没有跳回 17 分
+    }
+
+    @Test
+    fun playEpisode_atPosition_seeksAndAlwaysPlays() = runTest {
+        playEpisode("half", startPositionMs = 5 * MINUTE)       // 换集：优先于存档的 17 分
+        assertEquals(5 * MINUTE, playback.nowPlaying.first()!!.positionMs)
+
+        playEpisode("half", startPositionMs = 9 * MINUTE)       // 正在播：只跳转，不暂停
+        assertTrue(playback.nowPlaying.first()!!.isPlaying)
+
+        playback.togglePlayPause()                              // 暂停着：跳转并开始播
+        playEpisode("half", startPositionMs = 0)
+        val nowPlaying = playback.nowPlaying.first()!!
+        assertTrue(nowPlaying.isPlaying)
+        assertEquals(0L, nowPlaying.positionMs)
+    }
+
+    /** 播完时 togglePlayPause 会回到开头，用真实的播放仓库确认跳转位置没有被它改掉。 */
+    @Test
+    fun playEpisode_atPosition_afterEnded_staysAtPosition() = runTest {
+        val player = FakePlayerController()
+        val playEpisode =
+            PlayEpisodeUseCase(episodes, Media3PlaybackRepository(player, episodes, Clock.systemUTC(), backgroundScope), settings)
+        playEpisode("new")
+        player.state.update { it.copy(positionMs = it.durationMs, isPlaying = false, isEnded = true) }
+
+        playEpisode("new", startPositionMs = 9 * MINUTE)
+
+        assertEquals(9 * MINUTE, player.state.value.positionMs)
+        assertTrue(player.state.value.playWhenReady)
+        assertFalse(player.state.value.isEnded)
     }
 
     @Test
