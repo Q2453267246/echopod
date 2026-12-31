@@ -7,6 +7,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.echopod.data.playback.service.PLAYBACK_LOG_TAG
@@ -108,12 +109,26 @@ class MediaControllerPlayer @Inject constructor(
     /**
      * 跳转后立即发布控制器报告的位置，让暂停时的进度条也能及时更新。
      *
+     * 音频还没加载（冷启动恢复出来的单集、第一次加载就失败）时，播放器不开放"在当前单集内跳转"，
+     * 普通的 seekTo 会被控制器直接丢掉；带序号的跳转不受限制，加载时会从新位置开始。
+     * 加载失败停住、但用户仍想播放时，跳转顺便重新加载。
+     *
      * @param positionMs 相对于单集开头的目标位置，单位为毫秒。
      */
     override suspend fun seekTo(positionMs: Long) = withController {
-        seekTo(positionMs)
+        if (isCurrentItemNotLoaded()) seekTo(currentMediaItemIndex, positionMs) else seekTo(positionMs)
+        if (playWhenReady && playbackState == Player.STATE_IDLE) prepare()
         publish(this)
     }
+
+    /**
+     * 当前单集还没加载：空闲（没有 prepare 过，或者出错停住），或者正在加载、时间线里还只有占位。
+     *
+     * 只看占位不够：刚载入的十几毫秒里，控制器用的是自己临时拼的时间线，没有标成占位，但这时也还不能跳转。
+     */
+    private fun Player.isCurrentItemNotLoaded(): Boolean = !currentTimeline.isEmpty &&
+        (playbackState == Player.STATE_IDLE ||
+            currentTimeline.getWindow(currentMediaItemIndex, Timeline.Window()).isPlaceholder)
 
     /**
      * 断开连接（主线程调用）。App 里不调用（单例活到进程结束）；设备测试结束时调用，
