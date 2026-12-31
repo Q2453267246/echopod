@@ -1,11 +1,16 @@
 package com.echopod.presentation.feature.episode
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -19,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.echopod.R
 import com.echopod.core.common.time.RelativeTime
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.domain.podcast.model.Chapter
 import com.echopod.testing.str
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -123,6 +129,56 @@ class EpisodeDetailScreenTest {
         // "本期提到"只列能打开的链接
         rule.onNodeWithText(str(R.string.episode_mentioned)).assertIsDisplayed()
         rule.onNodeWithText("Compiler Metrics").assertIsDisplayed()
+    }
+
+    /** 中文播客常把时间轴写在简介和 Show Notes 里：两处的时间都能点，作者自己加的链接照旧。 */
+    @Test
+    fun timesInSummaryAndShowNotes_playFromThere() {
+        var state by mutableStateOf(
+            sample.copy(
+                tab = EpisodeTab.Summary,
+                summary = "每周一 10:30 更新\n[04:32] 坑一\n59:00 下期预告",
+                durationMs = 48 * 60_000L,
+                showNotesHtml = "<p>00:00 开场</p><ul><li><b>12:08</b> 坑二</li><li>15:30 插曲</li>" +
+                    "<li><a href=\"https://example.com/t\">21:45</a> 坑三</li></ul>33:10 坑四<br>片尾（45:00）",
+            ),
+        )
+        rule.setContent { EchoPodTheme { EpisodeDetailScreen(state = state, onEvent = { events += it }) } }
+        fun clickableTimes(line: String): List<String> {
+            val text = rule.onNodeWithText(line, substring = true).fetchSemanticsNode()
+                .config[SemanticsProperties.Text].single()
+            return text.getLinkAnnotations(0, text.length)
+                .filter { it.item is LinkAnnotation.Clickable }
+                .map { text.substring(it.start, it.end) }
+        }
+
+        assertEquals(listOf("04:32"), clickableTimes("坑一"))
+        rule.onNodeWithText("坑一", substring = true).performFirstLinkClick()
+        assertEquals(listOf<EpisodeDetailEvent>(EpisodeDetailEvent.ChapterClicked("e142", 272_000)), events)
+
+        state = state.copy(tab = EpisodeTab.ShowNotes)
+        assertEquals(listOf("00:00", "12:08", "15:30", "33:10", "45:00"), clickableTimes("坑四"))
+    }
+
+    @Test
+    fun chapters_clickSendsStart_currentIsSelected_tabHiddenWhenEmpty() {
+        var state by mutableStateOf(
+            sample.copy(
+                tab = EpisodeTab.Chapters,
+                chapters = listOf(Chapter(0, "开场"), Chapter(272_000, "坑一"), Chapter(3_723_000, "片尾")),
+                currentChapterIndex = 1,
+            ),
+        )
+        rule.setContent { EchoPodTheme { EpisodeDetailScreen(state = state, onEvent = { events += it }) } }
+
+        rule.onNodeWithText(str(R.string.episode_tab_chapters, 3)).assertIsSelected()
+        rule.onNodeWithText("坑一").assertIsSelected().assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithText("1:02:03").assertIsNotSelected().performClick()
+        assertEquals(listOf<EpisodeDetailEvent>(EpisodeDetailEvent.ChapterClicked("e142", 3_723_000)), events)
+
+        state = sample
+        rule.onNodeWithText(str(R.string.episode_tab_show_notes)).assertIsSelected()
+        rule.onNodeWithText(str(R.string.episode_tab_chapters, 0)).assertDoesNotExist()
     }
 
     @Test

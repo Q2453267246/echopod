@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +30,7 @@ import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.domain.playback.model.PlayingContext
 import com.echopod.domain.playback.model.SleepTimer
 import com.echopod.domain.playback.model.SleepTimerOption
+import com.echopod.domain.podcast.model.Chapter
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.testing.SampleNowPlaying
 import com.echopod.testing.str
@@ -195,5 +198,42 @@ class FullPlayerTest {
         rule.onNodeWithText(str(R.string.player_tab_queue)).assertIsSelected()
         rule.onNodeWithText(str(R.string.player_queue_empty)).assertIsDisplayed()
         rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()
+    }
+
+    @Test
+    fun chapters_tabAndMediumBadgeFollowPosition_clickSendsStart() {
+        var layout by mutableStateOf(PlayerLayout.Medium)
+        var chapters by mutableStateOf(listOf(Chapter(0, "开场"), Chapter(600_000, "正题"), Chapter(1_800_000, "片尾")))
+        rule.setContent {
+            EchoPodTheme {
+                FullPlayer(SampleNowPlaying, context, { events += it }, layout = layout, chapters = chapters)
+            }
+        }
+        val badge = str(R.string.player_chapter_badge_description, 2, 3)     // 播到 23:00，第二章
+
+        rule.onNodeWithContentDescription(badge).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.player_tab_chapters)).performClick()
+        rule.onNodeWithText("正题").assertIsSelected()
+        rule.onNodeWithText("片尾").performScrollTo().performClick()
+        assertEquals(listOf<PlayerEvent>(PlayerEvent.ChapterClicked(SampleNowPlaying.episodeId, 1_800_000)), events)
+
+        layout = PlayerLayout.Expanded                                        // 章节标签只有 Medium 有
+        rule.onNodeWithText("正题").assertIsSelected()
+        rule.onNodeWithContentDescription(badge).assertDoesNotExist()
+
+        chapters = emptyList()
+        rule.onNodeWithText(str(R.string.player_chapters_empty)).assertIsDisplayed()
+        layout = PlayerLayout.Medium
+        rule.onNodeWithContentDescription(badge).assertDoesNotExist()
+    }
+
+    @Test
+    fun timeInSummary_playsFromThere() {
+        val withTimes = context.copy(episode = context.episode.copy(summary = "今晚聊聊\n31:05 结对编程的夜晚"))
+        setPlayer(context = withTimes, layout = PlayerLayout.Expanded)
+
+        rule.onNodeWithText("结对编程的夜晚", substring = true).performFirstLinkClick()
+
+        assertEquals(listOf<PlayerEvent>(PlayerEvent.ChapterClicked(SampleNowPlaying.episodeId, 1_865_000)), events)
     }
 }
