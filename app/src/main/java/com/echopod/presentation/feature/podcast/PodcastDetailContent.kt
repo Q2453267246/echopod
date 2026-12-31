@@ -415,8 +415,13 @@ private fun ActionRow(
     }
 }
 
+/** "全部 / 未播放"，单集详情 Expanded 左栏也用。 */
 @Composable
-private fun EpisodeFilters(filter: EpisodeFilter, onEvent: (PodcastDetailEvent) -> Unit) {
+internal fun EpisodeFilters(
+    filter: EpisodeFilter,
+    topPadding: Dp = SectionGap + 6.dp,
+    onEvent: (PodcastDetailEvent) -> Unit,
+) {
     FilterChipRow(
         items = listOf(
             FilterChipItem(stringResource(R.string.podcast_filter_all)),
@@ -424,13 +429,13 @@ private fun EpisodeFilters(filter: EpisodeFilter, onEvent: (PodcastDetailEvent) 
         ),
         selectedIndex = filter.ordinal,
         onSelect = { onEvent(PodcastDetailEvent.FilterSelected(EpisodeFilter.entries[it])) },
-        modifier = Modifier.padding(top = SectionGap + 6.dp, bottom = 6.dp),
+        modifier = Modifier.padding(top = topPadding, bottom = 6.dp),
         contentPadding = PaddingValues(0.dp),
     )
 }
 
 @Composable
-private fun EmptyEpisodes(filter: EpisodeFilter) {
+internal fun EmptyEpisodes(filter: EpisodeFilter) {
     Text(
         text = stringResource(
             when (filter) {
@@ -532,7 +537,7 @@ internal fun PodcastEpisodeRow(
 
 /** "2 小时前 · 48 分钟""11月17日 · 剩余 21 分""11月3日 · 已播放"。时长未知（0）时只显示时间。 */
 @Composable
-private fun episodeMetaText(item: PodcastEpisodeItem): String {
+internal fun episodeMetaText(item: PodcastEpisodeItem): String {
     val published = relativeTimeText(item.published)
     val second = when {
         item.remainingMinutes != null -> stringResource(R.string.home_episode_remaining, item.remainingMinutes)

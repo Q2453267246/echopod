@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -32,6 +33,7 @@ import com.echopod.core.adaptive.NavigationLayout
 import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
+import com.echopod.data.podcast.chapters.FakeChapterRepository
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
 import com.echopod.domain.playback.usecase.ObservePlayingContextUseCase
@@ -42,6 +44,8 @@ import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
 import com.echopod.domain.playback.usecase.SleepTimerUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
 import com.echopod.domain.podcast.usecase.MarkPodcastViewedUseCase
+import com.echopod.domain.podcast.model.Chapter
+import com.echopod.domain.podcast.usecase.ObserveChapterUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodeNotesUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodeUseCase
@@ -56,6 +60,8 @@ import com.echopod.domain.podcast.usecase.UnsubscribeUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import com.echopod.presentation.feature.common.TopLevelListTag
 import com.echopod.presentation.feature.episode.EpisodeDetailListTag
+import com.echopod.presentation.feature.episode.EpisodeDetailPaneTag
+import com.echopod.presentation.feature.episode.EpisodeListPaneTag
 import com.echopod.presentation.feature.episode.EpisodeDetailViewModel
 import com.echopod.presentation.feature.home.HomeLatestPaneTag
 import com.echopod.presentation.feature.home.HomeViewModel
@@ -92,6 +98,9 @@ class EchoPodAppTest {
     /** 首页和节目详情共用一个样本仓库：在详情里取消订阅，首页能看到变化。 */
     private val podcastRepository = FakePodcastRepository()
     private val playbackRepository = FakePlaybackRepository()
+    private val chapterRepository = FakeChapterRepository(
+        mapOf("coffee-code-140" to listOf(Chapter(0, "开场"), Chapter(600_000, "第一笔收入"))),
+    )
 
     /** 首页 ViewModel：样本数据 + 系统时钟，同样不经过 Hilt。 */
     private fun createHomeViewModel(): HomeViewModel {
@@ -130,6 +139,7 @@ class EchoPodAppTest {
         observeEpisode = ObserveEpisodeUseCase(podcastRepository),
         observeNotes = ObserveEpisodeNotesUseCase(podcastRepository),
         observeNowPlaying = ObserveNowPlayingUseCase(playbackRepository),
+        observeChapters = ObserveChapterUseCase(chapterRepository),
         clock = Clock.systemDefaultZone(),
     )
 
@@ -171,6 +181,7 @@ class EchoPodAppTest {
             observePlayingContext = ObservePlayingContextUseCase(repository, podcastRepository),
             setPlaybackSpeed = SetPlaybackSpeedUseCase(repository, settings),
             sleepTimer = SleepTimerUseCase(repository),
+            observeChapters = ObserveChapterUseCase(chapterRepository),
         )
     }
 
@@ -505,6 +516,37 @@ class EchoPodAppTest {
             assertTrue(left(podcastPage) < podcastLeft)
         }
         assertEquals(podcastLeft, left(podcastPage), 0.5f)
+    }
+
+    /** 订阅 → 节目 → 单集三级：左栏换几集都只算一层，返回一次就回到订阅页。点章节从那里开始播。 */
+    @Test
+    fun expanded_subscriptionEpisode_switchInListPane_chapterPlays_backOnce() {
+        val shell = createViewModel()
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(880.dp, 760.dp))) {
+                TestApp(shell, NavigationLayout.ExpandedRail)
+            }
+        }
+        rule.onNavItem(subscriptions).performClick()
+        rule.onNodeWithText("独立开发者的第一年").performClick()      // 右栏默认是第一个节目"代码与咖啡"
+        rule.onNodeWithTag(EpisodeListPaneTag).assertIsDisplayed()
+        rule.onNavItem(subscriptions).assertIsSelected()
+        rule.onNodeWithContentDescription(str(R.string.player_pause)).assertIsDisplayed()   // 右栏底部的迷你播放器
+
+        rule.onNodeWithText(str(R.string.episode_tab_chapters, 2)).performClick()
+        rule.onNodeWithText("第一笔收入").performClick().assertIsSelected()
+        rule.runOnIdle {
+            val nowPlaying = shell.uiState.value.nowPlaying!!
+            assertEquals("coffee-code-140", nowPlaying.episodeId)
+            assertEquals(600_000L, nowPlaying.positionMs)
+        }
+
+        rule.onNode(hasText("Room 迁移踩坑实录") and hasAnyAncestor(hasTestTag(EpisodeListPaneTag))).performClick()
+        rule.onNode(hasText("Room 迁移踩坑实录") and hasAnyAncestor(hasTestTag(EpisodeDetailPaneTag))).assertIsDisplayed()
+
+        rule.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+        rule.onNodeWithTag(EpisodeListPaneTag).assertDoesNotExist()
+        rule.onNodeWithTag(SubscriptionsDetailPaneTag).assertIsDisplayed()
     }
 
     @Test

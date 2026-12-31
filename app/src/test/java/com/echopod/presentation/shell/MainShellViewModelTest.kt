@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
+import com.echopod.data.podcast.chapters.FakeChapterRepository
 import com.echopod.data.settings.FakeSettingsRepository
 import com.echopod.domain.playback.model.SleepTimer
 import com.echopod.domain.playback.model.SleepTimerOption
@@ -15,6 +16,8 @@ import com.echopod.domain.playback.usecase.SeekPlaybackUseCase
 import com.echopod.domain.playback.usecase.SetPlaybackSpeedUseCase
 import com.echopod.domain.playback.usecase.SleepTimerUseCase
 import com.echopod.domain.playback.usecase.TogglePlaybackUseCase
+import com.echopod.domain.podcast.model.Chapter
+import com.echopod.domain.podcast.usecase.ObserveChapterUseCase
 import com.echopod.domain.podcast.usecase.ObserveContinueListeningUseCase
 import com.echopod.domain.settings.usecase.NotificationPermissionAskedUseCase
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +47,7 @@ class MainShellViewModelTest {
     private val library = SampleLibrary(java.time.Instant.parse("2026-12-28T00:00:00Z"))
     private val settings = FakeSettingsRepository()
     private val podcasts = FakePodcastRepository(library)
+    private val chapters = FakeChapterRepository()
 
     @Before
     fun setUp() {
@@ -68,6 +72,7 @@ class MainShellViewModelTest {
             observePlayingContext = ObservePlayingContextUseCase(repository, podcasts),
             setPlaybackSpeed = SetPlaybackSpeedUseCase(repository, settings),
             sleepTimer = SleepTimerUseCase(repository),
+            observeChapters = ObserveChapterUseCase(chapters),
         )
 
     @Test
@@ -98,6 +103,29 @@ class MainShellViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
 
         assertEquals(repository.nowPlaying.first(), viewModel.uiState.value.nowPlaying)
+    }
+
+    @Test
+    fun chapters_loadedOnlyWhenPlayerOpened_followEpisode() = runTest {
+        val first = listOf(Chapter(0, "开场"))
+        val second = listOf(Chapter(0, "片头"))
+        chapters.chapters.value = mapOf("coffee-code-142" to first, "coffee-code-141" to second)
+        repository.play(podcasts.getEpisode("coffee-code-142")!!, 0)
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+        assertEquals(emptyList<Chapter>(), viewModel.uiState.value.chapters)
+
+        viewModel.onEvent(MainShellEvent.PlayerOpened)
+        assertEquals(first, viewModel.uiState.value.chapters)
+
+        viewModel.onEvent(MainShellEvent.PlayEpisode("coffee-code-141", startPositionMs = 60_000))
+        assertEquals(second, viewModel.uiState.value.chapters)
+        assertEquals(60_000L, viewModel.uiState.value.nowPlaying!!.positionMs)
+
+        viewModel.onEvent(MainShellEvent.PlayerClosed)                      // 收起动画期间内容还在
+        assertEquals(second, viewModel.uiState.value.chapters)
+        viewModel.onEvent(MainShellEvent.PlayEpisode("coffee-code-142"))    // 收起后换集：不显示上一集的
+        assertEquals(emptyList<Chapter>(), viewModel.uiState.value.chapters)
     }
 
     @Test

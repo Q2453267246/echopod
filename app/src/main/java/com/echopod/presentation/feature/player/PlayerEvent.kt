@@ -16,6 +16,9 @@ sealed interface PlayerEvent {
     /** 拖动进度条松手的位置。 */
     data class SeekTo(val positionMs: Long) : PlayerEvent
 
+    /** 点章节，或简介里的时间：跳到 [startMs]；暂停着也开始播，和单集详情里点章节一样。 */
+    data class ChapterClicked(val episodeId: String, val startMs: Long) : PlayerEvent
+
     data object Previous : PlayerEvent
 
     data object Next : PlayerEvent

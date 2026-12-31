@@ -5,8 +5,11 @@ import com.echopod.core.common.time.RelativeTime
 import com.echopod.data.playback.FakePlaybackRepository
 import com.echopod.data.podcast.FakePodcastRepository
 import com.echopod.data.podcast.SampleLibrary
+import com.echopod.data.podcast.chapters.FakeChapterRepository
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.podcast.model.Chapter
 import com.echopod.domain.podcast.model.EpisodeNotes
+import com.echopod.domain.podcast.usecase.ObserveChapterUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodeNotesUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodeUseCase
 import com.echopod.presentation.navigation.TopLevelDestination
@@ -42,6 +45,7 @@ class EpisodeDetailViewModelTest {
         notes = listOf(EpisodeNotes("coffee-code-142", showNotesHtml = "<p>五个坑</p>")),
     )
     private val playback = FakePlaybackRepository(initial = null)
+    private val chapters = FakeChapterRepository()
 
     @Before
     fun setUp() {
@@ -63,6 +67,7 @@ class EpisodeDetailViewModelTest {
             observeEpisode = ObserveEpisodeUseCase(repo),
             observeNotes = ObserveEpisodeNotesUseCase(repo),
             observeNowPlaying = ObserveNowPlayingUseCase(playback),
+            observeChapters = ObserveChapterUseCase(chapters),
             clock = Clock.fixed(now, ZoneId.of("Asia/Shanghai")),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
@@ -122,6 +127,29 @@ class EpisodeDetailViewModelTest {
 
         playback.play(repo.getEpisode("coffee-code-141")!!, 0)    // 换成别的单集：这一集回到自己的进度
         assertEquals(EpisodePlayState.Play, viewModel.uiState.value.playState)
+    }
+
+    @Test
+    fun chapters_followPosition_tabFallsBackWhenEmpty() = runTest {
+        val id = "coffee-code-142"
+        chapters.chapters.value = mapOf(id to listOf(Chapter(0, "开场"), Chapter(60_000, "坑一")))
+        val viewModel = createViewModel(id)
+        assertEquals(EpisodeTab.entries, viewModel.uiState.value.tabs)
+        assertNull(viewModel.uiState.value.currentChapterIndex)          // 没在播这一集
+
+        playback.play(repo.getEpisode(id)!!, 0)
+        assertEquals(0, viewModel.uiState.value.currentChapterIndex)
+        val before = viewModel.uiState.value
+        playback.seekBy(30)                                              // 还在第一章：整页不重算
+        assertSame(before, viewModel.uiState.value)
+        playback.seekBy(30)
+        assertEquals(1, viewModel.uiState.value.currentChapterIndex)
+
+        viewModel.onEvent(EpisodeDetailEvent.TabSelected(EpisodeTab.Chapters))
+        assertEquals(EpisodeTab.Chapters, viewModel.uiState.value.tab)
+        chapters.chapters.value = emptyMap()                             // 章节没了：不停在空页签上
+        assertEquals(EpisodeTab.ShowNotes, viewModel.uiState.value.tab)
+        assertEquals(listOf(EpisodeTab.Summary, EpisodeTab.ShowNotes), viewModel.uiState.value.tabs)
     }
 
     @Test

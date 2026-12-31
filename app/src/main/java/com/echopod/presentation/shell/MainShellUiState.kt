@@ -5,6 +5,7 @@ import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
 import com.echopod.domain.playback.model.SleepTimer
 import com.echopod.domain.playback.model.SleepTimerOption
+import com.echopod.domain.podcast.model.Chapter
 
 /**
  * 应用外壳的 UI 状态（不可变）。
@@ -19,6 +20,7 @@ import com.echopod.domain.playback.model.SleepTimerOption
  *   没有在播（[nowPlaying] 为 null）时即使为 true 也不显示。
  * @property playingContext 正在播的单集详情和上一集 / 下一集，全屏播放器用。
  * @property sleepTimer 定时关闭的状态，全屏播放器"定时"按钮显示。
+ * @property chapters 正在播的单集的章节，全屏播放器用；打开过播放器才会去取，没有章节时为空。
  */
 @Immutable
 data class MainShellUiState(
@@ -28,6 +30,7 @@ data class MainShellUiState(
     val isPlayerExpanded: Boolean = false,
     val playingContext: PlayingContext? = null,
     val sleepTimer: SleepTimer = SleepTimer.Off,
+    val chapters: List<Chapter> = emptyList(),
 )
 
 /** 外壳可接收的用户事件，统一通过 [MainShellViewModel.onEvent] 分发。 */
@@ -50,8 +53,10 @@ sealed interface MainShellEvent {
     /**
     * 播放某一集：节目详情、首页、订阅页里所有播放入口都汇到外壳（见 EchoPodApp 的 onPlayEpisode）。
     * 正在播的就是这一集时为播放 / 暂停切换。
+    *
+    * @param startPositionMs 点章节时传：从这里开始播，不做暂停切换。
     */
-    data class PlayEpisode(val episodeId: String) : MainShellEvent
+    data class PlayEpisode(val episodeId: String, val startPositionMs: Long? = null) : MainShellEvent
 
     /** 通知权限对话框已经弹过（不管结果），记下来以后不再弹。 */
     data object NotificationPermissionAsked : MainShellEvent

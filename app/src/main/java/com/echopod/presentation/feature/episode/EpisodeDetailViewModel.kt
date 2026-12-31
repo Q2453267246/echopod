@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.echopod.domain.playback.usecase.ObserveNowPlayingUseCase
+import com.echopod.domain.podcast.model.indexAt
+import com.echopod.domain.podcast.usecase.ObserveChapterUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodeNotesUseCase
 import com.echopod.domain.podcast.usecase.ObserveEpisodeUseCase
 import dagger.assisted.Assisted
@@ -25,6 +27,7 @@ class EpisodeDetailViewModel @AssistedInject constructor(
     observeEpisode: ObserveEpisodeUseCase,
     observeNotes: ObserveEpisodeNotesUseCase,
     observeNowPlaying: ObserveNowPlayingUseCase,
+    observeChapters: ObserveChapterUseCase,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -41,18 +44,28 @@ class EpisodeDetailViewModel @AssistedInject constructor(
         .map { nowPlaying -> nowPlaying?.takeIf { it.episodeId == episodeId }?.isPlaying }
         .distinctUntilChanged()
 
+    /** 章节，和正在播第几章。位置每秒都变，换算成序号再去重：跨过章节边界时才更新页面。 */
+    private val chapters = combine(
+        observeChapters(episodeId),
+        observeNowPlaying().map { nowPlaying -> nowPlaying?.takeIf { it.episodeId == episodeId }?.positionMs },
+    ) { chapters, positionMs -> chapters to positionMs?.let(chapters::indexAt) }
+        .distinctUntilChanged()
+
     val uiState: StateFlow<EpisodeDetailUiState> =
         combine(
             observeEpisode(episodeId),
             observeNotes(episodeId),
             isPlayingThis,
             selectedTab,
-        ) { item, notes, isPlayingThis, tab ->
+            chapters,
+        ) { item, notes, isPlayingThis, tab, (chapters, currentChapterIndex) ->
             buildEpisodeDetailUiState(
                 item = item,
                 notes = notes,
                 isPlayingThis = isPlayingThis,
                 selectedTab = tab,
+                chapters = chapters,
+                currentChapterIndex = currentChapterIndex,
                 now = clock.instant(),
                 zone = clock.zone,
             )
@@ -68,6 +81,7 @@ class EpisodeDetailViewModel @AssistedInject constructor(
             // 导航、播放由宿主处理
             is EpisodeDetailEvent.PodcastClicked,
             is EpisodeDetailEvent.PlayClicked,
+            is EpisodeDetailEvent.ChapterClicked,
             EpisodeDetailEvent.BackClicked -> Unit
         }
     }

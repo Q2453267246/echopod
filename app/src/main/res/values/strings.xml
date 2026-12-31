@@ -188,4 +188,14 @@
     <string name="episode_mentioned">本期提到</string>
     <string name="episode_not_found_title">找不到这一集</string>
     <string name="episode_not_found_message">它可能已经不在你的资料库里了。</string>
+
+    <!-- 章节（单集详情、全屏播放器） -->
+    <string name="episode_tab_chapters">章节 %1$d</string>
+    <string name="chapter_play_from_here">从这里播放</string>
+    <string name="player_chapter_badge">章节 %1$d / %2$d</string>
+    <string name="player_chapter_badge_description">第 %1$d 章，共 %2$d 章</string>
+
+    <!-- 单集详情 Expanded 左栏 -->
+    <string name="episode_list_subtitle">%1$d 集 · 按最新排序</string>
+    <string name="episode_list_sort_latest">按最新排序</string>
 </resources>

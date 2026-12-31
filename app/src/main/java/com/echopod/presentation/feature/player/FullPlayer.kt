@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,10 +32,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +53,9 @@ import com.echopod.core.designsystem.theme.EchoPodTheme
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
 import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.podcast.model.Chapter
+import com.echopod.domain.podcast.model.indexAt
+import com.echopod.presentation.feature.common.PreviewChapters
 
 /** 封面最大边长（Player.dc.html 288）；窄屏按宽度缩小。 */
 private val CoverMaxSize = 288.dp
@@ -76,6 +84,7 @@ enum class PlayerLayout { Compact, Medium, Expanded }
  *
  * @param sleepTimer 定时关闭的状态，显示在"定时"按钮上。
  * @param layout 由外壳按窗口宽度给出；默认 Compact。
+ * @param chapters 这一集的章节，Medium / Expanded 显示在"章节"页签；Compact 不显示（设计稿没有入口）。
  */
 @Composable
 fun FullPlayer(
@@ -85,6 +94,7 @@ fun FullPlayer(
     modifier: Modifier = Modifier,
     sleepTimer: SleepTimer = SleepTimer.Off,
     layout: PlayerLayout = PlayerLayout.Compact,
+    chapters: List<Chapter> = emptyList(),
 ) {
     // 选中的页签放在这一层：Medium ↔ Expanded（折叠屏旋转）时两种排版共用，不会跳回简介
     var tab by rememberSaveable { mutableStateOf(PlayerTab.Summary) }
@@ -99,8 +109,8 @@ fun FullPlayer(
     ) {
         when (layout) {
             PlayerLayout.Compact -> CompactPlayer(nowPlaying, context, sleepTimer, onEvent)
-            PlayerLayout.Medium -> MediumPlayer(nowPlaying, context, sleepTimer, tab, { tab = it }, onEvent)
-            PlayerLayout.Expanded -> ExpandedPlayer(nowPlaying, context, sleepTimer, tab, { tab = it }, onEvent)
+            PlayerLayout.Medium -> MediumPlayer(nowPlaying, context, sleepTimer, chapters, tab, { tab = it }, onEvent)
+            PlayerLayout.Expanded -> ExpandedPlayer(nowPlaying, context, sleepTimer, chapters, tab, { tab = it }, onEvent)
         }
     }
 }
@@ -167,10 +177,12 @@ private fun MediumPlayer(
     nowPlaying: NowPlaying,
     context: PlayingContext?,
     sleepTimer: SleepTimer,
+    chapters: List<Chapter>,
     tab: PlayerTab,
     onTabSelect: (PlayerTab) -> Unit,
     onEvent: (PlayerEvent) -> Unit,
 ) {
+    val currentChapterIndex = chapters.indexAt(nowPlaying.positionMs)
     Column(
         Modifier
             .fillMaxSize()
@@ -188,7 +200,12 @@ private fun MediumPlayer(
                     .aspectRatio(1f),
             )
             Spacer(Modifier.size(28.dp))
-            PlayerTitle(nowPlaying, context, Modifier.weight(0.6f))
+            Column(Modifier.weight(0.6f)) {
+                PlayerTitle(nowPlaying, context)
+                if (currentChapterIndex != null) {
+                    ChapterBadge(currentChapterIndex + 1, chapters.size, Modifier.padding(top = 16.dp))
+                }
+            }
         }
         PlayerSeekBar(
             positionMs = nowPlaying.positionMs,
@@ -209,8 +226,12 @@ private fun MediumPlayer(
         }
         PlayerInfoCard(
             summary = context?.episode?.summary,
+            durationMs = nowPlaying.durationMs,
             selected = tab,
             onSelect = onTabSelect,
+            chapters = chapters,
+            currentChapterIndex = currentChapterIndex,
+            onPlayFrom = { onEvent(PlayerEvent.ChapterClicked(nowPlaying.episodeId, it)) },
             modifier = Modifier
                 .padding(top = 24.dp)
                 .fillMaxWidth(),
@@ -227,10 +248,12 @@ private fun ExpandedPlayer(
     nowPlaying: NowPlaying,
     context: PlayingContext?,
     sleepTimer: SleepTimer,
+    chapters: List<Chapter>,
     tab: PlayerTab,
     onTabSelect: (PlayerTab) -> Unit,
     onEvent: (PlayerEvent) -> Unit,
 ) {
+    val currentChapterIndex = chapters.indexAt(nowPlaying.positionMs)
     Row(Modifier.fillMaxSize().padding(16.dp)) {
         Column(
             Modifier
@@ -277,8 +300,12 @@ private fun ExpandedPlayer(
         Spacer(Modifier.size(24.dp))
         PlayerInfoCard(
             summary = context?.episode?.summary,
+            durationMs = nowPlaying.durationMs,
             selected = tab,
             onSelect = onTabSelect,
+            chapters = chapters,
+            currentChapterIndex = currentChapterIndex,
+            onPlayFrom = { onEvent(PlayerEvent.ChapterClicked(nowPlaying.episodeId, it)) },
             fillHeight = true,
             modifier = Modifier
                 .weight(1f)
@@ -368,6 +395,35 @@ internal fun PlayerTitle(
     }
 }
 
+/** "章节 3 / 6"，只有 Medium 显示。只读，不可点：章节列表就在同一页下面。 */
+@Composable
+private fun ChapterBadge(number: Int, count: Int, modifier: Modifier = Modifier) {
+    val colors = EchoPodTheme.colors
+    val description = stringResource(R.string.player_chapter_badge_description, number, count)
+    Row(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.card)
+            .heightIn(min = 32.dp)
+            .padding(horizontal = 12.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_chapters),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = colors.textSecondary,
+        )
+        Text(
+            text = stringResource(R.string.player_chapter_badge, number, count),
+            style = EchoPodTheme.typography.bodyMedium,
+            color = colors.textPrimary,
+        )
+    }
+}
+
 // ---- 预览：与 08-全屏播放器.png 对比（颜色差异见 KDoc） ----
 
 internal val PreviewNowPlaying = NowPlaying(
@@ -397,7 +453,7 @@ private fun FullPlayerDarkPreview() {
 @Preview(name = "FullPlayer · Medium", widthDp = 704, heightDp = 840)
 @Composable
 private fun FullPlayerMediumPreview() {
-    EchoPodTheme(darkTheme = false) { FullPlayer(PreviewNowPlaying, null, {}, layout = PlayerLayout.Medium) }
+    EchoPodTheme(darkTheme = false) { FullPlayer(PreviewNowPlaying, null, {}, layout = PlayerLayout.Medium, chapters = PreviewChapters) }
 }
 
 @Preview(name = "FullPlayer · Expanded", widthDp = 840, heightDp = 704)

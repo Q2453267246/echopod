@@ -2,6 +2,7 @@ package com.echopod.presentation.feature.episode
 
 import com.echopod.core.common.time.RelativeTime
 import com.echopod.core.common.time.roundedMinutes
+import com.echopod.domain.podcast.model.Chapter
 import com.echopod.domain.podcast.model.Episode
 import com.echopod.domain.podcast.model.EpisodeNotes
 import com.echopod.domain.podcast.model.EpisodeWithPodcast
@@ -15,12 +16,15 @@ import java.util.Locale
  *
  * @param isPlayingThis 播放器里是不是这一集：true 正在播，false 暂停着，null 是别的单集或没有在播。
  * @param selectedTab 用户选过的页签；没选过时为 null，有 Show Notes 就默认显示它，没有就显示简介。
+ *   选的是章节、但现在没有章节时，同样按没选过处理。
  */
 internal fun buildEpisodeDetailUiState(
     item: EpisodeWithPodcast?,
     notes: EpisodeNotes?,
     isPlayingThis: Boolean?,
     selectedTab: EpisodeTab?,
+    chapters: List<Chapter>,
+    currentChapterIndex: Int?,
     now: Instant,
     zone: ZoneId,
 ): EpisodeDetailUiState {
@@ -34,9 +38,13 @@ internal fun buildEpisodeDetailUiState(
             isPlayingThis == false || item.episode.inProgressFraction() != null -> EpisodePlayState.Resume
             else -> EpisodePlayState.Play
         },
-        tab = selectedTab ?: if (showNotes != null) EpisodeTab.ShowNotes else EpisodeTab.Summary,
+        tab = selectedTab?.takeUnless { it == EpisodeTab.Chapters && chapters.isEmpty() }
+            ?: if (showNotes != null) EpisodeTab.ShowNotes else EpisodeTab.Summary,
         summary = item.episode.summary.trim(),
+        durationMs = item.episode.durationMs,
         showNotesHtml = showNotes,
+        chapters = chapters,
+        currentChapterIndex = currentChapterIndex,
     )
 }
 

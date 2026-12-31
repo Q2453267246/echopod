@@ -27,13 +27,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.echopod.R
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.presentation.feature.common.rememberTimeLinkedText
 
 /** "本期提到"最多列几个链接。 */
 private const val MaxMentionedLinks = 10
 
-/** Show Notes 正文，下面是"本期提到"卡片（没有链接时不显示）。 */
+/**
+ * Show Notes 正文，时间轴可以点；下面是"本期提到"卡片（没有链接时不显示）。
+ *
+ * @param durationMs 单集时长，超过它的时间不可点。
+ * @param onTimeClick 点正文里的时间，参数是位置（毫秒）。
+ */
 @Composable
-internal fun ShowNotes(html: String, modifier: Modifier = Modifier) {
+internal fun ShowNotes(
+    html: String,
+    durationMs: Long,
+    onTimeClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = EchoPodTheme.colors
     val uriHandler = LocalUriHandler.current
     val linkStyles = remember(colors.brand) {
@@ -51,7 +62,7 @@ internal fun ShowNotes(html: String, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
-            text = text,
+            text = rememberTimeLinkedText(text, durationMs, onTimeClick),
             style = EchoPodTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
             color = colors.textPrimary,
         )

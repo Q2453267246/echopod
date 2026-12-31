@@ -49,6 +49,7 @@ import com.echopod.core.designsystem.component.NavItem
 import com.echopod.domain.playback.model.NowPlaying
 import com.echopod.domain.playback.model.PlayingContext
 import com.echopod.domain.playback.model.SleepTimer
+import com.echopod.domain.podcast.model.Chapter
 import com.echopod.presentation.feature.episode.EpisodeDetailViewModel
 import com.echopod.presentation.feature.home.HomeViewModel
 import com.echopod.presentation.feature.importing.ImportRoute
@@ -108,9 +109,9 @@ fun EchoPodApp(
         rememberNotificationPermissionRequester(alreadyAsked = uiState.notificationPermissionAsked) {
             viewModel.onEvent(MainShellEvent.NotificationPermissionAsked)
         }
-    val onPlayEpisode = { episodeId: String ->
+    val playEpisode = { episodeId: String, startPositionMs: Long? ->
         requestNotificationPermission()
-        viewModel.onEvent(MainShellEvent.PlayEpisode(episodeId))
+        viewModel.onEvent(MainShellEvent.PlayEpisode(episodeId, startPositionMs))
     }
     // 订阅页 Compact 在页内显示单栏详情（不是 NavHost 二级页），由订阅页报告，旋转后由它重新报告。
     // 离开订阅页时它不报告，值保留着：从单集详情返回订阅页的第一帧就是对的，底部栏不会闪一下
@@ -171,7 +172,8 @@ fun EchoPodApp(
                 episodeDetailViewModel = episodeDetailViewModel,
                 subscriptionsViewModel = subscriptionsViewModel,
                 onSubscriptionDetailVisibleChange = { subscriptionDetailVisible = it },
-                onPlayEpisode = onPlayEpisode,
+                onPlayEpisode = { episodeId -> playEpisode(episodeId, null) },
+                onPlayEpisodeAt = { episodeId, positionMs -> playEpisode(episodeId, positionMs) },
                 // Expanded：迷你播放器不由外壳悬浮，交给页面放在详情栏底部
                 paneMiniPlayer = uiState.nowPlaying?.let { nowPlaying ->
                     { modifier ->
@@ -196,6 +198,7 @@ fun EchoPodApp(
             context = uiState.playingContext,
             sleepTimer = uiState.sleepTimer,
             layout = appState.navigationLayout.toPlayerLayout(),
+            chapters = uiState.chapters,
             onEvent = { event -> viewModel.onEvent(event.toShellEvent()) },
         )
     }
@@ -221,6 +224,7 @@ private fun FullPlayerOverlay(
     context: PlayingContext?,
     sleepTimer: SleepTimer,
     layout: PlayerLayout,
+    chapters: List<Chapter>,
     onEvent: (PlayerEvent) -> Unit,
 ) {
     val last = remember { mutableStateOf(nowPlaying) }
@@ -249,6 +253,7 @@ private fun FullPlayerOverlay(
             onEvent = onEvent,
             sleepTimer = sleepTimer,
             layout = layout,
+            chapters = chapters,
             modifier = Modifier
                 .onSizeChanged { drag.height = it.height.toFloat() }
                 .graphicsLayer {
@@ -303,6 +308,7 @@ private fun PlayerEvent.toShellEvent(): MainShellEvent = when (this) {
     PlayerEvent.SeekBack -> MainShellEvent.SeekBack
     PlayerEvent.SeekForward -> MainShellEvent.SeekForward
     is PlayerEvent.SeekTo -> MainShellEvent.SeekTo(positionMs)
+    is PlayerEvent.ChapterClicked -> MainShellEvent.PlayEpisode(episodeId, startPositionMs = startMs)
     PlayerEvent.Previous -> MainShellEvent.SkipToPrevious
     PlayerEvent.Next -> MainShellEvent.SkipToNext
     PlayerEvent.CycleSpeed -> MainShellEvent.CycleSpeed

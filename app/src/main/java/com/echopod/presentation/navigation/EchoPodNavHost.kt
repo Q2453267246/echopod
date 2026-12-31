@@ -60,6 +60,7 @@ val defaultEpisodeDetailViewModel: @Composable (String) -> EpisodeDetailViewMode
  * @param episodeDetailViewModel 获取单集详情 ViewModel，同上。
  * @param paneMiniPlayer Expanded 下放在页面详情栏底部的迷你播放器（外壳不悬浮）；没有在播时为 null。
  * @param onPlayEpisode 各页面的播放入口，由外壳统一处理（通知权限 + PlayEpisodeUseCase）。
+ * @param onPlayEpisodeAt 从指定位置（毫秒）播放一集，单集详情点章节用；同样由外壳处理。
  */
 @Composable
 fun EchoPodNavHost(
@@ -71,6 +72,7 @@ fun EchoPodNavHost(
     episodeDetailViewModel: @Composable (String) -> EpisodeDetailViewModel = defaultEpisodeDetailViewModel,
     subscriptionsViewModel: @Composable () -> SubscriptionsViewModel = { hiltViewModel() },
     onPlayEpisode: (String) -> Unit = {},
+    onPlayEpisodeAt: (String, Long) -> Unit = { _, _ -> },
     onSubscriptionDetailVisibleChange: (Boolean) -> Unit = {},
     paneMiniPlayer: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -138,14 +140,22 @@ fun EchoPodNavHost(
         composable<EpisodeRoute> { entry ->
             val episodeId = entry.toRoute<EpisodeRoute>().episodeId
             EpisodeDetailRoute(
-                viewModel = episodeDetailViewModel(episodeId),
+                initialEpisodeId = episodeId,
+                episodeDetailViewModel = episodeDetailViewModel,
+                podcastDetailViewModel = podcastDetailViewModel,
                 layout = layout,
                 onBack = { appState.popBackStackFrom(entry) },
                 onOpenPodcast = { podcastId -> appState.openPodcastFromEpisode(entry, podcastId) },
                 onPlayEpisode = onPlayEpisode,
+                onPlayEpisodeAt = onPlayEpisodeAt,
                 horizontalPadding = horizontalPadding,
-                // Expanded 没有悬浮迷你播放器，不需要留白
-                bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail) 0.dp else bottomExtraPadding,
+                // 和首页、订阅页一样：Expanded 的迷你播放器停靠在右栏底部，右栏留出它的高度
+                bottomExtraPadding = if (layout == NavigationLayout.ExpandedRail && paneMiniPlayer != null) {
+                    MiniPlayerStyle.Pane.reservedHeight
+                } else {
+                    bottomExtraPadding
+                },
+                paneMiniPlayer = paneMiniPlayer,
             )
         }
 

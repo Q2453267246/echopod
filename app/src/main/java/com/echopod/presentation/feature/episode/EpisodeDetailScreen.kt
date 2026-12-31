@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -49,20 +50,28 @@ import com.echopod.core.designsystem.component.EchoPodButton
 import com.echopod.core.designsystem.component.PodcastCover
 import com.echopod.core.designsystem.component.SegmentedTabRow
 import com.echopod.core.designsystem.theme.EchoPodTheme
+import com.echopod.domain.podcast.model.Chapter
+import com.echopod.presentation.feature.common.ChapterList
 import com.echopod.presentation.feature.common.durationText
 import com.echopod.presentation.feature.common.relativeTimeText
+import com.echopod.presentation.feature.common.rememberTimeLinkedText
 
 /** UI 测试定位整页列表。 */
 internal const val EpisodeDetailListTag = "episode_detail_list"
 
+/** 右栏内容的上边距（FoldEpisode.dc.html）；没有顶栏。 */
+private val PaneTop = 22.dp
+
 /**
- * 两种头部，其余内容相同：
+ * 三种头部，其余内容相同：
  * - [Compact]：对应 EpisodeDetail.dc.html，56 小封面 + 节目名，标题单独一行；
- * - [Medium]：对应 FoldEpisodePortrait.dc.html，124 大封面在左、标题在右，顶栏显示节目名。Expanded 今天也用它（周二改双栏）。
+ * - [Medium]：对应 FoldEpisodePortrait.dc.html，124 大封面在左、标题在右，顶栏显示节目名；
+ * - [Pane]：对应 FoldEpisode.dc.html 的右栏，没有封面和顶栏（返回、节目名在左栏）。
  */
 enum class EpisodeDetailStyle(internal val sectionGap: Dp, internal val playButtonHeight: Dp) {
     Compact(sectionGap = 16.dp, playButtonHeight = 52.dp),
     Medium(sectionGap = 18.dp, playButtonHeight = 48.dp),
+    Pane(sectionGap = 14.dp, playButtonHeight = 48.dp),
 }
 
 /**
@@ -70,7 +79,7 @@ enum class EpisodeDetailStyle(internal val sectionGap: Dp, internal val playButt
  *
  * 加载中什么都不画（和节目详情一样，避免闪一下"找不到"）。
  *
- * @param horizontalPadding 页边距：Compact 16、Medium / Expanded 24。
+ * @param horizontalPadding 页边距：Compact 16、Medium 24、右栏 22。
  * @param bottomPadding 底部额外留白（迷你播放器）；系统导航栏由列表最后的 inset 占位处理。
  */
 @Composable
@@ -85,14 +94,16 @@ fun EpisodeDetailScreen(
 ) {
     val header = state.header
     Column(modifier) {
-        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-        TopBar(
-            podcastTitle = header?.podcastTitle.takeIf { style == EpisodeDetailStyle.Medium },
-            onBack = { onEvent(EpisodeDetailEvent.BackClicked) },
-            onPodcastClick = { header?.let { onEvent(EpisodeDetailEvent.PodcastClicked(it.podcastId)) } },
-            // 图标按钮 48 宽、图标 24：左右各收进 12，图标和内容左边缘对齐
-            modifier = Modifier.padding(horizontal = horizontalPadding - 12.dp, vertical = 4.dp),
-        )
+        if (style != EpisodeDetailStyle.Pane) {
+            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            TopBar(
+                podcastTitle = header?.podcastTitle.takeIf { style == EpisodeDetailStyle.Medium },
+                onBack = { onEvent(EpisodeDetailEvent.BackClicked) },
+                onPodcastClick = { header?.let { onEvent(EpisodeDetailEvent.PodcastClicked(it.podcastId)) } },
+                // 图标按钮 48 宽、图标 24：左右各收进 12，图标和内容左边缘对齐
+                modifier = Modifier.padding(horizontal = horizontalPadding - 12.dp, vertical = 4.dp),
+            )
+        }
         when {
             state.isNotFound -> EpisodeNotFound(
                 onBack = { onEvent(EpisodeDetailEvent.BackClicked) },
@@ -106,7 +117,7 @@ fun EpisodeDetailScreen(
                     .testTag(EpisodeDetailListTag),
                 contentPadding = PaddingValues(
                     start = horizontalPadding,
-                    top = 8.dp,
+                    top = if (style == EpisodeDetailStyle.Pane) PaneTop else 8.dp,
                     end = horizontalPadding,
                     bottom = 16.dp + bottomPadding,
                 ),
@@ -116,6 +127,7 @@ fun EpisodeDetailScreen(
                     when (style) {
                         EpisodeDetailStyle.Compact -> CompactHeader(header, onEvent)
                         EpisodeDetailStyle.Medium -> MediumHeader(header)
+                        EpisodeDetailStyle.Pane -> PaneHeader(header)
                     }
                 }
                 item(key = "play") {
@@ -127,14 +139,18 @@ fun EpisodeDetailScreen(
                 }
                 item(key = "tabs") {
                     SegmentedTabRow(
-                        labels = EpisodeTab.entries.map { stringResource(it.labelRes) },
-                        selectedIndex = state.tab.ordinal,
-                        onSelect = { onEvent(EpisodeDetailEvent.TabSelected(EpisodeTab.entries[it])) },
+                        labels = state.tabs.map { tabLabel(it, state.chapters.size) },
+                        selectedIndex = state.tabs.indexOf(state.tab),
+                        onSelect = { onEvent(EpisodeDetailEvent.TabSelected(state.tabs[it])) },
                         selectedColor = EchoPodTheme.colors.card,
                         selectedTextColor = EchoPodTheme.colors.textPrimary,
                     )
                 }
-                item(key = "content") { TabContent(state) }
+                item(key = "content") {
+                    TabContent(state) { startMs ->
+                        onEvent(EpisodeDetailEvent.ChapterClicked(header.episodeId, startMs))
+                    }
+                }
                 item(key = "nav-bar") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
             }
         }
@@ -244,6 +260,21 @@ private fun MediumHeader(header: EpisodeHeader) {
     }
 }
 
+/** 右栏头部：只有文字，封面和返回在左栏。 */
+@Composable
+private fun PaneHeader(header: EpisodeHeader) {
+    Column {
+        SourceLine(listOfNotNull(header.podcastTitle, numberText(header), dateText(header)))
+        EpisodeTitle(header.title, Modifier.padding(top = 6.dp), fontSize = 22, lineHeight = 30)
+        MetaLine(header, Modifier.padding(top = 6.dp))
+    }
+}
+
+/** 只有"章节 5"要带数量；多传的参数对没有占位符的文字没有影响，但分开写更清楚。 */
+@Composable
+private fun tabLabel(tab: EpisodeTab, chapterCount: Int): String =
+    if (tab == EpisodeTab.Chapters) stringResource(tab.labelRes, chapterCount) else stringResource(tab.labelRes)
+
 @Composable
 private fun numberText(header: EpisodeHeader): String? =
     header.number?.let { stringResource(R.string.episode_number, it) }
@@ -305,14 +336,14 @@ private fun PlayButton(playState: EpisodePlayState, onClick: () -> Unit, modifie
 }
 
 @Composable
-private fun TabContent(state: EpisodeDetailUiState) {
+private fun TabContent(state: EpisodeDetailUiState, onPlayFrom: (Long) -> Unit) {
     when (state.tab) {
         EpisodeTab.Summary ->
             if (state.summary.isEmpty()) {
                 EmptyText(stringResource(R.string.player_summary_empty))
             } else {
                 Text(
-                    text = state.summary,
+                    text = rememberTimeLinkedText(AnnotatedString(state.summary), state.durationMs, onPlayFrom),
                     style = EchoPodTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
                     color = EchoPodTheme.colors.textPrimary,
                 )
@@ -322,8 +353,10 @@ private fun TabContent(state: EpisodeDetailUiState) {
             if (state.showNotesHtml == null) {
                 EmptyText(stringResource(R.string.episode_show_notes_empty))
             } else {
-                ShowNotes(state.showNotesHtml)
+                ShowNotes(state.showNotesHtml, state.durationMs, onPlayFrom)
             }
+
+        EpisodeTab.Chapters -> ChapterList(state.chapters, state.currentChapterIndex, { onPlayFrom(it.startMs) })
     }
 }
 
@@ -389,6 +422,7 @@ private val PreviewState = EpisodeDetailUiState(
         <p>工具：<a href="https://example.com/metrics">Compose Compiler Metrics</a>、
         <a href="https://example.com/inspector">Layout Inspector</a></p>
     """.trimIndent(),
+    chapters = listOf(Chapter(0, "开场：最近都在忙什么"), Chapter(272_000, "坑一：不稳定的 lambda 参数")),
 )
 
 @Composable
@@ -415,3 +449,7 @@ private fun EpisodeDetailCompactDarkPreview() = PreviewSurface(true, EpisodeDeta
 @Preview(name = "单集详情 · Medium", widthDp = 616, heightDp = 840)
 @Composable
 private fun EpisodeDetailMediumPreview() = PreviewSurface(false, EpisodeDetailStyle.Medium, 24.dp)
+
+@Preview(name = "单集详情 · Expanded 右栏", widthDp = 450, heightDp = 688)
+@Composable
+private fun EpisodeDetailPanePreview() = PreviewSurface(false, EpisodeDetailStyle.Pane, 22.dp)
